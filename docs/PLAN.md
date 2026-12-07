@@ -59,7 +59,7 @@ This roadmap breaks `web-quiz-framework` v1 into 7 sequential phases (Phases 0â€
 ---
 
 ## Phase 3: Pure Quiz Engine & Grading Logic
-**Status:** Not Started
+**Status:** Complete
 
 ### Deliverables
 - `src/engine/shuffle.ts`: Seeded deterministic PRNG (`shuffleQuestions`, `shuffleOptions`, `ordering` non-solution guarantee when `items.length >= 2`, `matching` right-side + distractor shuffle).
