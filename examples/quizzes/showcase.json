@@ -1,0 +1,105 @@
+{
+  "schemaVersion": "1.0",
+  "id": "showcase-json",
+  "title": "Showcase Quiz (JSON)",
+  "description": "All 7 question types with code, math, tables, and media, authored in JSON.",
+  "intro": "This showcase is authored in **JSON**.\n\n| Feature | Covered |\n| --- | --- |\n| Question types | 7 |\n| Rich content | Yes |\n\n![wqf logo](./assets/wqf-logo.svg)",
+  "category": "Web Engineering",
+  "difficulty": "beginner",
+  "tags": ["showcase", "json"],
+  "author": "web-quiz-framework",
+  "estimatedMinutes": 10,
+  "settings": {
+    "defaultFeedbackMode": "immediate",
+    "passingScore": 60
+  },
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single-choice",
+      "title": "HTTP Created Status",
+      "prompt": "Which status code means **Created**?\n\n```ts\nconst status = 201;\n```\n\nInline math: $2^3$",
+      "points": 1,
+      "options": [
+        { "id": "a", "text": "`200 OK`" },
+        { "id": "b", "text": "`201 Created`" },
+        { "id": "c", "text": "`202 Accepted`" },
+        { "id": "d", "text": "`204 No Content`" },
+        { "id": "e", "text": "`301 Moved Permanently`" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "`201 Created` confirms the request succeeded and created a resource."
+    },
+    {
+      "id": "q2",
+      "type": "multi-select",
+      "prompt": "Select all **primitive** types in JavaScript.",
+      "points": 2,
+      "scoring": "partial",
+      "options": [
+        { "id": "a", "text": "`string`" },
+        { "id": "b", "text": "`array`" },
+        { "id": "c", "text": "`symbol`" },
+        { "id": "d", "text": "`bigint`" }
+      ],
+      "correctOptionIds": ["a", "c", "d"]
+    },
+    {
+      "id": "q3",
+      "type": "true-false",
+      "prompt": "In TypeScript, `unknown` is assignable to `string` without narrowing.",
+      "correctAnswer": false,
+      "hint": "Think about how `unknown` differs from `any`."
+    },
+    {
+      "id": "q4",
+      "type": "short-answer",
+      "prompt": "Which HTTP header specifies the media type of the request body?",
+      "acceptedAnswers": ["Content-Type", "content type"],
+      "caseSensitive": false
+    },
+    {
+      "id": "q5",
+      "type": "long-answer",
+      "prompt": "Explain why compiling Markdown at build time improves a static quiz site.",
+      "points": 4,
+      "gradingMode": "self-assessment",
+      "minWords": 5,
+      "sampleAnswer": "Build-time compilation avoids shipping heavy Markdown, KaTeX, and Shiki bundles to the browser, speeds up rendering, and sanitizes HTML once before deployment.",
+      "rubric": [
+        { "id": "r1", "criterion": "Mentions a smaller client bundle", "points": 2 },
+        {
+          "id": "r2",
+          "criterion": "Mentions faster rendering or build-time sanitization",
+          "points": 2
+        }
+      ]
+    },
+    {
+      "id": "q6",
+      "type": "ordering",
+      "prompt": "Order the `wqf` pipeline stages from first to last.",
+      "points": 3,
+      "scoring": "partial",
+      "items": [
+        { "id": "parse", "text": "Parse `.json` or `.md` source files" },
+        { "id": "validate", "text": "Validate against the canonical schema" },
+        { "id": "compile", "text": "Compile rich content and sanitize HTML" },
+        { "id": "emit", "text": "Emit static HTML and client bundles" }
+      ]
+    },
+    {
+      "id": "q7",
+      "type": "matching",
+      "prompt": "Match each CLI command to its responsibility.",
+      "points": 3,
+      "scoring": "partial",
+      "pairs": [
+        { "id": "p1", "left": "`wqf validate`", "right": "Checks schema compliance" },
+        { "id": "p2", "left": "`wqf convert`", "right": "Translates between `.md` and `.json`" },
+        { "id": "p3", "left": "`wqf build`", "right": "Generates static HTML and assets" }
+      ],
+      "distractors": ["Starts a hosted database server"]
+    }
+  ]
+}

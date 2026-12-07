@@ -2,7 +2,7 @@
 
 A schema-driven static quiz site generator and client-side assessment framework. Write graded quizzes in validated **JSON** (`.json`) or **Markdown** (`.md`), and compile them into fast, accessible, self-contained static web pages with zero backend required.
 
-> **Status:** Design and specification phase complete; Phases 0–4 (scaffolding, schema & validator CLI, Markdown parser & converter, pure grading/session engine, rich content compiler & static site generator) implemented. See [docs/PLAN.md](./docs/PLAN.md) for roadmap progress.
+> **Status:** v1 implementation complete (Phases 0–6): schema & validator CLI, Markdown parser & converter, pure grading/session engine, rich content compiler & static site generator, Preact client UI, theming presets, examples, and Playwright E2E suite. See [docs/PLAN.md](./docs/PLAN.md) for details.
 
 ---
 

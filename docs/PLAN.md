@@ -101,7 +101,7 @@ This roadmap breaks `web-quiz-framework` v1 into 7 sequential phases (Phases 0â€
 ---
 
 ## Phase 5: Client Runtime UI, 7 Question Components & Multi-Quiz Index
-**Status:** Not Started
+**Status:** Complete
 
 ### Deliverables
 - `src/client/storage.ts`: `localStorage` persistence under `wqf:progress:v1:<quizSlug>` with `contentHash` validation.
@@ -121,7 +121,7 @@ This roadmap breaks `web-quiz-framework` v1 into 7 sequential phases (Phases 0â€
 ---
 
 ## Phase 6: Theming, Built-In Presets, Sample Quizzes & E2E Polish
-**Status:** Not Started
+**Status:** Complete
 
 ### Deliverables
 - `src/client/styles/`: `@layer` cascade setup, `--wqf-*` tokens, light/dark color-scheme support, 3 built-in themes (`default`, `minimal`, `vibrant`), and `customCss` override injection into `@layer wqf-overrides`.

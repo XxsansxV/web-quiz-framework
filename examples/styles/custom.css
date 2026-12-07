@@ -1,0 +1,12 @@
+/* Injected into @layer wqf-overrides by the build. */
+.wqf-header__title {
+  letter-spacing: -0.01em;
+}
+
+.wqf-quiz-card {
+  transition: transform 120ms ease;
+}
+
+.wqf-quiz-card:hover {
+  transform: translateY(-2px);
+}

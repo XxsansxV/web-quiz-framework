@@ -1,0 +1,258 @@
+// @vitest-environment happy-dom
+import type { JSX } from "preact";
+import { render } from "preact";
+import { act } from "preact/test-utils";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { QuizApp } from "../../src/client/components/QuizApp";
+import { QuestionView } from "../../src/client/components/questions";
+import type { Answer } from "../../src/engine";
+import { QuizSettingsSchema, type CompiledQuiz } from "../../src/schema";
+
+const quiz: CompiledQuiz = {
+  schemaVersion: "1.0",
+  id: "interaction-quiz",
+  slug: "interaction-quiz",
+  title: "Interaction Quiz",
+  description: "",
+  tags: [],
+  settings: QuizSettingsSchema.parse({}),
+  questions: [
+    {
+      id: "q1",
+      type: "single-choice",
+      prompt: "<p>Pick one</p>",
+      points: 1,
+      tags: [],
+      options: [
+        { id: "a", text: "<p>A</p>" },
+        { id: "b", text: "<p>B</p>" },
+      ],
+      correctOptionId: "a",
+    },
+    {
+      id: "q2",
+      type: "ordering",
+      prompt: "<p>Order these</p>",
+      points: 2,
+      tags: [],
+      items: [
+        { id: "a", text: "A" },
+        { id: "b", text: "B" },
+        { id: "c", text: "C" },
+        { id: "d", text: "D" },
+      ],
+      scoring: "partial",
+    },
+    {
+      id: "q3",
+      type: "short-answer",
+      prompt: "<p>Type it</p>",
+      points: 1,
+      tags: [],
+      acceptedAnswers: ["x"],
+      caseSensitive: false,
+      trimWhitespace: true,
+      normalizeWhitespace: true,
+    },
+    {
+      id: "q4",
+      type: "matching",
+      prompt: "<p>Match these</p>",
+      points: 2,
+      tags: [],
+      pairs: [
+        { id: "p1", left: "L1", right: "R1" },
+        { id: "p2", left: "L2", right: "R2" },
+      ],
+      distractors: [],
+      scoring: "partial",
+    },
+  ],
+};
+
+let container: HTMLDivElement;
+
+beforeEach(() => {
+  localStorage.clear();
+  container = document.createElement("div");
+  document.body.appendChild(container);
+});
+
+afterEach(async () => {
+  await act(async () => {
+    render(null, container);
+  });
+  container.remove();
+});
+
+async function mount(element: JSX.Element): Promise<void> {
+  await act(async () => {
+    render(element, container);
+  });
+}
+
+function buttonByText(text: string): HTMLButtonElement | undefined {
+  return [...container.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === text,
+  );
+}
+
+async function click(element: HTMLElement): Promise<void> {
+  await act(async () => {
+    element.click();
+  });
+}
+
+describe("QuizApp interactions", () => {
+  it("checks an answer in immediate mode and shows feedback", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    const radio = container.querySelector<HTMLInputElement>("#wqf-q1-a");
+    expect(radio).not.toBeNull();
+    await act(async () => {
+      if (radio !== null) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+
+    const check = buttonByText("Check answer");
+    expect(check).toBeDefined();
+    if (check !== undefined) {
+      await click(check);
+    }
+    expect(container.querySelector(".wqf-feedback")?.textContent).toContain("Correct");
+    expect(localStorage.getItem("wqf:progress:v1:interaction-quiz")).not.toBeNull();
+  });
+
+  it("switches feedback mode without losing the draft answer", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    const radio = container.querySelector<HTMLInputElement>("#wqf-q1-a");
+    await act(async () => {
+      if (radio !== null) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+
+    const deferred = buttonByText("Deferred");
+    if (deferred !== undefined) {
+      await click(deferred);
+    }
+    expect(container.querySelector<HTMLInputElement>("#wqf-q1-a")?.checked).toBe(true);
+    expect(buttonByText("Check answer")).toBeUndefined();
+
+    const immediate = buttonByText("Immediate");
+    if (immediate !== undefined) {
+      await click(immediate);
+    }
+    expect(buttonByText("Check answer")).toBeDefined();
+  });
+
+  it("restores answers from localStorage after a remount", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    const radio = container.querySelector<HTMLInputElement>("#wqf-q1-a");
+    await act(async () => {
+      if (radio !== null) {
+        radio.checked = true;
+        radio.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+
+    await act(async () => {
+      render(null, container);
+    });
+    await mount(<QuizApp quiz={quiz} />);
+    expect(container.querySelector<HTMLInputElement>("#wqf-q1-a")?.checked).toBe(true);
+  });
+});
+
+describe("question component interactions", () => {
+  it("moves ordering items with the keyboard-accessible buttons", async () => {
+    const question = quiz.questions[1];
+    if (question?.type !== "ordering") {
+      throw new Error("expected an ordering question");
+    }
+    let answer: Answer | undefined;
+    await mount(
+      <QuestionView
+        question={question}
+        answer={undefined}
+        onChange={(next) => {
+          answer = next;
+        }}
+        showCorrectAnswer={false}
+        seed="test"
+      />,
+    );
+
+    const downButtons = container.querySelectorAll<HTMLButtonElement>(
+      ".wqf-ordering__button:nth-of-type(2)",
+    );
+    expect(downButtons.length).toBeGreaterThan(0);
+    const firstDown = downButtons[0];
+    if (firstDown !== undefined) {
+      await click(firstDown);
+    }
+    expect(answer?.type).toBe("ordering");
+    if (answer?.type === "ordering") {
+      expect(answer.order).toHaveLength(4);
+    }
+    expect(container.querySelector('[aria-live="polite"]')?.textContent).toContain("Moved");
+  });
+
+  it("checks a short answer with Enter", async () => {
+    const question = quiz.questions[2];
+    if (question?.type !== "short-answer") {
+      throw new Error("expected a short-answer question");
+    }
+    let checked = false;
+    await mount(
+      <QuestionView
+        question={question}
+        answer={{ type: "short-answer", text: "x" }}
+        onChange={() => {}}
+        showCorrectAnswer={false}
+        seed="test"
+        onCheck={() => {
+          checked = true;
+        }}
+      />,
+    );
+    const input = container.querySelector<HTMLInputElement>(".wqf-text-input");
+    expect(input).not.toBeNull();
+    await act(async () => {
+      input?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(checked).toBe(true);
+  });
+
+  it("updates a matching answer from the select control", async () => {
+    const question = quiz.questions[3];
+    if (question?.type !== "matching") {
+      throw new Error("expected a matching question");
+    }
+    let answer: Answer | undefined;
+    await mount(
+      <QuestionView
+        question={question}
+        answer={undefined}
+        onChange={(next) => {
+          answer = next;
+        }}
+        showCorrectAnswer={false}
+        seed="test"
+      />,
+    );
+    const select = container.querySelector<HTMLSelectElement>(".wqf-select");
+    const option = select?.querySelectorAll("option")[1];
+    expect(select).not.toBeNull();
+    expect(option).toBeDefined();
+    await act(async () => {
+      if (select !== null && option !== undefined) {
+        select.value = option.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
+    expect(answer?.type).toBe("matching");
+  });
+});

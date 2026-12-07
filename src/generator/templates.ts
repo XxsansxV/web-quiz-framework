@@ -1,5 +1,4 @@
-import type { CompiledQuiz } from "../content";
-import type { SiteConfig } from "../schema";
+import type { CompiledQuiz, SiteConfig } from "../schema";
 
 /** Hashed bundle URLs (already prefixed with the site base path). */
 export interface PageAssets {

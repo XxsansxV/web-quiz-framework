@@ -11,127 +11,17 @@ import remarkRehype from "remark-rehype";
 import { unified } from "unified";
 import {
   resolveQuizSlug,
-  type Difficulty,
-  type Keyword,
+  type CompiledBaseQuestion,
+  type CompiledOption,
+  type CompiledPair,
+  type CompiledQuestion,
+  type CompiledQuiz,
+  type CompiledRubricCriterion,
   type Question,
-  type QuestionType,
   type QuizDocument,
-  type QuizSettings,
 } from "../schema";
 import { rehypeMediaAssets, type MediaAsset, type MediaAssetIssue } from "./assets";
 import { wqfSanitizeSchema } from "./sanitize";
-
-export interface CompiledOption {
-  id: string;
-  /** Sanitized HTML compiled from Markdown. */
-  text: string;
-}
-
-export interface CompiledPair {
-  id: string;
-  left: string;
-  right: string;
-}
-
-export interface CompiledRubricCriterion {
-  id: string;
-  criterion: string;
-  points: number;
-}
-
-export type CompiledKeyword = Keyword;
-
-interface CompiledBaseQuestion {
-  id: string;
-  type: QuestionType;
-  title?: string;
-  /** Sanitized HTML compiled from Markdown. */
-  prompt: string;
-  points: number;
-  hint?: string;
-  explanation?: string;
-  tags: string[];
-}
-
-export interface CompiledSingleChoiceQuestion extends CompiledBaseQuestion {
-  type: "single-choice";
-  options: CompiledOption[];
-  correctOptionId: string;
-}
-
-export interface CompiledMultiSelectQuestion extends CompiledBaseQuestion {
-  type: "multi-select";
-  options: CompiledOption[];
-  correctOptionIds: string[];
-  scoring: "exact" | "partial";
-}
-
-export interface CompiledTrueFalseQuestion extends CompiledBaseQuestion {
-  type: "true-false";
-  correctAnswer: boolean;
-  labels: { true: string; false: string };
-}
-
-export interface CompiledShortAnswerQuestion extends CompiledBaseQuestion {
-  type: "short-answer";
-  acceptedAnswers: string[];
-  regexPattern?: string;
-  caseSensitive: boolean;
-  trimWhitespace: boolean;
-  normalizeWhitespace: boolean;
-  placeholder?: string;
-}
-
-export interface CompiledLongAnswerQuestion extends CompiledBaseQuestion {
-  type: "long-answer";
-  gradingMode: "self-assessment" | "keyword";
-  sampleAnswer?: string;
-  rubric?: CompiledRubricCriterion[];
-  keywords?: CompiledKeyword[];
-  minWords?: number;
-  maxWords?: number;
-  placeholder?: string;
-}
-
-export interface CompiledOrderingQuestion extends CompiledBaseQuestion {
-  type: "ordering";
-  items: CompiledOption[];
-  correctOrder?: string[];
-  scoring: "exact" | "partial";
-}
-
-export interface CompiledMatchingQuestion extends CompiledBaseQuestion {
-  type: "matching";
-  pairs: CompiledPair[];
-  distractors: string[];
-  scoring: "exact" | "partial";
-}
-
-export type CompiledQuestion =
-  | CompiledSingleChoiceQuestion
-  | CompiledMultiSelectQuestion
-  | CompiledTrueFalseQuestion
-  | CompiledShortAnswerQuestion
-  | CompiledLongAnswerQuestion
-  | CompiledOrderingQuestion
-  | CompiledMatchingQuestion;
-
-/** Client payload: the quiz with every rich-text field compiled to safe HTML. */
-export interface CompiledQuiz {
-  schemaVersion: "1.0";
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  intro?: string;
-  category?: string;
-  difficulty?: Difficulty;
-  tags: string[];
-  author?: string;
-  estimatedMinutes?: number;
-  settings: QuizSettings;
-  questions: CompiledQuestion[];
-}
 
 export interface CompileQuizOptions {
   /** Directory of the quiz source file; relative media resolves against it. */

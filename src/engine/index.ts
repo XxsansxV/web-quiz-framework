@@ -22,11 +22,13 @@ export {
   normalizeShortAnswer,
   resolveCorrectOrder,
 } from "./grading";
+export { countWords } from "./grading/long-answer";
 export type {
   Answer,
   GradeDetails,
   GradeResult,
   GradeStatus,
+  LongAnswerAnswer,
   LongAnswerSelfAssessment,
   MatchingAnswer,
   MultiSelectAnswer,

@@ -1,0 +1,130 @@
+@layer wqf-base {
+  html {
+    color-scheme: light dark;
+  }
+
+  [data-wqf-color-scheme="light"] {
+    color-scheme: light;
+  }
+
+  [data-wqf-color-scheme="dark"] {
+    color-scheme: dark;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--wqf-bg);
+    color: var(--wqf-text);
+    font-family: var(--wqf-font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wqf-root {
+    max-width: var(--wqf-max-width);
+    margin: 0 auto;
+    padding: 1.5rem;
+  }
+
+  .wqf-root--catalog {
+    max-width: 72rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--wqf-accent);
+    outline-offset: 2px;
+  }
+
+  .wqf-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .wqf-muted {
+    color: var(--wqf-text-muted);
+  }
+
+  .wqf-rich > :first-child {
+    margin-top: 0;
+  }
+
+  .wqf-rich > :last-child {
+    margin-bottom: 0;
+  }
+
+  .wqf-rich img,
+  .wqf-rich video {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--wqf-radius-md);
+  }
+
+  .wqf-rich audio {
+    max-width: 100%;
+  }
+
+  .wqf-rich table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+
+  .wqf-rich th,
+  .wqf-rich td {
+    border: 1px solid var(--wqf-border);
+    padding: 0.35rem 0.6rem;
+    text-align: left;
+  }
+
+  .wqf-rich thead th {
+    background: var(--wqf-surface-muted);
+  }
+
+  .wqf-rich pre {
+    position: relative;
+    overflow-x: auto;
+    padding: 0.85rem 1rem;
+    border-radius: var(--wqf-radius-md);
+    border: 1px solid var(--wqf-border);
+    font-size: 0.875rem;
+    line-height: 1.55;
+  }
+
+  .wqf-rich code {
+    font-family: var(--wqf-font-mono);
+  }
+
+  .wqf-rich :not(pre) > code {
+    background: var(--wqf-surface-muted);
+    border-radius: 0.3rem;
+    padding: 0.1rem 0.35rem;
+    font-size: 0.9em;
+  }
+
+  .wqf-rich blockquote {
+    margin: 1rem 0;
+    padding: 0.25rem 1rem;
+    border-left: 3px solid var(--wqf-border);
+    color: var(--wqf-text-muted);
+  }
+
+  .wqf-rich .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}

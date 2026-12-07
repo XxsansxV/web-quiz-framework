@@ -1,7 +1,21 @@
-// Placeholder client entry: the full Preact catalog UI is implemented in Phase 5.
-const data = document.getElementById("wqf-catalog-data");
-if (data !== null) {
-  document.documentElement.dataset["wqfCatalogData"] = "ready";
+import { render } from "preact";
+import { CatalogApp, type CatalogData } from "../components/CatalogApp";
+import "../styles/index.css";
+
+function readEmbeddedJson<T>(id: string): T | undefined {
+  const element = document.getElementById(id);
+  if (element?.textContent === null || element?.textContent === undefined) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(element.textContent) as T;
+  } catch {
+    return undefined;
+  }
 }
 
-export {};
+const root = document.getElementById("wqf-root");
+const data = readEmbeddedJson<CatalogData>("wqf-catalog-data");
+if (root !== null && data !== undefined) {
+  render(<CatalogApp data={data} />, root);
+}

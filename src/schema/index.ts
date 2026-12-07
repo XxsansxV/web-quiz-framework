@@ -7,6 +7,23 @@ export {
 } from "./config";
 export type { ColorScheme, SiteConfig, SiteConfigInput, ThemeName } from "./config";
 
+export type {
+  CompiledBaseQuestion,
+  CompiledKeyword,
+  CompiledLongAnswerQuestion,
+  CompiledMatchingQuestion,
+  CompiledMultiSelectQuestion,
+  CompiledOption,
+  CompiledOrderingQuestion,
+  CompiledPair,
+  CompiledQuestion,
+  CompiledQuiz,
+  CompiledRubricCriterion,
+  CompiledShortAnswerQuestion,
+  CompiledSingleChoiceQuestion,
+  CompiledTrueFalseQuestion,
+} from "./compiled";
+
 export {
   BaseQuestionSchema,
   KeywordSchema,

@@ -8,16 +8,23 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as viteBuild } from "vite";
-import { compileQuiz, type CompiledQuiz, type MediaAsset } from "../content";
+import { compileQuiz, type MediaAsset } from "../content";
 import { issueToDiagnostic } from "../parsers/schema-diagnostics";
 import type { Diagnostic } from "../parsers/diagnostics";
 import { parseQuizJson } from "../parsers/json";
 import { parseQuizMarkdown } from "../parsers/markdown";
-import { resolveQuizSlug, SiteConfigSchema, type QuizDocument, type SiteConfig } from "../schema";
+import {
+  resolveQuizSlug,
+  SiteConfigSchema,
+  type CompiledQuiz,
+  type QuizDocument,
+  type SiteConfig,
+} from "../schema";
 import {
   renderCatalogPage,
   renderQuizPage,
@@ -44,6 +51,7 @@ export interface BuildResult {
 interface ManifestChunk {
   file: string;
   css?: string[];
+  imports?: string[];
   isEntry?: boolean;
   src?: string;
 }
@@ -242,7 +250,10 @@ async function compileQuizzes(
   return compiled;
 }
 
-function findManifestEntry(manifest: Manifest, name: string): ManifestChunk | undefined {
+function findManifestEntry(
+  manifest: Manifest,
+  name: string,
+): { key: string; chunk: ManifestChunk } | undefined {
   for (const [key, chunk] of Object.entries(manifest)) {
     if (
       chunk.isEntry === true &&
@@ -251,10 +262,26 @@ function findManifestEntry(manifest: Manifest, name: string): ManifestChunk | un
         key.endsWith(`/${name}.ts`) ||
         key.endsWith(`/${name}.js`))
     ) {
-      return chunk;
+      return { key, chunk };
     }
   }
   return undefined;
+}
+
+/** Collects CSS from an entry and every chunk it imports (Vite may hoist shared CSS). */
+function collectCss(manifest: Manifest, key: string, seen = new Set<string>()): string[] {
+  if (seen.has(key)) {
+    return [];
+  }
+  seen.add(key);
+  const chunk = manifest[key];
+  if (chunk === undefined) {
+    return [];
+  }
+  return [
+    ...(chunk.css ?? []),
+    ...(chunk.imports ?? []).flatMap((importKey) => collectCss(manifest, importKey, seen)),
+  ];
 }
 
 function pageAssets(
@@ -264,10 +291,11 @@ function pageAssets(
   extraStylesheets: readonly string[] = [],
 ): PageAssets {
   const entry = findManifestEntry(manifest, entryName);
+  const css = entry === undefined ? [] : [...new Set(collectCss(manifest, entry.key))];
   return {
-    scripts: entry === undefined ? [] : [withBase(basePath, `assets/${entry.file}`)],
+    scripts: entry === undefined ? [] : [withBase(basePath, `assets/${entry.chunk.file}`)],
     stylesheets: [
-      ...(entry?.css ?? []).map((css) => withBase(basePath, `assets/${css}`)),
+      ...css.map((stylesheet) => withBase(basePath, `assets/${stylesheet}`)),
       ...extraStylesheets,
     ],
   };
@@ -335,11 +363,37 @@ async function buildClientBundles(
 export async function buildSite(options: BuildOptions = {}): Promise<BuildResult> {
   const cwd = options.cwd ?? process.cwd();
   const diagnostics: Diagnostic[] = [];
+  const configDir = dirname(resolve(cwd, options.configPath ?? "quiz.config.json"));
   const config = loadConfig(options.configPath, cwd, diagnostics);
-  const outDir = resolve(cwd, options.outDir ?? config.outDir);
+  const outDir =
+    options.outDir !== undefined ? resolve(cwd, options.outDir) : resolve(configDir, config.outDir);
   const basePath = normalizeBasePath(options.basePath ?? config.basePath);
 
-  const quizzesDir = resolve(cwd, config.quizzesDir);
+  let customCssContent: string | undefined;
+  if (config.customCss !== undefined) {
+    const customCssPath = resolve(configDir, config.customCss);
+    if (!existsSync(customCssPath)) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_CUSTOM_CSS_NOT_FOUND",
+        message: `customCss file not found: ${customCssPath}`,
+        file: customCssPath,
+      });
+    } else {
+      try {
+        customCssContent = readFileSync(customCssPath, "utf8");
+      } catch (error) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_CUSTOM_CSS_READ",
+          message: `Could not read customCss: ${error instanceof Error ? error.message : String(error)}`,
+          file: customCssPath,
+        });
+      }
+    }
+  }
+
+  const quizzesDir = resolve(configDir, config.quizzesDir);
   if (!existsSync(quizzesDir)) {
     diagnostics.push({
       severity: "error",
@@ -383,6 +437,15 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   }
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
 
+  let customStylesheet: string | undefined;
+  if (customCssContent !== undefined) {
+    const wrapped = `@layer wqf-overrides {\n${customCssContent.trimEnd()}\n}\n`;
+    const hash = createHash("sha256").update(wrapped).digest("hex").slice(0, 8);
+    const fileName = `wqf-custom-${hash}.css`;
+    writeFileSync(join(outDir, "assets", fileName), wrapped, "utf8");
+    customStylesheet = withBase(basePath, `assets/${fileName}`);
+  }
+
   copyKatexAssets(outDir);
   for (const entry of compiled) {
     copyMediaAssets(outDir, entry.assets);
@@ -401,12 +464,24 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   );
 
   const katexStylesheet = withBase(basePath, "assets/katex/katex.min.css");
+  const catalogAssets = pageAssets(
+    manifest,
+    basePath,
+    "catalog",
+    customStylesheet === undefined ? [] : [customStylesheet],
+  );
+  const quizAssets = pageAssets(
+    manifest,
+    basePath,
+    "quiz",
+    customStylesheet === undefined ? [katexStylesheet] : [katexStylesheet, customStylesheet],
+  );
   writeFileSync(
     join(outDir, "index.html"),
     renderCatalogPage({
       site: config,
       data: catalogData,
-      assets: pageAssets(manifest, basePath, "catalog"),
+      assets: catalogAssets,
       liveReload: options.liveReload,
     }),
     "utf8",
@@ -420,7 +495,7 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
       renderQuizPage({
         site: config,
         quiz: entry.compiled,
-        assets: pageAssets(manifest, basePath, "quiz", [katexStylesheet]),
+        assets: quizAssets,
         liveReload: options.liveReload,
       }),
       "utf8",

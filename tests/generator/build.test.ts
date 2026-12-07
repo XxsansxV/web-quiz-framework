@@ -110,6 +110,7 @@ describe("buildSite", () => {
     const catalogHtml = readFileSync(join(dist, "index.html"), "utf8");
     expect(catalogHtml).toContain('id="wqf-catalog-data"');
     expect(catalogHtml).toContain("/repo/assets/catalog-");
+    expect(catalogHtml).toContain('rel="stylesheet"');
 
     const quizHtml = readFileSync(join(dist, "quizzes", "alpha-quiz", "index.html"), "utf8");
     expect(quizHtml).toContain('id="wqf-quiz-data"');
@@ -149,6 +150,60 @@ describe("buildSite", () => {
     const html = readFileSync(join(dir, "dist", "quizzes", "evil-quiz", "index.html"), "utf8");
     expect(html).not.toContain("</script><script>alert(1)</script>");
     expect(html).toContain("\\u003c/script\\u003e");
+  });
+
+  it("resolves config-relative paths when -c points at another directory", async () => {
+    const siteDir = join(dir, "site");
+    mkdirSync(siteDir, { recursive: true });
+    writeWorkspace(siteDir);
+    const result = await buildSite({ cwd: dir, configPath: join("site", "quiz.config.json") });
+    expect(result.ok).toBe(true);
+    expect(existsSync(join(siteDir, "dist", "index.html"))).toBe(true);
+  });
+
+  it("wraps customCss into the overrides layer and links it", async () => {
+    writeWorkspace(dir);
+    mkdirSync(join(dir, "styles"), { recursive: true });
+    writeFileSync(join(dir, "styles", "brand.css"), ".wqf-header__title { color: red; }");
+    writeFileSync(
+      join(dir, "quiz.config.json"),
+      JSON.stringify({
+        title: "Sample Site",
+        quizzesDir: "./quizzes",
+        outDir: "./dist",
+        customCss: "./styles/brand.css",
+      }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+
+    const customFiles = readdirSync(join(dir, "dist", "assets")).filter((name) =>
+      name.startsWith("wqf-custom-"),
+    );
+    expect(customFiles).toHaveLength(1);
+    const customFile = customFiles[0];
+    if (customFile === undefined) {
+      throw new Error("expected a custom CSS file");
+    }
+    const css = readFileSync(join(dir, "dist", "assets", customFile), "utf8");
+    expect(css).toContain("@layer wqf-overrides");
+    expect(css).toContain(".wqf-header__title { color: red; }");
+    expect(readFileSync(join(dir, "dist", "index.html"), "utf8")).toContain(customFile);
+  });
+
+  it("fails when customCss does not exist", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quiz.config.json"),
+      JSON.stringify({
+        quizzesDir: "./quizzes",
+        outDir: "./dist",
+        customCss: "./styles/missing.css",
+      }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.some((entry) => entry.code === "E_CUSTOM_CSS_NOT_FOUND")).toBe(true);
   });
 
   it("fails on duplicate quiz slugs", async () => {

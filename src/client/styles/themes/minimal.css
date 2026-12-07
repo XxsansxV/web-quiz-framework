@@ -1,0 +1,29 @@
+@layer wqf-theme {
+  /* Minimal: high-contrast editorial typography, flat borders, no elevation. */
+  [data-wqf-theme="minimal"] {
+    --wqf-accent: light-dark(#111827, #f8fafc);
+    --wqf-accent-contrast: light-dark(#ffffff, #111827);
+    --wqf-border: light-dark(#111827, #e2e8f0);
+    --wqf-surface-muted: transparent;
+    --wqf-radius-md: 0;
+    --wqf-radius-lg: 0;
+    --wqf-shadow-sm: none;
+  }
+
+  [data-wqf-theme="minimal"] .wqf-header__title {
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+  }
+
+  [data-wqf-theme="minimal"] .wqf-question-card,
+  [data-wqf-theme="minimal"] .wqf-quiz-card,
+  [data-wqf-theme="minimal"] .wqf-intro,
+  [data-wqf-theme="minimal"] .wqf-results__summary,
+  [data-wqf-theme="minimal"] .wqf-review-card {
+    padding: 1.75rem;
+  }
+
+  [data-wqf-theme="minimal"] .wqf-option {
+    border-radius: 0;
+  }
+}

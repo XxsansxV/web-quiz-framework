@@ -97,6 +97,9 @@ export async function startDevServer(options: DevOptions = {}): Promise<DevServe
       if (
         path.startsWith("node_modules") ||
         path.startsWith(".git") ||
+        path.startsWith("test-results") ||
+        path.startsWith("playwright-report") ||
+        path.startsWith("coverage") ||
         (outDirRelative !== "" && path.startsWith(outDirRelative))
       ) {
         return;

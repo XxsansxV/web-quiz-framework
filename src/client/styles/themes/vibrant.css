@@ -1,0 +1,45 @@
+@layer wqf-theme {
+  /* Vibrant: bold rounded geometry, saturated gradient accents, lively states. */
+  [data-wqf-theme="vibrant"] {
+    --wqf-bg: light-dark(#fdf4ff, #1a0b1e);
+    --wqf-surface: light-dark(#ffffff, #2a1130);
+    --wqf-surface-muted: light-dark(#fce7f3, #3b1543);
+    --wqf-border: light-dark(#f9a8d4, #6b2154);
+    --wqf-accent: light-dark(#db2777, #f472b6);
+    --wqf-accent-contrast: light-dark(#ffffff, #2a1130);
+    --wqf-correct: light-dark(#047857, #34d399);
+    --wqf-correct-bg: light-dark(#d1fae5, #064e3b);
+    --wqf-partial: light-dark(#b45309, #fbbf24);
+    --wqf-partial-bg: light-dark(#fef3c7, #451a03);
+    --wqf-incorrect: light-dark(#be123c, #fb7185);
+    --wqf-incorrect-bg: light-dark(#ffe4e6, #4c0519);
+    --wqf-radius-md: 1rem;
+    --wqf-radius-lg: 1.5rem;
+  }
+
+  [data-wqf-theme="vibrant"] .wqf-header {
+    padding: 1rem;
+    border-radius: var(--wqf-radius-lg);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--wqf-accent) 18%, transparent),
+      transparent 70%
+    );
+  }
+
+  [data-wqf-theme="vibrant"] .wqf-option {
+    border-width: 2px;
+  }
+
+  [data-wqf-theme="vibrant"] .wqf-button--primary {
+    background-image: linear-gradient(
+      135deg,
+      var(--wqf-accent),
+      color-mix(in srgb, var(--wqf-accent) 60%, #7c3aed)
+    );
+  }
+
+  [data-wqf-theme="vibrant"] .wqf-badge {
+    letter-spacing: 0.02em;
+  }
+}
