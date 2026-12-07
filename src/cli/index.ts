@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
+import { runConvert } from "./commands/convert";
 import { runValidate } from "./commands/validate";
 
 const VERSION = "0.1.0";
@@ -10,7 +11,7 @@ Usage:
   wqf <command> [options]
 
 Commands:
-  validate <paths...>   Validate .json quiz files (--format text|json)
+  validate <paths...>   Validate .json and .md quiz files (--format text|json)
   convert <input>       Convert between quiz formats (--to json|md)
   build                 Build the static quiz site
   dev                   Start the local development server
@@ -22,6 +23,7 @@ Options:
 `;
 
 const VALIDATE_USAGE = "Usage: wqf validate <paths...> [--format text|json]";
+const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>]";
 
 function runValidateCommand(args: readonly string[]): number {
   let parsed;
@@ -58,6 +60,43 @@ function runValidateCommand(args: readonly string[]): number {
   return runValidate(positionals, { format: values.format });
 }
 
+function runConvertCommand(args: readonly string[]): number {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: [...args],
+      allowPositionals: true,
+      options: {
+        to: { type: "string", short: "t" },
+        output: { type: "string", short: "o" },
+        help: { type: "boolean", short: "h", default: false },
+      },
+    });
+  } catch (error) {
+    process.stderr.write(
+      `wqf convert: ${error instanceof Error ? error.message : String(error)}\n`,
+    );
+    return 1;
+  }
+
+  const { values, positionals } = parsed;
+  if (values.help) {
+    process.stdout.write(`${CONVERT_USAGE}\n`);
+    return 0;
+  }
+  if (values.to !== "json" && values.to !== "md") {
+    process.stderr.write('wqf convert: --to is required and must be "json" or "md"\n');
+    return 1;
+  }
+  const [input] = positionals;
+  if (input === undefined || positionals.length > 1) {
+    process.stderr.write(`${CONVERT_USAGE}\n`);
+    return 1;
+  }
+
+  return runConvert(input, { to: values.to, output: values.output });
+}
+
 /** Dispatches a CLI invocation and returns the process exit code. */
 function main(argv: readonly string[]): number {
   const [command] = argv;
@@ -76,6 +115,7 @@ function main(argv: readonly string[]): number {
     case "validate":
       return runValidateCommand(argv.slice(1));
     case "convert":
+      return runConvertCommand(argv.slice(1));
     case "build":
     case "dev":
     case "init":

@@ -26,12 +26,14 @@ export {
 } from "./questions";
 export type {
   BaseQuestion,
+  Keyword,
   LongAnswerQuestion,
   MatchingQuestion,
   MultiSelectQuestion,
   OrderingQuestion,
   Question,
   QuestionType,
+  RubricCriterion,
   ShortAnswerQuestion,
   SingleChoiceQuestion,
   TrueFalseQuestion,

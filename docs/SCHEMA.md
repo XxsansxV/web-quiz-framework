@@ -318,7 +318,9 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
 | `:::hint` | Any | Arbitrary rich Markdown for `hint`. |
 | `:::explanation` | Any | Arbitrary rich Markdown for `explanation`. |
 
-> **True/False Shorthand**: A `true-false` question may either use `:::options` (`- [x] True` / `- [ ] False`, allowing custom labels like `- [x] Yes` / `- [ ] No`) or set `answer=true|false` directly on the heading attribute block (`## {#q3 type=true-false answer=false}`).
+> **True/False Shorthand**: A `true-false` question may either use `:::options` (`- [x] True` / `- [ ] False`, allowing custom labels like `- [x] Yes` / `- [ ] No`) or set `answer=true|false` directly on the heading attribute block (`## {#q3 type=true-false answer=false}`). When using `:::options`, the first item maps to `labels.true`, the second to `labels.false`, and the checked item determines `correctAnswer`.
+
+> **List item ids**: Inside `:::options`, `:::order`, `:::pairs`, and `:::rubric`, a list item may start with an optional `{#id}` prefix to control the generated element id (e.g. `- [x] {#opt-a} Answer`, `1. {#step-1} First`, `- {#p1} left :: right`, `- [2] {#r1} Criterion`). Ids are auto-assigned (`opt-1`, `item-1`, `pair-1`, `r1`) when omitted.
 
 ### 5.3 Complete End-to-End Markdown Example (All 7 Question Types)
 

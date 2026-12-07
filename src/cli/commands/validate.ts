@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative, resolve } from "node:path";
 import { formatDiagnostic, hasErrors, type Diagnostic } from "../../parsers/diagnostics";
 import { parseQuizJson } from "../../parsers/json";
+import { parseQuizMarkdown } from "../../parsers/markdown";
 
 export type ValidateFormat = "text" | "json";
 
@@ -37,17 +38,6 @@ function addFile(
         file,
       });
     }
-    return;
-  }
-  if (extension === ".md") {
-    // Markdown parsing lands in Phase 2; explicit paths fail loudly, while
-    // directory scans only warn so mixed folders remain usable.
-    diagnostics.push({
-      severity: explicit ? "error" : "warning",
-      code: explicit ? "E_UNSUPPORTED_FORMAT" : "W_UNSUPPORTED_FORMAT",
-      message: "Markdown quizzes are not supported yet; .md parsing lands in Phase 2.",
-      file,
-    });
     return;
   }
   files.add(file);
@@ -110,7 +100,7 @@ export function collectQuizFiles(
   return [...files].sort();
 }
 
-/** Validates every `.json` quiz reachable from the given paths. */
+/** Validates every `.json` / `.md` quiz reachable from the given paths. */
 export function validatePaths(
   inputs: readonly string[],
   options: Pick<ValidateOptions, "cwd"> = {},
@@ -142,7 +132,11 @@ export function validatePaths(
       });
       continue;
     }
-    diagnostics.push(...parseQuizJson(source, { file: displayPath }).diagnostics);
+    const result =
+      extname(file).toLowerCase() === ".md"
+        ? parseQuizMarkdown(source, { file: displayPath })
+        : parseQuizJson(source, { file: displayPath });
+    diagnostics.push(...result.diagnostics);
   }
 
   return { valid: !hasErrors(diagnostics), files: files.length, diagnostics };

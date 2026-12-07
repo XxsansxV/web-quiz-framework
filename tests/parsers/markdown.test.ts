@@ -1,0 +1,231 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parseQuizJson } from "../../src/parsers/json";
+import { parseQuizMarkdown } from "../../src/parsers/markdown";
+import { serializeQuizToJson, serializeQuizToMarkdown } from "../../src/parsers/serializer";
+
+const sampleMarkdown = readFileSync(
+  new URL("../fixtures/sample-all-types.md", import.meta.url),
+  "utf8",
+);
+const allTypesJson = readFileSync(
+  new URL("../fixtures/valid-all-types.json", import.meta.url),
+  "utf8",
+);
+
+function parseMarkdownOrThrow(source: string) {
+  const result = parseQuizMarkdown(source);
+  if (!result.ok) {
+    throw new Error(`Expected a valid quiz, got: ${JSON.stringify(result.diagnostics, null, 2)}`);
+  }
+  return result.quiz;
+}
+
+function parseJsonOrThrow(source: string) {
+  const result = parseQuizJson(source);
+  if (!result.ok) {
+    throw new Error(`Expected a valid quiz, got: ${JSON.stringify(result.diagnostics, null, 2)}`);
+  }
+  return result.quiz;
+}
+
+describe("parseQuizMarkdown", () => {
+  it("parses the documented all-question-types example", () => {
+    const quiz = parseMarkdownOrThrow(sampleMarkdown);
+    expect(quiz.id).toBe("web-fundamentals-demo");
+    expect(quiz.intro).toContain("Welcome!");
+    expect(quiz.questions.map((question) => question.type)).toEqual([
+      "single-choice",
+      "multi-select",
+      "true-false",
+      "short-answer",
+      "long-answer",
+      "ordering",
+      "matching",
+    ]);
+
+    const [q1, q2, q3, q4, q5, q6, q7] = quiz.questions;
+    expect(q1).toMatchObject({
+      id: "q1",
+      title: "HTTP Created Status",
+      points: 1,
+      correctOptionId: "opt-2",
+    });
+    expect(q1?.type === "single-choice" && q1.options).toHaveLength(5);
+    expect(q2).toMatchObject({ scoring: "partial", correctOptionIds: ["opt-1", "opt-3", "opt-4"] });
+    expect(q3).toMatchObject({
+      correctAnswer: false,
+      labels: { true: "True", false: "False" },
+      hint: "Think about how `unknown` differs from `any`.",
+    });
+    expect(q4).toMatchObject({ acceptedAnswers: ["Content-Type", "content type"] });
+    expect(q5).toMatchObject({ points: 4, gradingMode: "self-assessment", minWords: 15 });
+    expect(q5?.type === "long-answer" && q5.rubric).toHaveLength(2);
+    expect(q6?.type === "ordering" && q6.items.map((item) => item.id)).toEqual([
+      "item-1",
+      "item-2",
+      "item-3",
+      "item-4",
+    ]);
+    expect(q7?.type === "matching" && q7.pairs).toHaveLength(3);
+    expect(q7?.type === "matching" && q7.distractors).toEqual(["Starts a hosted SQL database"]);
+  });
+
+  it("parses an empty document into schema errors instead of throwing", () => {
+    const result = parseQuizMarkdown("");
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.diagnostics.length).toBeGreaterThan(0);
+  });
+
+  it("reports malformed YAML frontmatter with a line", () => {
+    const result = parseQuizMarkdown(
+      "---\ntitle: [unclosed\n---\n\n## Q {#q1 type=true-false}\nBody",
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.diagnostics[0]?.code).toBe("E_INVALID_FRONTMATTER");
+    expect(result.diagnostics[0]?.line).toBeGreaterThanOrEqual(1);
+  });
+
+  it("reports a missing question id at the heading", () => {
+    const result = parseQuizMarkdown("## No id {type=true-false}\n\nBody");
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    const diagnostic = result.diagnostics.find((entry) => entry.code === "E_MISSING_QUESTION_ID");
+    expect(diagnostic).toMatchObject({ line: 1, column: 1 });
+  });
+
+  it("reports an unknown question type", () => {
+    const result = parseQuizMarkdown("## Q {#q1 type=essay}\n\nBody");
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.diagnostics.some((entry) => entry.code === "E_UNKNOWN_QUESTION_TYPE")).toBe(true);
+  });
+
+  it("reports an unknown directive at its own position", () => {
+    const result = parseQuizMarkdown("## Q {#q1 type=true-false}\n\nBody\n\n:::nonsense\n- x\n:::");
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    const diagnostic = result.diagnostics.find((entry) => entry.code === "E_UNKNOWN_DIRECTIVE");
+    expect(diagnostic).toMatchObject({ line: 5, column: 1 });
+  });
+
+  it("reports an unexpected directive for the question type", () => {
+    const result = parseQuizMarkdown(
+      "## Q {#q1 type=true-false}\n\nBody\n\n:::order\n1. A\n2. B\n:::",
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.diagnostics.some((entry) => entry.code === "E_UNEXPECTED_DIRECTIVE")).toBe(true);
+  });
+
+  it("reports a single-choice block without a correct option", () => {
+    const result = parseQuizMarkdown(
+      "## Q {#q1 type=single-choice}\n\nBody\n\n:::options\n- [ ] A\n- [ ] B\n:::",
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.diagnostics.some((entry) => entry.code === "E_MISSING_CORRECT_OPTION")).toBe(
+      true,
+    );
+  });
+
+  it("reports an invalid rubric item", () => {
+    const result = parseQuizMarkdown(
+      "## Q {#q1 type=long-answer points=2}\n\nBody\n\n:::sample-answer\nAnswer\n:::\n\n:::rubric\n- no weight here\n:::",
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    expect(result.diagnostics.some((entry) => entry.code === "E_INVALID_RUBRIC_ITEM")).toBe(true);
+  });
+
+  it("maps schema errors on a question to that question's heading", () => {
+    const source = [
+      "---",
+      'schemaVersion: "1.0"',
+      "id: dup-quiz",
+      "title: Dup Quiz",
+      "---",
+      "",
+      "## One {#q1 type=true-false answer=true}",
+      "",
+      "Body",
+      "",
+      "## Two {#q1 type=true-false answer=true}",
+      "",
+      "Body",
+    ].join("\n");
+    const result = parseQuizMarkdown(source);
+    expect(result.ok).toBe(false);
+    if (result.ok) {
+      return;
+    }
+    const diagnostic = result.diagnostics.find((entry) => entry.code === "E_DUPLICATE_QUESTION_ID");
+    expect(diagnostic).toMatchObject({ line: 11, column: 1 });
+  });
+});
+
+describe("Markdown <-> JSON parity", () => {
+  it("parses equivalent .md and .json representations to deeply equal documents", () => {
+    const markdownQuiz = parseMarkdownOrThrow(sampleMarkdown);
+    const jsonQuiz = parseJsonOrThrow(serializeQuizToJson(markdownQuiz));
+    expect(jsonQuiz).toEqual(markdownQuiz);
+  });
+
+  it("round-trips .md -> canonical doc -> .md without losing information", () => {
+    const first = parseMarkdownOrThrow(sampleMarkdown);
+    const second = parseMarkdownOrThrow(serializeQuizToMarkdown(first));
+    expect(second).toEqual(first);
+  });
+
+  it("round-trips the all-types JSON fixture through Markdown", () => {
+    const jsonQuiz = parseJsonOrThrow(allTypesJson);
+    const markdownQuiz = parseMarkdownOrThrow(serializeQuizToMarkdown(jsonQuiz));
+    expect(markdownQuiz).toEqual(jsonQuiz);
+  });
+
+  it("round-trips regex-based short answers (including slashes)", () => {
+    const source = [
+      "---",
+      'schemaVersion: "1.0"',
+      "id: regex-quiz",
+      "title: Regex Quiz",
+      "---",
+      "",
+      "## Q {#q1 type=short-answer}",
+      "",
+      "Body",
+      "",
+      ":::answers",
+      "- accepted",
+      "",
+      ":::regex",
+      "^https?://example\\.com/\\d+$",
+      ":::",
+      ":::",
+    ].join("\n");
+    const first = parseMarkdownOrThrow(source);
+    expect(first.questions[0]).toMatchObject({
+      regexPattern: "^https?://example\\.com/\\d+$",
+    });
+    const second = parseMarkdownOrThrow(serializeQuizToMarkdown(first));
+    expect(second).toEqual(first);
+  });
+});

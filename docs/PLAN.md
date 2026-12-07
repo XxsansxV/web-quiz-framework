@@ -39,7 +39,7 @@ This roadmap breaks `web-quiz-framework` v1 into 7 sequential phases (Phases 0â€
 ---
 
 ## Phase 2: Markdown Quiz Parser & Converter
-**Status:** Not Started
+**Status:** Complete
 
 ### Deliverables
 - `src/parsers/markdown.ts`: `unified` + `remark-parse` + `remark-frontmatter` + `remark-gfm` + `remark-directive` AST parser supporting:

@@ -29,6 +29,18 @@ const invalidQuiz = JSON.stringify({
   questions: [],
 });
 
+const validMarkdownQuiz = [
+  "---",
+  'schemaVersion: "1.0"',
+  "id: md-quiz",
+  "title: Markdown Quiz",
+  "---",
+  "",
+  "## Q {#q1 type=true-false answer=true}",
+  "",
+  "Markdown is valid.",
+].join("\n");
+
 function capture(): { write: (text: string) => void; output: () => string } {
   let buffer = "";
   return {
@@ -90,21 +102,29 @@ describe("wqf validate", () => {
     expect(report.diagnostics[0]?.code).toBe("E_PATH_NOT_FOUND");
   });
 
-  it("errors on an explicitly passed Markdown file until Phase 2", () => {
+  it("validates Markdown quizzes natively", () => {
     const file = join(dir, "quiz.md");
-    writeFileSync(file, "# Quiz");
+    writeFileSync(file, validMarkdownQuiz);
     const report = validatePaths([file]);
-    expect(report.valid).toBe(false);
-    expect(report.diagnostics[0]?.code).toBe("E_UNSUPPORTED_FORMAT");
+    expect(report.valid).toBe(true);
+    expect(report.files).toBe(1);
+    expect(report.diagnostics).toEqual([]);
   });
 
-  it("warns about Markdown files discovered in a directory", () => {
+  it("discovers both JSON and Markdown quizzes in a directory", () => {
     writeFileSync(join(dir, "quiz.json"), validQuiz);
-    writeFileSync(join(dir, "notes.md"), "# Notes");
+    writeFileSync(join(dir, "quiz.md"), validMarkdownQuiz);
     const report = validatePaths([dir]);
     expect(report.valid).toBe(true);
-    expect(report.diagnostics[0]?.severity).toBe("warning");
-    expect(report.diagnostics[0]?.code).toBe("W_UNSUPPORTED_FORMAT");
+    expect(report.files).toBe(2);
+  });
+
+  it("errors on an explicitly passed unsupported file", () => {
+    const file = join(dir, "notes.txt");
+    writeFileSync(file, "hello");
+    const report = validatePaths([file]);
+    expect(report.valid).toBe(false);
+    expect(report.diagnostics[0]?.code).toBe("E_UNSUPPORTED_FILE");
   });
 
   it("errors when no paths are provided", () => {

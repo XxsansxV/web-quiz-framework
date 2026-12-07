@@ -1,5 +1,6 @@
 import { QuizDocumentSchema, type QuizDocument } from "../schema";
-import { formatPath, type Diagnostic } from "./diagnostics";
+import type { Diagnostic } from "./diagnostics";
+import { issueToDiagnostic } from "./schema-diagnostics";
 
 export interface ParseJsonOptions {
   /** Display path recorded on diagnostics (defaults to none). */
@@ -9,34 +10,6 @@ export interface ParseJsonOptions {
 export type JsonQuizParseResult =
   | { ok: true; quiz: QuizDocument; diagnostics: Diagnostic[] }
   | { ok: false; diagnostics: Diagnostic[] };
-
-/** Maps a Zod issue code to a stable machine diagnostic code. */
-function issueCode(issue: { code: string; params?: Record<string, unknown> | undefined }): string {
-  const custom = issue.params?.["diagnosticCode"];
-  if (typeof custom === "string") {
-    return custom;
-  }
-  switch (issue.code) {
-    case "invalid_type":
-      return "E_INVALID_TYPE";
-    case "too_small":
-      return "E_TOO_SMALL";
-    case "too_big":
-      return "E_TOO_BIG";
-    case "invalid_format":
-      return "E_INVALID_FORMAT";
-    case "invalid_value":
-      return "E_INVALID_VALUE";
-    case "invalid_union":
-      return "E_INVALID_UNION";
-    case "unrecognized_keys":
-      return "E_UNRECOGNIZED_KEY";
-    case "not_multiple_of":
-      return "E_NOT_MULTIPLE_OF";
-    default:
-      return "E_INVALID_SCHEMA";
-  }
-}
 
 /** Removes the redundant "in JSON at position N" suffix from V8 messages. */
 function cleanJsonErrorMessage(message: string): string {
@@ -137,16 +110,9 @@ export function parseQuizJson(source: string, options: ParseJsonOptions = {}): J
   if (!result.success) {
     return {
       ok: false,
-      diagnostics: result.error.issues.map((issue) => {
-        const path = formatPath(issue.path);
-        return {
-          severity: "error" as const,
-          code: issueCode(issue),
-          message: issue.message,
-          file: options.file,
-          path: path === "" ? undefined : path,
-        };
-      }),
+      diagnostics: result.error.issues.map((issue) =>
+        issueToDiagnostic(issue, { file: options.file }),
+      ),
     };
   }
 

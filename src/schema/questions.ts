@@ -180,6 +180,8 @@ export const RubricCriterionSchema = z
   })
   .strict();
 
+export type RubricCriterion = z.infer<typeof RubricCriterionSchema>;
+
 export const KeywordSchema = z
   .object({
     term: z.string().min(1),
@@ -187,6 +189,8 @@ export const KeywordSchema = z
     caseSensitive: z.boolean().default(false),
   })
   .strict();
+
+export type Keyword = z.infer<typeof KeywordSchema>;
 
 const LONG_ANSWER_GRADING_MODES = ["self-assessment", "keyword"] as const;
 
