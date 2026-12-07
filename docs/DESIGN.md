@@ -1,0 +1,157 @@
+# UX, Interaction & Theming Design
+
+This document specifies the learner experience, accessibility requirements, feedback workflows, and CSS theming architecture for `web-quiz-framework`.
+
+---
+
+## 1. Core User Journeys
+
+### 1.1 Multi-Quiz Index / Catalog (`index.html`)
+- **Purpose**: Serves as the landing page listing all built quizzes.
+- **Controls**:
+  - Instant search box filtering by title, description, or tags.
+  - Category and difficulty (`beginner` / `intermediate` / `advanced`) filter chips.
+  - Global light/dark color-scheme toggle persisted in `localStorage`.
+- **Quiz Cards**:
+  - Display title, description, category/difficulty badge, question count, estimated minutes, and tags.
+  - Read `wqf:progress:v1:<quizSlug>` from `localStorage` to display live learner status:
+    - **Not started**
+    - **In progress** (`X / N` answered)
+    - **Completed** (Best score percentage + Pass/Fail badge)
+  - Primary CTA: **Start Quiz**, **Resume Quiz**, or **Review / Retry**.
+
+### 1.2 Quiz Runner (`quizzes/<slug>/index.html`)
+- **Header Bar**:
+  - Back link to catalog (`index.html`).
+  - Quiz title, current question counter (`Question 3 of 7`), and progress bar.
+  - **Feedback Mode Toggle** (`Immediate` | `Deferred`) shown whenever `settings.allowFeedbackModeToggle` is `true` (default).
+  - Light/Dark mode toggle.
+- **Intro Banner**: If `quiz.intro` exists, rendered above Question 1 (or collapsible after starting).
+- **Layout Modes**:
+  - `"paginated"` (default): Focused single-question card with `Previous` / `Next` buttons and a compact question navigator pill strip (showing unanswered, answered, correct, and incorrect states).
+  - `"scroll"`: All questions displayed vertically on one page with sticky progress header and a single bottom **Submit Quiz** action (plus per-question **Check Answer** buttons when in `immediate` mode).
+- **Hints**: Questions with a `hint` display a **Show Hint** toggle button. Opening a hint never deducts points in v1.
+
+### 1.3 Immediate vs. Deferred Feedback & Mid-Quiz Switching
+The framework prioritizes **non-destructive feedback switching** so learners can change modes at any point without losing work:
+
+- **In `immediate` mode**:
+  - Each question provides a **Check Answer** button (for `long-answer` in `self-assessment` mode, **Reveal Sample Answer & Rubric**).
+  - Checking locks or highlights that question's result immediately, displaying:
+    - Status badge (`Correct`, `Partial Credit`, `Incorrect`, or `Self-Graded`), points earned (`2 / 2 pts`),
+    - Visual indicator on options/pairs/order items (correct vs. chosen),
+    - `explanation` (and `correctAnswer` if `settings.showCorrectAnswer` is `true`).
+  - Once all questions are answered/checked (or when clicking **Finish & View Results**), un-checked answered questions are graded and the Results screen opens.
+- **In `deferred` mode**:
+  - Questions do **not** show correctness or explanations while answering; **Check Answer** buttons are hidden.
+  - Learners fill out answers freely across all questions and click **Submit Quiz** at the end to grade everything at once and open the Results & Review screen.
+- **Switching Modes Mid-Quiz**:
+  - **Immediate -> Deferred**: Draft answers stay intact. Previously checked questions retain their checked state (or stay locked with their earned score) while unchecked questions no longer show per-question check controls until final submission.
+  - **Deferred -> Immediate**: All existing draft answers stay intact and remain editable; **Check Answer** buttons appear on every unanswered/unchecked question so the learner can verify answers immediately.
+
+### 1.4 Long-Answer Grading UX
+- **`self-assessment` mode**:
+  1. Learner types their response into an accessible `<textarea>` (with live word count indicator when `minWords` or `maxWords` is set).
+  2. When checking (in `immediate` mode) or during final review (in `deferred` mode before final score lock):
+     - The compiled `sampleAnswer` is revealed.
+     - If `rubric` exists, each criterion renders as an interactive checkbox with its point value (`[+2 pts]`). Checking boxes updates the question's earned score in real time.
+     - If no `rubric` exists, three clear self-rating buttons appear: **Met expectations (100%)**, **Partially met (50%)**, **Not met (0%)**.
+  3. Clicking **Confirm Self-Assessment** marks the question graded.
+- **`keyword` mode**:
+  1. Learner writes their response and submits/checks.
+  2. Engine scores weighted keywords and highlights which expected concepts/keywords were detected vs. missed, alongside `sampleAnswer` and `explanation` (if provided).
+
+### 1.5 Results & Review Screen
+- Summary card showing:
+  - Total score (`pointsEarned / maxPoints`), percentage, and **Passed** / **Not Passed** badge based on `settings.passingScore`.
+  - Breakdown bar (Correct / Partial / Incorrect / Unanswered).
+  - **Retry Quiz** button (if `settings.allowRetry` is `true`; clears current draft while preserving `bestScore` in `localStorage`) and **Back to All Quizzes** button.
+- Full per-question review list showing prompt, learner's submitted answer, expected answer (if `showCorrectAnswer: true`), points earned, and `explanation`.
+
+---
+
+## 2. Accessibility & Interaction Specs (All 7 Question Types)
+
+Every interactive control must be fully operable via **keyboard only**, follow semantic ARIA patterns, and maintain a visible `:focus-visible` ring.
+
+| Question Type | Interaction & Keyboard Accessibility Specification |
+| --- | --- |
+| `single-choice` | Semantic `<fieldset>` + `<legend>` with native `<input type="radio">` cards (arbitrary option count: 2, 3, 4, 5, ...). Arrow keys cycle options; `Space` selects. Rich content (code blocks, math, images) renders cleanly inside `<label>`. |
+| `multi-select` | Semantic `<fieldset>` + `<legend>` with native `<input type="checkbox">` cards. `Tab` + `Space` toggles individual choices. Displays hint text `"Select all that apply"`. |
+| `true-false` | Two large pill/card radio buttons rendering `labels.true` and `labels.false` inside a `<fieldset>`. Arrow keys or `Tab` + `Space` to select. |
+| `short-answer` | Labeled `<input type="text">` (`aria-label` / `<label>`) with `Enter` triggering **Check Answer** in `immediate` mode (when appropriate). Displays subtle normalization hint only if `caseSensitive` is `true`. |
+| `long-answer` | Labeled `<textarea>` with live `aria-live="polite"` word counter when `minWords`/`maxWords` are configured. Self-assessment rubric checkboxes are standard keyboard-focusable `<input type="checkbox">` elements. |
+| `ordering` | Each item card includes explicit keyboard-focusable **Move Up (`↑`)** and **Move Down (`↓`)** `<button>` controls with descriptive `aria-label` (e.g., `"Move 'Validate schema' up to position 2"`), plus optional pointer drag handle and live region announcing new position (`"Moved to position 2 of 4"`). Never drag-and-drop only. |
+| `matching` | Two-column layout (stacks cleanly on mobile `< 640px`). Each left item renders alongside a keyboard-accessible `<select>` dropdown containing all shuffled right-side choices (plus distractors) AND/OR click-to-pair button pairing. `<select>` guarantees effortless keyboard and screen-reader operation on desktop and mobile. |
+
+---
+
+## 3. Visual Design & CSS Theming Architecture
+
+### 3.1 Cascade Layering & Class Isolation
+All styles are scoped with `.wqf-` classes and structured with CSS `@layer` so user overrides predictably win without `!important`:
+
+```css
+@layer wqf-reset, wqf-tokens, wqf-base, wqf-components, wqf-theme, wqf-overrides;
+```
+
+- `wqf-reset`: Minimal box-sizing, button/input normalization scoped inside `.wqf-root`.
+- `wqf-tokens`: Default `--wqf-*` custom properties for light and dark (`[data-wqf-color-scheme="dark"]` or `@media (prefers-color-scheme: dark)` when set to auto).
+- `wqf-base`: Typography, spacing rhythm, container layout, focus rings.
+- `wqf-components`: Quiz cards, option rows, ordering buttons, matching grid, progress bar, badges, catalog filters.
+- `wqf-theme`: Preset overrides (`[data-wqf-theme="minimal"]`, `[data-wqf-theme="vibrant"]`).
+- `wqf-overrides`: User-supplied `customCss` file from `quiz.config.json` is automatically wrapped or appended into `@layer wqf-overrides`.
+
+### 3.2 Core Design Tokens (`--wqf-*`)
+
+| Category | Token | Default Light Value | Purpose |
+| --- | --- | --- | --- |
+| Surface | `--wqf-bg` | `#f8fafc` | Page background |
+| Surface | `--wqf-surface` | `#ffffff` | Card / question container background |
+| Surface | `--wqf-surface-muted` | `#f1f5f9` | Secondary panels, hints, explanation boxes |
+| Border | `--wqf-border` | `#cbd5e1` | Card and option borders |
+| Text | `--wqf-text` | `#0f172a` | Primary body text |
+| Text | `--wqf-text-muted` | `#475569` | Secondary labels, metadata |
+| Brand | `--wqf-accent` | `#2563eb` | Primary buttons, active borders, focus ring |
+| Brand | `--wqf-accent-contrast` | `#ffffff` | Text on accent buttons |
+| Feedback | `--wqf-correct` | `#15803d` | Correct border/text |
+| Feedback | `--wqf-correct-bg` | `#dcfce7` | Correct surface tint |
+| Feedback | `--wqf-partial` | `#b45309` | Partial credit border/text |
+| Feedback | `--wqf-partial-bg` | `#fef3c7` | Partial credit surface tint |
+| Feedback | `--wqf-incorrect` | `#b91c1c` | Incorrect border/text |
+| Feedback | `--wqf-incorrect-bg` | `#fee2e2` | Incorrect surface tint |
+| Typography | `--wqf-font-sans` | `system-ui, -apple-system, sans-serif` | UI & prompt font |
+| Typography | `--wqf-font-mono` | `ui-monospace, SFMono-Regular, monospace` | Inline code & code blocks |
+| Layout | `--wqf-max-width` | `48rem` | Quiz container width (`72rem` for catalog) |
+| Shape | `--wqf-radius-md` | `0.5rem` | Option cards & inputs |
+| Shape | `--wqf-radius-lg` | `0.75rem` | Main quiz cards |
+| Elevation | `--wqf-shadow-sm` | `0 1px 2px rgb(15 23 42 / 0.06)` | Subtle card elevation |
+
+### 3.3 Built-In Theme Presets
+Every preset supports both **light** and **dark** modes:
+1. **`default`**: Clean modern academic card design with balanced contrast, subtle elevation, and crisp indigo/blue accents.
+2. **`minimal`**: High-contrast editorial typography, zero shadows, flat hairline borders, generous whitespace, and monochrome accents.
+3. **`vibrant`**: Bold rounded geometry, saturated gradient header accents, expressive feedback badges, and lively option states.
+
+### 3.4 Customizing via `quiz.config.json`
+Site authors can configure global theme defaults and inject a custom stylesheet:
+
+```json
+{
+  "title": "Engineering Assessments",
+  "quizzesDir": "./quizzes",
+  "outDir": "./dist",
+  "theme": "default",
+  "colorScheme": "auto",
+  "customCss": "./styles/brand.css"
+}
+```
+
+---
+
+## 4. Rich Content Rendering Rules
+
+- **Code Blocks (Shiki)**: Rendered in `<pre class="shiki ...">` with CSS variables (`--shiki-light`, `--shiki-dark`) switching automatically with color scheme; horizontal scroll (`overflow-x: auto`) on narrow screens plus a lightweight client-side **Copy** button enhancement.
+- **Math (KaTeX)**: Self-hosted KaTeX CSS/fonts bundled in `dist/assets/katex/`. Display math (`$$...$$`) wraps in `.katex-display` with `overflow-x: auto` so wide equations never break mobile viewports.
+- **Tables (GFM)**: Wrapped in a horizontally scrollable container with zebra striping and clear header borders.
+- **Media (`<img>`, `<audio>`, `<video>`)**: Constrained to `max-width: 100%; height: auto; border-radius: var(--wqf-radius-md);`. `<audio>` and `<video>` render with native `controls` and avoid auto-play.
