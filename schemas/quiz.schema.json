@@ -1,0 +1,753 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "schemaVersion": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "default": "",
+      "type": "string"
+    },
+    "intro": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
+    },
+    "tags": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1
+    },
+    "estimatedMinutes": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "settings": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "defaultFeedbackMode": {
+          "default": "immediate",
+          "type": "string",
+          "enum": [
+            "immediate",
+            "deferred"
+          ]
+        },
+        "allowFeedbackModeToggle": {
+          "default": true,
+          "type": "boolean"
+        },
+        "shuffleQuestions": {
+          "default": false,
+          "type": "boolean"
+        },
+        "shuffleOptions": {
+          "default": false,
+          "type": "boolean"
+        },
+        "passingScore": {
+          "default": 70,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "showCorrectAnswer": {
+          "default": true,
+          "type": "boolean"
+        },
+        "allowRetry": {
+          "default": true,
+          "type": "boolean"
+        },
+        "layout": {
+          "default": "paginated",
+          "type": "string",
+          "enum": [
+            "paginated",
+            "scroll"
+          ]
+        },
+        "theme": {
+          "default": "default",
+          "type": "string",
+          "enum": [
+            "default",
+            "minimal",
+            "vibrant"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "questions": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "type": {
+                "type": "string",
+                "const": "single-choice"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "points": {
+                "default": 1,
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hint": {
+                "type": "string",
+                "minLength": 1
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "options": {
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "correctOptionId": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "options",
+              "correctOptionId"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "type": {
+                "type": "string",
+                "const": "multi-select"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "points": {
+                "default": 1,
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hint": {
+                "type": "string",
+                "minLength": 1
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "options": {
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "correctOptionIds": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "scoring": {
+                "default": "exact",
+                "type": "string",
+                "enum": [
+                  "exact",
+                  "partial"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "options",
+              "correctOptionIds"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "type": {
+                "type": "string",
+                "const": "true-false"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "points": {
+                "default": 1,
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hint": {
+                "type": "string",
+                "minLength": 1
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "correctAnswer": {
+                "type": "boolean"
+              },
+              "labels": {
+                "default": {
+                  "true": "True",
+                  "false": "False"
+                },
+                "type": "object",
+                "properties": {
+                  "true": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "false": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "true",
+                  "false"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "correctAnswer"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "type": {
+                "type": "string",
+                "const": "short-answer"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "points": {
+                "default": 1,
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hint": {
+                "type": "string",
+                "minLength": 1
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "acceptedAnswers": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "regexPattern": {
+                "type": "string",
+                "minLength": 1
+              },
+              "caseSensitive": {
+                "default": false,
+                "type": "boolean"
+              },
+              "trimWhitespace": {
+                "default": true,
+                "type": "boolean"
+              },
+              "normalizeWhitespace": {
+                "default": true,
+                "type": "boolean"
+              },
+              "placeholder": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "prompt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "type": {
+                "type": "string",
+                "const": "long-answer"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "points": {
+                "default": 1,
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hint": {
+                "type": "string",
+                "minLength": 1
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "gradingMode": {
+                "default": "self-assessment",
+                "type": "string",
+                "enum": [
+                  "self-assessment",
+                  "keyword"
+                ]
+              },
+              "sampleAnswer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "rubric": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "criterion": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "points": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "criterion",
+                    "points"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "keywords": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "term": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "weight": {
+                      "default": 1,
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "caseSensitive": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "term"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "minWords": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "maxWords": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "placeholder": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "prompt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "type": {
+                "type": "string",
+                "const": "ordering"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "points": {
+                "default": 1,
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hint": {
+                "type": "string",
+                "minLength": 1
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "items": {
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "correctOrder": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "scoring": {
+                "default": "exact",
+                "type": "string",
+                "enum": [
+                  "exact",
+                  "partial"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "items"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "type": {
+                "type": "string",
+                "const": "matching"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "prompt": {
+                "type": "string",
+                "minLength": 1
+              },
+              "points": {
+                "default": 1,
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "hint": {
+                "type": "string",
+                "minLength": 1
+              },
+              "explanation": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "pairs": {
+                "minItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "left": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "right": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "left",
+                    "right"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "distractors": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "scoring": {
+                "default": "exact",
+                "type": "string",
+                "enum": [
+                  "exact",
+                  "partial"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "pairs"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "questions"
+  ],
+  "additionalProperties": false
+}

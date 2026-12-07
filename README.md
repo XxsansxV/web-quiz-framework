@@ -2,7 +2,7 @@
 
 A schema-driven static quiz site generator and client-side assessment framework. Write graded quizzes in validated **JSON** (`.json`) or **Markdown** (`.md`), and compile them into fast, accessible, self-contained static web pages with zero backend required.
 
-> **Status:** Design and specification phase complete; Phase 0 (project scaffolding & tooling) implemented. See [docs/PLAN.md](./docs/PLAN.md) for roadmap progress.
+> **Status:** Design and specification phase complete; Phases 0–1 (scaffolding, canonical schema & validator CLI) implemented. See [docs/PLAN.md](./docs/PLAN.md) for roadmap progress.
 
 ---
 
