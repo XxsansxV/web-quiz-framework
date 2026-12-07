@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 import { parseArgs } from "node:util";
+import { runBuild } from "./commands/build";
 import { runConvert } from "./commands/convert";
+import { runDev } from "./commands/dev";
+import { runInit } from "./commands/init";
 import { runValidate } from "./commands/validate";
 
 const VERSION = "0.1.0";
@@ -24,6 +27,9 @@ Options:
 
 const VALIDATE_USAGE = "Usage: wqf validate <paths...> [--format text|json]";
 const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>]";
+const BUILD_USAGE = "Usage: wqf build [-c quiz.config.json] [-o dist] [--base /]";
+const DEV_USAGE = "Usage: wqf dev [-c quiz.config.json] [--port 4173]";
+const INIT_USAGE = "Usage: wqf init [dir]";
 
 function runValidateCommand(args: readonly string[]): number {
   let parsed;
@@ -97,8 +103,105 @@ function runConvertCommand(args: readonly string[]): number {
   return runConvert(input, { to: values.to, output: values.output });
 }
 
+async function runBuildCommand(args: readonly string[]): Promise<number> {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: [...args],
+      allowPositionals: false,
+      options: {
+        config: { type: "string", short: "c" },
+        out: { type: "string", short: "o" },
+        base: { type: "string" },
+        help: { type: "boolean", short: "h", default: false },
+      },
+    });
+  } catch (error) {
+    process.stderr.write(`wqf build: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+
+  const { values } = parsed;
+  if (values.help) {
+    process.stdout.write(`${BUILD_USAGE}\n`);
+    return 0;
+  }
+  return runBuild({
+    configPath: values.config,
+    outDir: values.out,
+    basePath: values.base,
+  });
+}
+
+async function runDevCommand(args: readonly string[]): Promise<number> {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: [...args],
+      allowPositionals: false,
+      options: {
+        config: { type: "string", short: "c" },
+        out: { type: "string", short: "o" },
+        base: { type: "string" },
+        port: { type: "string" },
+        help: { type: "boolean", short: "h", default: false },
+      },
+    });
+  } catch (error) {
+    process.stderr.write(`wqf dev: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+
+  const { values } = parsed;
+  if (values.help) {
+    process.stdout.write(`${DEV_USAGE}\n`);
+    return 0;
+  }
+  let port: number | undefined;
+  if (values.port !== undefined) {
+    port = Number(values.port);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+      process.stderr.write("wqf dev: --port must be an integer between 0 and 65535\n");
+      return 1;
+    }
+  }
+  return runDev({
+    configPath: values.config,
+    outDir: values.out,
+    basePath: values.base,
+    port,
+  });
+}
+
+function runInitCommand(args: readonly string[]): number {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: [...args],
+      allowPositionals: true,
+      options: {
+        help: { type: "boolean", short: "h", default: false },
+      },
+    });
+  } catch (error) {
+    process.stderr.write(`wqf init: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+
+  const { values, positionals } = parsed;
+  if (values.help) {
+    process.stdout.write(`${INIT_USAGE}\n`);
+    return 0;
+  }
+  if (positionals.length > 1) {
+    process.stderr.write(`${INIT_USAGE}\n`);
+    return 1;
+  }
+  return runInit(positionals[0]);
+}
+
 /** Dispatches a CLI invocation and returns the process exit code. */
-function main(argv: readonly string[]): number {
+async function main(argv: readonly string[]): Promise<number> {
   const [command] = argv;
 
   if (command === undefined || command === "-h" || command === "--help") {
@@ -117,14 +220,15 @@ function main(argv: readonly string[]): number {
     case "convert":
       return runConvertCommand(argv.slice(1));
     case "build":
+      return runBuildCommand(argv.slice(1));
     case "dev":
+      return runDevCommand(argv.slice(1));
     case "init":
-      process.stderr.write(`wqf: "${command}" is not implemented yet (see docs/PLAN.md).\n`);
-      return 1;
+      return runInitCommand(argv.slice(1));
     default:
       process.stderr.write(`wqf: unknown command "${command}".\n\n${USAGE}`);
       return 1;
   }
 }
 
-process.exitCode = main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2));

@@ -1,0 +1,166 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { compileQuiz } from "../../src/content";
+import { QuizDocumentSchema, type QuizDocument } from "../../src/schema";
+
+function quizWithPrompt(prompt: string): QuizDocument {
+  return QuizDocumentSchema.parse({
+    schemaVersion: "1.0",
+    id: "content-quiz",
+    title: "Content Quiz",
+    questions: [{ id: "q1", type: "true-false", prompt, correctAnswer: true }],
+  });
+}
+
+describe("compileQuiz", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "wqf-content-"));
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("compiles GFM, KaTeX, and Shiki at build time", async () => {
+    const quiz = quizWithPrompt(
+      [
+        "**bold** and a table:",
+        "",
+        "| a | b |",
+        "| - | - |",
+        "| 1 | 2 |",
+        "",
+        "Math: $a^2 + \\frac{1}{2}$",
+        "",
+        "```ts",
+        "const x = 1;",
+        "```",
+      ].join("\n"),
+    );
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    const html = result.quiz.questions[0]?.prompt ?? "";
+
+    expect(html).toContain("<strong>bold</strong>");
+    expect(html).toContain("<table>");
+    expect(html).toContain('class="katex"');
+    expect(html).toContain("<math");
+    expect(html).toContain('class="shiki');
+    expect(html).toContain("--shiki-light");
+    expect(result.issues).toEqual([]);
+  });
+
+  it("neutralizes XSS payloads", async () => {
+    const quiz = quizWithPrompt(
+      [
+        "<script>alert(1)</script>",
+        "",
+        '<img src="x" onerror="alert(1)" />',
+        "",
+        "[click](javascript:alert(1))",
+        "",
+        '<iframe src="https://example.com"></iframe>',
+        "",
+        '<object data="x"></object>',
+        "",
+        '<embed src="x" />',
+        "",
+        '<form action="x"><input type="text" /></form>',
+        "",
+        '<span style="background:url(javascript:alert(1))">styled</span>',
+      ].join("\n"),
+    );
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    const html = result.quiz.questions[0]?.prompt ?? "";
+
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/onerror/i);
+    expect(html).not.toMatch(/javascript:/i);
+    expect(html).not.toMatch(/<iframe/i);
+    expect(html).not.toMatch(/<object/i);
+    expect(html).not.toMatch(/<embed/i);
+    expect(html).not.toMatch(/<form/i);
+    expect(html).not.toContain("url(javascript");
+  });
+
+  it("compiles every rich-text field and preserves answer keys", async () => {
+    const quiz = QuizDocumentSchema.parse({
+      schemaVersion: "1.0",
+      id: "rich-quiz",
+      title: "Rich Quiz",
+      intro: "Intro **markdown**",
+      questions: [
+        {
+          id: "q1",
+          type: "long-answer",
+          prompt: "Prompt **one**",
+          points: 2,
+          hint: "Hint **two**",
+          explanation: "Explanation **three**",
+          sampleAnswer: "Sample **four**",
+          rubric: [{ id: "r1", criterion: "Criterion **five**", points: 2 }],
+          minWords: 1,
+        },
+      ],
+    });
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    expect(result.quiz.intro).toContain("<strong>markdown</strong>");
+    expect(result.quiz.questions[0]).toMatchObject({
+      id: "q1",
+      type: "long-answer",
+      points: 2,
+      minWords: 1,
+    });
+    const question = result.quiz.questions[0];
+    if (question?.type !== "long-answer") {
+      throw new Error("expected a long-answer question");
+    }
+    expect(question.prompt).toContain("<strong>one</strong>");
+    expect(question.hint).toContain("<strong>two</strong>");
+    expect(question.explanation).toContain("<strong>three</strong>");
+    expect(question.sampleAnswer).toContain("<strong>four</strong>");
+    expect(question.rubric?.[0]?.criterion).toContain("<strong>five</strong>");
+  });
+
+  it("resolves, hashes, and rewrites relative media assets", async () => {
+    writeFileSync(join(dir, "image.png"), "fake-image-bytes");
+    const quiz = quizWithPrompt(
+      '![alt](./image.png)\n\n<audio controls src="./image.png"></audio>',
+    );
+    const first = await compileQuiz(quiz, { sourceDir: dir });
+    const html = first.quiz.questions[0]?.prompt ?? "";
+
+    expect(first.issues).toEqual([]);
+    expect(first.assets).toHaveLength(1);
+    const asset = first.assets[0];
+    expect(asset?.sourcePath).toBe(join(dir, "image.png"));
+    expect(asset?.targetPath).toMatch(/^assets\/media\/content-quiz\/[0-9a-f]{8}-image\.png$/);
+    expect(html).toContain(`src="../../assets/media/content-quiz/`);
+    expect(html.match(/src="\.\/image\.png"/)).toBeNull();
+
+    const second = await compileQuiz(quiz, { sourceDir: dir });
+    expect(second.assets).toEqual(first.assets);
+  });
+
+  it("reports missing media assets", async () => {
+    const quiz = quizWithPrompt("![alt](./missing.png)");
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    expect(result.issues).toHaveLength(1);
+    expect(result.issues[0]?.code).toBe("E_MEDIA_NOT_FOUND");
+    expect(result.assets).toEqual([]);
+  });
+
+  it("leaves absolute and remote URLs untouched", async () => {
+    const quiz = quizWithPrompt(
+      "![remote](https://example.com/a.png)\n\n![absolute](/assets/b.png)",
+    );
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    const html = result.quiz.questions[0]?.prompt ?? "";
+    expect(html).toContain('src="https://example.com/a.png"');
+    expect(html).toContain('src="/assets/b.png"');
+    expect(result.assets).toEqual([]);
+  });
+});

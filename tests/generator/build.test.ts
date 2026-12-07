@@ -1,0 +1,214 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildSite, normalizeBasePath } from "../../src/generator";
+
+const alphaQuiz = {
+  schemaVersion: "1.0",
+  id: "alpha-quiz",
+  title: "Alpha Quiz",
+  description: "A JSON quiz with media.",
+  difficulty: "beginner",
+  tags: ["demo"],
+  questions: [
+    {
+      id: "q1",
+      type: "single-choice",
+      prompt: "Pick one.\n\n![pixel](./images/pixel.png)",
+      options: [
+        { id: "a", text: "A" },
+        { id: "b", text: "B" },
+      ],
+      correctOptionId: "a",
+    },
+  ],
+};
+
+const betaMarkdown = [
+  "---",
+  'schemaVersion: "1.0"',
+  "id: beta-quiz",
+  "title: Beta Quiz",
+  "---",
+  "",
+  "## True or false {#q1 type=true-false answer=true}",
+  "",
+  "Markdown works.",
+].join("\n");
+
+function writeWorkspace(dir: string, basePath = "/repo/"): void {
+  writeFileSync(
+    join(dir, "quiz.config.json"),
+    JSON.stringify({
+      title: "Sample Site",
+      quizzesDir: "./quizzes",
+      outDir: "./dist",
+      basePath,
+    }),
+  );
+  mkdirSync(join(dir, "quizzes", "images"), { recursive: true });
+  writeFileSync(join(dir, "quizzes", "alpha.json"), JSON.stringify(alphaQuiz));
+  writeFileSync(join(dir, "quizzes", "beta.md"), betaMarkdown);
+  writeFileSync(join(dir, "quizzes", "images", "pixel.png"), "fake-image-bytes");
+}
+
+describe("normalizeBasePath", () => {
+  it("normalizes base paths", () => {
+    expect(normalizeBasePath("/")).toBe("/");
+    expect(normalizeBasePath("")).toBe("/");
+    expect(normalizeBasePath("repo")).toBe("/repo/");
+    expect(normalizeBasePath("/repo")).toBe("/repo/");
+    expect(normalizeBasePath("repo/")).toBe("/repo/");
+  });
+});
+
+describe("buildSite", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "wqf-build-"));
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("emits catalog, quiz pages, client bundles, KaTeX assets, and media", async () => {
+    writeWorkspace(dir);
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+    expect(result.quizzes).toBe(2);
+
+    const dist = join(dir, "dist");
+    expect(existsSync(join(dist, "index.html"))).toBe(true);
+    expect(existsSync(join(dist, "quizzes", "alpha-quiz", "index.html"))).toBe(true);
+    expect(existsSync(join(dist, "quizzes", "beta-quiz", "index.html"))).toBe(true);
+    expect(existsSync(join(dist, "data", "catalog.json"))).toBe(true);
+    expect(existsSync(join(dist, "assets", "katex", "katex.min.css"))).toBe(true);
+    expect(existsSync(join(dist, "assets", "katex", "fonts"))).toBe(true);
+    expect(existsSync(join(dist, "assets", ".vite", "manifest.json"))).toBe(true);
+
+    const mediaDirectory = join(dist, "assets", "media", "alpha-quiz");
+    expect(existsSync(mediaDirectory)).toBe(true);
+    expect(readdirSync(mediaDirectory)).toHaveLength(1);
+    expect(readdirSync(mediaDirectory)[0]).toMatch(/^[0-9a-f]{8}-pixel\.png$/);
+
+    const catalog = JSON.parse(readFileSync(join(dist, "data", "catalog.json"), "utf8")) as {
+      quizzes: { slug: string }[];
+    };
+    expect(catalog.quizzes.map((quiz) => quiz.slug).sort()).toEqual(["alpha-quiz", "beta-quiz"]);
+
+    const catalogHtml = readFileSync(join(dist, "index.html"), "utf8");
+    expect(catalogHtml).toContain('id="wqf-catalog-data"');
+    expect(catalogHtml).toContain("/repo/assets/catalog-");
+
+    const quizHtml = readFileSync(join(dist, "quizzes", "alpha-quiz", "index.html"), "utf8");
+    expect(quizHtml).toContain('id="wqf-quiz-data"');
+    expect(quizHtml).toContain("/repo/assets/quiz-");
+    expect(quizHtml).toContain("/repo/assets/katex/katex.min.css");
+    expect(quizHtml).toContain("../../assets/media/alpha-quiz/");
+  });
+
+  it("respects an outDir override and base path", async () => {
+    writeWorkspace(dir, "custom");
+    const result = await buildSite({ cwd: dir, outDir: "public", basePath: "/deep/" });
+    expect(result.ok).toBe(true);
+    expect(result.outDir).toBe(join(dir, "public"));
+    expect(readFileSync(join(dir, "public", "index.html"), "utf8")).toContain(
+      "/deep/assets/catalog-",
+    );
+  });
+
+  it("escapes embedded JSON so a quiz title cannot break out of the script tag", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quizzes", "evil.md"),
+      [
+        "---",
+        'schemaVersion: "1.0"',
+        "id: evil-quiz",
+        'title: "Evil \\"</script><script>alert(1)</script>\\""',
+        "---",
+        "",
+        "## Q {#q1 type=true-false answer=true}",
+        "",
+        "Body",
+      ].join("\n"),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+    const html = readFileSync(join(dir, "dist", "quizzes", "evil-quiz", "index.html"), "utf8");
+    expect(html).not.toContain("</script><script>alert(1)</script>");
+    expect(html).toContain("\\u003c/script\\u003e");
+  });
+
+  it("fails on duplicate quiz slugs", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quizzes", "alpha-copy.md"),
+      [
+        "---",
+        'schemaVersion: "1.0"',
+        "id: alpha-quiz",
+        "title: Copy",
+        "---",
+        "",
+        "## Q {#q1 type=true-false answer=true}",
+        "",
+        "Body",
+      ].join("\n"),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.some((entry) => entry.code === "E_DUPLICATE_SLUG")).toBe(true);
+  });
+
+  it("fails on missing local media", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quizzes", "broken.json"),
+      JSON.stringify({
+        schemaVersion: "1.0",
+        id: "broken-quiz",
+        title: "Broken",
+        questions: [
+          {
+            id: "q1",
+            type: "true-false",
+            prompt: "![missing](./nope.png)",
+            correctAnswer: true,
+          },
+        ],
+      }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.some((entry) => entry.code === "E_MEDIA_NOT_FOUND")).toBe(true);
+  });
+
+  it("fails on invalid quizzes with schema diagnostics", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quizzes", "invalid.json"),
+      JSON.stringify({ schemaVersion: "1.0", id: "invalid", title: "Invalid", questions: [] }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.some((entry) => entry.path === "questions")).toBe(true);
+  });
+
+  it("fails when the quizzes directory is missing", async () => {
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics[0]?.code).toBe("E_QUIZZES_DIR_NOT_FOUND");
+  });
+});

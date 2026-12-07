@@ -1,0 +1,431 @@
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, extname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build as viteBuild } from "vite";
+import { compileQuiz, type CompiledQuiz, type MediaAsset } from "../content";
+import { issueToDiagnostic } from "../parsers/schema-diagnostics";
+import type { Diagnostic } from "../parsers/diagnostics";
+import { parseQuizJson } from "../parsers/json";
+import { parseQuizMarkdown } from "../parsers/markdown";
+import { resolveQuizSlug, SiteConfigSchema, type QuizDocument, type SiteConfig } from "../schema";
+import {
+  renderCatalogPage,
+  renderQuizPage,
+  type CatalogData,
+  type CatalogQuizEntry,
+  type PageAssets,
+} from "./templates";
+
+export interface BuildOptions {
+  cwd?: string;
+  configPath?: string;
+  outDir?: string;
+  basePath?: string;
+  liveReload?: boolean;
+}
+
+export interface BuildResult {
+  ok: boolean;
+  outDir: string;
+  quizzes: number;
+  diagnostics: Diagnostic[];
+}
+
+interface ManifestChunk {
+  file: string;
+  css?: string[];
+  isEntry?: boolean;
+  src?: string;
+}
+
+type Manifest = Record<string, ManifestChunk>;
+
+interface LoadedQuiz {
+  file: string;
+  quiz: QuizDocument;
+  slug: string;
+}
+
+interface CompiledQuizEntry extends LoadedQuiz {
+  compiled: CompiledQuiz;
+  assets: MediaAsset[];
+}
+
+/** Normalizes a base path to a leading and trailing slash (`/` or `/repo/`). */
+export function normalizeBasePath(basePath: string): string {
+  const trimmed = basePath.trim();
+  if (trimmed === "" || trimmed === "/") {
+    return "/";
+  }
+  return `/${trimmed.replace(/^\/+|\/+$/g, "")}/`;
+}
+
+function withBase(basePath: string, path: string): string {
+  return `${normalizeBasePath(basePath)}${path.replace(/^\/+/, "")}`;
+}
+
+function loadConfig(
+  configPath: string | undefined,
+  cwd: string,
+  diagnostics: Diagnostic[],
+): SiteConfig {
+  const resolved = resolve(cwd, configPath ?? "quiz.config.json");
+  let raw: unknown = {};
+  if (existsSync(resolved)) {
+    try {
+      raw = JSON.parse(readFileSync(resolved, "utf8")) as unknown;
+    } catch (error) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_CONFIG_SYNTAX",
+        message: `Invalid JSON in config: ${error instanceof Error ? error.message : String(error)}`,
+        file: resolved,
+      });
+      return SiteConfigSchema.parse({});
+    }
+  } else if (configPath !== undefined) {
+    diagnostics.push({
+      severity: "error",
+      code: "E_CONFIG_NOT_FOUND",
+      message: `Config file not found: ${resolved}`,
+      file: resolved,
+    });
+    return SiteConfigSchema.parse({});
+  }
+
+  const parsed = SiteConfigSchema.safeParse(raw);
+  if (!parsed.success) {
+    for (const issue of parsed.error.issues) {
+      diagnostics.push(issueToDiagnostic(issue, { file: resolved }));
+    }
+    return SiteConfigSchema.parse({});
+  }
+  return parsed.data;
+}
+
+/** Recursively finds `.json`/`.md` quizzes, ignoring `_`-prefixed files and `assets/`. */
+function discoverQuizFiles(directory: string, diagnostics: Diagnostic[]): string[] {
+  const files: string[] = [];
+  const walk = (dir: string): void => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch (error) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_DIRECTORY_READ",
+        message: `Could not read directory: ${error instanceof Error ? error.message : String(error)}`,
+        file: dir,
+      });
+      return;
+    }
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.name.startsWith("_") || entry.name.startsWith(".")) {
+        continue;
+      }
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== "assets") {
+          walk(fullPath);
+        }
+      } else if (entry.isFile()) {
+        const extension = extname(entry.name).toLowerCase();
+        if (extension === ".json" || extension === ".md") {
+          files.push(fullPath);
+        }
+      }
+    }
+  };
+  walk(directory);
+  return files;
+}
+
+function loadQuizzes(
+  files: readonly string[],
+  cwd: string,
+  diagnostics: Diagnostic[],
+): LoadedQuiz[] {
+  const loaded: LoadedQuiz[] = [];
+  for (const file of files) {
+    const displayPath = relative(cwd, file) || file;
+    let source: string;
+    try {
+      source = readFileSync(file, "utf8");
+    } catch (error) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_FILE_READ",
+        message: `Could not read file: ${error instanceof Error ? error.message : String(error)}`,
+        file: displayPath,
+      });
+      continue;
+    }
+    const result =
+      extname(file).toLowerCase() === ".md"
+        ? parseQuizMarkdown(source, { file: displayPath })
+        : parseQuizJson(source, { file: displayPath });
+    if (!result.ok) {
+      diagnostics.push(...result.diagnostics);
+      continue;
+    }
+    loaded.push({ file, quiz: result.quiz, slug: resolveQuizSlug(result.quiz) });
+  }
+  return loaded;
+}
+
+function uniqueBySlug(
+  quizzes: readonly LoadedQuiz[],
+  cwd: string,
+  diagnostics: Diagnostic[],
+): LoadedQuiz[] {
+  const seen = new Map<string, string>();
+  const unique: LoadedQuiz[] = [];
+  for (const quiz of quizzes) {
+    const existing = seen.get(quiz.slug);
+    if (existing !== undefined) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_DUPLICATE_SLUG",
+        message: `Duplicate quiz slug "${quiz.slug}" in ${relative(cwd, existing)} and ${relative(cwd, quiz.file)}`,
+        file: relative(cwd, quiz.file),
+      });
+      continue;
+    }
+    seen.set(quiz.slug, quiz.file);
+    unique.push(quiz);
+  }
+  return unique;
+}
+
+async function compileQuizzes(
+  quizzes: readonly LoadedQuiz[],
+  cwd: string,
+  diagnostics: Diagnostic[],
+): Promise<CompiledQuizEntry[]> {
+  const compiled: CompiledQuizEntry[] = [];
+  for (const entry of quizzes) {
+    const displayPath = relative(cwd, entry.file) || entry.file;
+    try {
+      const result = await compileQuiz(entry.quiz, {
+        quizSlug: entry.slug,
+        sourceDir: dirname(entry.file),
+      });
+      for (const issue of result.issues) {
+        diagnostics.push({
+          severity: "error",
+          code: issue.code,
+          message: issue.message,
+          file: displayPath,
+          path: issue.path,
+        });
+      }
+      compiled.push({ ...entry, compiled: result.quiz, assets: result.assets });
+    } catch (error) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_RICH_CONTENT",
+        message: `Failed to compile rich content: ${error instanceof Error ? error.message : String(error)}`,
+        file: displayPath,
+      });
+    }
+  }
+  return compiled;
+}
+
+function findManifestEntry(manifest: Manifest, name: string): ManifestChunk | undefined {
+  for (const [key, chunk] of Object.entries(manifest)) {
+    if (
+      chunk.isEntry === true &&
+      (key === name ||
+        key.endsWith(`/${name}.tsx`) ||
+        key.endsWith(`/${name}.ts`) ||
+        key.endsWith(`/${name}.js`))
+    ) {
+      return chunk;
+    }
+  }
+  return undefined;
+}
+
+function pageAssets(
+  manifest: Manifest,
+  basePath: string,
+  entryName: string,
+  extraStylesheets: readonly string[] = [],
+): PageAssets {
+  const entry = findManifestEntry(manifest, entryName);
+  return {
+    scripts: entry === undefined ? [] : [withBase(basePath, `assets/${entry.file}`)],
+    stylesheets: [
+      ...(entry?.css ?? []).map((css) => withBase(basePath, `assets/${css}`)),
+      ...extraStylesheets,
+    ],
+  };
+}
+
+function copyKatexAssets(outDir: string): void {
+  const require = createRequire(import.meta.url);
+  const katexDist = dirname(require.resolve("katex"));
+  const target = join(outDir, "assets", "katex");
+  mkdirSync(target, { recursive: true });
+  copyFileSync(join(katexDist, "katex.min.css"), join(target, "katex.min.css"));
+  cpSync(join(katexDist, "fonts"), join(target, "fonts"), { recursive: true });
+}
+
+function copyMediaAssets(outDir: string, assets: readonly MediaAsset[]): void {
+  for (const asset of assets) {
+    const target = join(outDir, asset.targetPath);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(asset.sourcePath, target);
+  }
+}
+
+function toCatalogEntry(entry: CompiledQuizEntry): CatalogQuizEntry {
+  return {
+    slug: entry.slug,
+    title: entry.compiled.title,
+    description: entry.compiled.description,
+    category: entry.compiled.category,
+    difficulty: entry.compiled.difficulty,
+    tags: entry.compiled.tags,
+    estimatedMinutes: entry.compiled.estimatedMinutes,
+    questionCount: entry.compiled.questions.length,
+  };
+}
+
+async function buildClientBundles(
+  frameworkRoot: string,
+  outDir: string,
+  basePath: string,
+): Promise<void> {
+  await viteBuild({
+    configFile: false,
+    root: frameworkRoot,
+    base: normalizeBasePath(basePath),
+    logLevel: "silent",
+    build: {
+      outDir: join(outDir, "assets"),
+      emptyOutDir: true,
+      manifest: true,
+      assetsDir: ".",
+      rollupOptions: {
+        input: {
+          catalog: join(frameworkRoot, "src/client/entries/catalog.tsx"),
+          quiz: join(frameworkRoot, "src/client/entries/quiz.tsx"),
+        },
+      },
+    },
+  });
+}
+
+/**
+ * Runs the full pipeline: config → discovery → parse/validate → rich content
+ * compile → Vite client bundles → static catalog + quiz pages + media + KaTeX.
+ */
+export async function buildSite(options: BuildOptions = {}): Promise<BuildResult> {
+  const cwd = options.cwd ?? process.cwd();
+  const diagnostics: Diagnostic[] = [];
+  const config = loadConfig(options.configPath, cwd, diagnostics);
+  const outDir = resolve(cwd, options.outDir ?? config.outDir);
+  const basePath = normalizeBasePath(options.basePath ?? config.basePath);
+
+  const quizzesDir = resolve(cwd, config.quizzesDir);
+  if (!existsSync(quizzesDir)) {
+    diagnostics.push({
+      severity: "error",
+      code: "E_QUIZZES_DIR_NOT_FOUND",
+      message: `Quizzes directory not found: ${quizzesDir}`,
+      file: quizzesDir,
+    });
+    return { ok: false, outDir, quizzes: 0, diagnostics };
+  }
+
+  const files = discoverQuizFiles(quizzesDir, diagnostics);
+  const loaded = uniqueBySlug(loadQuizzes(files, cwd, diagnostics), cwd, diagnostics);
+  const compiled = await compileQuizzes(loaded, cwd, diagnostics);
+  if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+    return { ok: false, outDir, quizzes: compiled.length, diagnostics };
+  }
+
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+
+  const frameworkRoot = fileURLToPath(new URL("../../", import.meta.url));
+  try {
+    await buildClientBundles(frameworkRoot, outDir, basePath);
+  } catch (error) {
+    diagnostics.push({
+      severity: "error",
+      code: "E_CLIENT_BUILD",
+      message: `Client bundle build failed: ${error instanceof Error ? error.message : String(error)}`,
+    });
+    return { ok: false, outDir, quizzes: compiled.length, diagnostics };
+  }
+
+  const manifestPath = join(outDir, "assets", ".vite", "manifest.json");
+  if (!existsSync(manifestPath)) {
+    diagnostics.push({
+      severity: "error",
+      code: "E_MANIFEST_NOT_FOUND",
+      message: `Vite manifest not found at ${manifestPath}`,
+    });
+    return { ok: false, outDir, quizzes: compiled.length, diagnostics };
+  }
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
+
+  copyKatexAssets(outDir);
+  for (const entry of compiled) {
+    copyMediaAssets(outDir, entry.assets);
+  }
+
+  const catalogData: CatalogData = {
+    title: config.title,
+    description: config.description,
+    quizzes: compiled.map(toCatalogEntry).sort((a, b) => a.title.localeCompare(b.title)),
+  };
+  mkdirSync(join(outDir, "data"), { recursive: true });
+  writeFileSync(
+    join(outDir, "data", "catalog.json"),
+    `${JSON.stringify(catalogData, null, 2)}\n`,
+    "utf8",
+  );
+
+  const katexStylesheet = withBase(basePath, "assets/katex/katex.min.css");
+  writeFileSync(
+    join(outDir, "index.html"),
+    renderCatalogPage({
+      site: config,
+      data: catalogData,
+      assets: pageAssets(manifest, basePath, "catalog"),
+      liveReload: options.liveReload,
+    }),
+    "utf8",
+  );
+
+  for (const entry of compiled) {
+    const quizDir = join(outDir, "quizzes", entry.slug);
+    mkdirSync(quizDir, { recursive: true });
+    writeFileSync(
+      join(quizDir, "index.html"),
+      renderQuizPage({
+        site: config,
+        quiz: entry.compiled,
+        assets: pageAssets(manifest, basePath, "quiz", [katexStylesheet]),
+        liveReload: options.liveReload,
+      }),
+      "utf8",
+    );
+  }
+
+  return { ok: true, outDir, quizzes: compiled.length, diagnostics };
+}
