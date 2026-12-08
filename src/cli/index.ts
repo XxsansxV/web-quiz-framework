@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { createRequire } from "node:module";
 import { parseArgs } from "node:util";
 import { runBuild } from "./commands/build";
 import { runConvert } from "./commands/convert";
@@ -7,9 +8,10 @@ import { runExport } from "./commands/export";
 import { runImport } from "./commands/import";
 import { runInit } from "./commands/init";
 import { runValidate } from "./commands/validate";
-import packageJson from "../../package.json";
 
-const VERSION = packageJson.version;
+// Read at runtime so the reported version always matches the installed package.
+const VERSION = (createRequire(import.meta.url)("../../package.json") as { version: string })
+  .version;
 
 const USAGE = `wqf - web-quiz-framework CLI
 

@@ -35,9 +35,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run lint
+      # Authenticates via npm Trusted Publishing (OIDC); no NPM_TOKEN needed.
       - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
