@@ -5,10 +5,11 @@ import {
   type AttemptSummary,
   type SessionState,
 } from "../engine";
-import type { ColorScheme, QuizDocument } from "../schema";
+import type { ColorScheme, FeedbackMode, QuizDocument } from "../schema";
 
 const PROGRESS_PREFIX = "wqf:progress:v1:";
 const COLOR_SCHEME_KEY = "wqf:color-scheme";
+const FEEDBACK_MODE_KEY = "wqf:feedback-mode";
 
 /** Minimal `localStorage` surface, injectable for tests and SSR. */
 export interface StorageLike {
@@ -152,4 +153,19 @@ export function saveColorScheme(
   storage: StorageLike | undefined = defaultStorage(),
 ): void {
   storage?.setItem(COLOR_SCHEME_KEY, scheme);
+}
+
+/** Global feedback-mode preference applied to newly started quizzes. */
+export function loadFeedbackMode(
+  storage: StorageLike | undefined = defaultStorage(),
+): FeedbackMode | undefined {
+  const value = storage?.getItem(FEEDBACK_MODE_KEY);
+  return value === "immediate" || value === "deferred" ? value : undefined;
+}
+
+export function saveFeedbackMode(
+  mode: FeedbackMode,
+  storage: StorageLike | undefined = defaultStorage(),
+): void {
+  storage?.setItem(FEEDBACK_MODE_KEY, mode);
 }

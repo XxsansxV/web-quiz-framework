@@ -29,8 +29,9 @@ export function SingleChoice({
             selected === option.id &&
             option.id !== question.correctOptionId;
           return (
-            <div
+            <label
               key={option.id}
+              for={inputId}
               class={`wqf-option${isCorrect ? " wqf-option--correct" : ""}${isWrong ? " wqf-option--incorrect" : ""}`}
             >
               <input
@@ -43,10 +44,8 @@ export function SingleChoice({
                   onChange({ type: "single-choice", selectedOptionId: option.id });
                 }}
               />
-              <label for={inputId} class="wqf-option__label">
-                <RichContent html={option.text} class="wqf-option__text" />
-              </label>
-            </div>
+              <RichContent html={option.text} class="wqf-option__text" />
+            </label>
           );
         })}
       </div>

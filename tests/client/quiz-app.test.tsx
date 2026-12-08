@@ -103,6 +103,23 @@ async function click(element: HTMLElement): Promise<void> {
   });
 }
 
+/** Opens the settings menu if needed and selects a feedback mode radio. */
+async function setFeedbackMode(mode: "Immediate" | "Deferred"): Promise<void> {
+  if (container.querySelector("#wqf-settings-panel") === null) {
+    const settings = container.querySelector<HTMLButtonElement>('button[aria-label="Settings"]');
+    if (settings !== null) {
+      await click(settings);
+    }
+  }
+  const radios = container.querySelectorAll<HTMLInputElement>('input[name="wqf-feedback-mode"]');
+  const radio = mode === "Immediate" ? radios[0] : radios[1];
+  if (radio !== undefined) {
+    await act(async () => {
+      radio.click();
+    });
+  }
+}
+
 describe("QuizApp interactions", () => {
   it("checks an answer in immediate mode and shows feedback", async () => {
     await mount(<QuizApp quiz={quiz} />);
@@ -134,18 +151,25 @@ describe("QuizApp interactions", () => {
       }
     });
 
-    const deferred = buttonByText("Deferred");
-    if (deferred !== undefined) {
-      await click(deferred);
-    }
+    await setFeedbackMode("Deferred");
     expect(container.querySelector<HTMLInputElement>("#wqf-q1-a")?.checked).toBe(true);
     expect(buttonByText("Check answer")).toBeUndefined();
 
-    const immediate = buttonByText("Immediate");
-    if (immediate !== undefined) {
-      await click(immediate);
-    }
+    await setFeedbackMode("Immediate");
     expect(buttonByText("Check answer")).toBeDefined();
+  });
+
+  it("closes the settings menu when clicking outside", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    const settings = container.querySelector<HTMLButtonElement>('button[aria-label="Settings"]');
+    if (settings !== null) {
+      await click(settings);
+    }
+    expect(container.querySelector("#wqf-settings-panel")).not.toBeNull();
+    await act(async () => {
+      document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
+    expect(container.querySelector("#wqf-settings-panel")).toBeNull();
   });
 
   it("restores answers from localStorage after a remount", async () => {

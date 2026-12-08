@@ -1,7 +1,13 @@
 import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { loadProgressSummary, type ProgressSummary } from "../storage";
-import { ColorSchemeToggle } from "./ColorSchemeToggle";
+import type { FeedbackMode } from "../../schema";
+import {
+  loadFeedbackMode,
+  loadProgressSummary,
+  saveFeedbackMode,
+  type ProgressSummary,
+} from "../storage";
+import { SettingsMenu } from "./SettingsMenu";
 
 export interface CatalogQuizEntry {
   slug: string;
@@ -52,12 +58,21 @@ function ProgressBadge({
   );
 }
 
-/** Multi-quiz index with search, category/difficulty chips, tag filter, and progress badges. */
+interface ActiveFilter {
+  key: string;
+  label: string;
+  clear: () => void;
+}
+
+/** Multi-quiz index with search, a combined filter menu, and progress badges. */
 export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
   const [tag, setTag] = useState("all");
+  const [feedbackMode, setFeedbackMode] = useState<FeedbackMode>(
+    () => loadFeedbackMode() ?? "immediate",
+  );
   const [progress, setProgress] = useState<Record<string, ProgressSummary | undefined>>({});
 
   useEffect(() => {
@@ -107,7 +122,22 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
     return true;
   });
 
-  const hasFilters = search !== "" || category !== "all" || difficulty !== "all" || tag !== "all";
+  const activeFilters: ActiveFilter[] = [
+    ...(category === "all"
+      ? []
+      : [{ key: "category", label: `Category: ${category}`, clear: () => setCategory("all") }]),
+    ...(difficulty === "all"
+      ? []
+      : [
+          {
+            key: "difficulty",
+            label: `Difficulty: ${difficulty}`,
+            clear: () => setDifficulty("all"),
+          },
+        ]),
+    ...(tag === "all" ? [] : [{ key: "tag", label: `Tag: ${tag}`, clear: () => setTag("all") }]),
+  ];
+  const hasFilters = activeFilters.length > 0 || search !== "";
   const clearFilters = (): void => {
     setSearch("");
     setCategory("all");
@@ -124,7 +154,14 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
             <p class="wqf-catalog-header__description">{data.description}</p>
           )}
         </div>
-        <ColorSchemeToggle />
+        <SettingsMenu
+          feedbackMode={feedbackMode}
+          onFeedbackModeChange={(mode) => {
+            setFeedbackMode(mode);
+            saveFeedbackMode(mode);
+          }}
+          allowFeedbackModeToggle
+        />
       </header>
 
       <section class="wqf-filters" aria-label="Filter quizzes">
@@ -140,88 +177,86 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
           />
         </label>
 
-        {categories.length > 0 && (
-          <div class="wqf-filter-group" role="group" aria-label="Filter by category">
-            <span class="wqf-filter-group__label">Category</span>
-            <div class="wqf-filter-chips">
-              <button
-                type="button"
-                aria-pressed={category === "all"}
-                onClick={() => {
-                  setCategory("all");
-                }}
-              >
-                All
-              </button>
-              {categories.map((value) => (
+        <div class="wqf-filter-bar">
+          <details class="wqf-filter-menu">
+            <summary class="wqf-button wqf-button--secondary">Filters</summary>
+            <div class="wqf-filter-menu__panel">
+              {categories.length > 0 && (
+                <label class="wqf-filter-field">
+                  <span>Category</span>
+                  <select
+                    value={category}
+                    onChange={(event) => {
+                      setCategory(event.currentTarget.value);
+                    }}
+                  >
+                    <option value="all">All categories</option>
+                    {categories.map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {difficulties.length > 0 && (
+                <label class="wqf-filter-field">
+                  <span>Difficulty</span>
+                  <select
+                    value={difficulty}
+                    onChange={(event) => {
+                      setDifficulty(event.currentTarget.value);
+                    }}
+                  >
+                    <option value="all">All difficulties</option>
+                    {difficulties.map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {tags.length > 0 && (
+                <label class="wqf-filter-field">
+                  <span>Tag</span>
+                  <select
+                    value={tag}
+                    onChange={(event) => {
+                      setTag(event.currentTarget.value);
+                    }}
+                  >
+                    <option value="all">All tags</option>
+                    {tags.map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+          </details>
+
+          {activeFilters.length > 0 && (
+            <div class="wqf-active-filters">
+              {activeFilters.map((filter) => (
                 <button
-                  key={value}
+                  key={filter.key}
                   type="button"
-                  aria-pressed={category === value}
-                  onClick={() => {
-                    setCategory(value);
-                  }}
+                  class="wqf-filter-chip"
+                  aria-label={`Remove filter: ${filter.label}`}
+                  onClick={filter.clear}
                 >
-                  {value}
+                  {filter.label} <span aria-hidden="true">✕</span>
                 </button>
               ))}
-            </div>
-          </div>
-        )}
-
-        {difficulties.length > 0 && (
-          <div class="wqf-filter-group" role="group" aria-label="Filter by difficulty">
-            <span class="wqf-filter-group__label">Difficulty</span>
-            <div class="wqf-filter-chips">
-              <button
-                type="button"
-                aria-pressed={difficulty === "all"}
-                onClick={() => {
-                  setDifficulty("all");
-                }}
-              >
-                All
+              <button type="button" class="wqf-button wqf-button--link" onClick={clearFilters}>
+                Clear all
               </button>
-              {difficulties.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={difficulty === value}
-                  onClick={() => {
-                    setDifficulty(value);
-                  }}
-                >
-                  {value}
-                </button>
-              ))}
             </div>
-          </div>
-        )}
-
-        {tags.length > 0 && (
-          <label class="wqf-filter-select">
-            <span class="wqf-filter-group__label">Tag</span>
-            <select
-              value={tag}
-              onChange={(event) => {
-                setTag(event.currentTarget.value);
-              }}
-            >
-              <option value="all">All tags</option>
-              {tags.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        {hasFilters && (
-          <button type="button" class="wqf-button wqf-button--link" onClick={clearFilters}>
-            Clear filters
-          </button>
-        )}
+          )}
+        </div>
       </section>
 
       <p class="wqf-catalog-count" aria-live="polite">
@@ -231,9 +266,11 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
       {filtered.length === 0 ? (
         <p class="wqf-empty">
           No quizzes match your filters.{" "}
-          <button type="button" class="wqf-button wqf-button--link" onClick={clearFilters}>
-            Clear filters
-          </button>
+          {hasFilters && (
+            <button type="button" class="wqf-button wqf-button--link" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
         </p>
       ) : (
         <ul class="wqf-quiz-grid" aria-label="Quizzes">

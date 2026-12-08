@@ -3,10 +3,12 @@ import {
   clearProgress,
   computeContentHash,
   loadColorScheme,
+  loadFeedbackMode,
   loadProgress,
   loadProgressSummary,
   progressKey,
   saveColorScheme,
+  saveFeedbackMode,
   saveProgress,
   type StorageLike,
 } from "../../src/client/storage";
@@ -111,6 +113,13 @@ describe("client storage", () => {
     expect(loadColorScheme(storage)).toBe("auto");
     saveColorScheme("dark", storage);
     expect(loadColorScheme(storage)).toBe("dark");
+  });
+
+  it("persists the global feedback preference", () => {
+    const storage = new MemoryStorage();
+    expect(loadFeedbackMode(storage)).toBeUndefined();
+    saveFeedbackMode("deferred", storage);
+    expect(loadFeedbackMode(storage)).toBe("deferred");
   });
 
   it("degrades gracefully without localStorage", () => {

@@ -14,30 +14,35 @@ import {
   type SessionState,
 } from "../../engine";
 import type { CompiledQuiz } from "../../schema";
-import { computeContentHash, loadProgress, saveProgress } from "../storage";
-import { ColorSchemeToggle } from "./ColorSchemeToggle";
+import { computeContentHash, loadFeedbackMode, loadProgress, saveProgress } from "../storage";
 import { HintToggle } from "./HintToggle";
 import { QuestionFeedback } from "./QuestionFeedback";
 import { QuestionView } from "./questions";
 import { RichContent } from "./RichContent";
 import { ResultsView } from "./ResultsView";
+import { SettingsMenu } from "./SettingsMenu";
 
-type Stage = "answering" | "self-review" | "results";
+type Stage = "intro" | "answering" | "self-review" | "results";
 
 export interface QuizAppProps {
   quiz: CompiledQuiz;
 }
 
-/** Quiz runner: paginated/scroll layouts, immediate/deferred modes, results. */
+/** Quiz runner: intro page, focused workspace with side navigator, results. */
 export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
   const contentHash = useMemo(() => computeContentHash(quiz), [quiz]);
   const [session, setSession] = useState<SessionState>(() => {
     const restored = loadProgress(quiz.slug, quiz, contentHash);
-    return restored ?? createSession(quiz, { contentHash });
+    return restored ?? createSession(quiz, { contentHash, feedbackMode: loadFeedbackMode() });
   });
-  const [stage, setStage] = useState<Stage>(() =>
-    session.status === "completed" ? "results" : "answering",
-  );
+  const [stage, setStage] = useState<Stage>(() => {
+    if (session.status === "completed") {
+      return "results";
+    }
+    const hasProgress =
+      Object.keys(session.answers).length > 0 || session.checkedQuestionIds.length > 0;
+    return quiz.intro !== undefined && !hasProgress ? "intro" : "answering";
+  });
   const [reviewQuestionIds, setReviewQuestionIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -57,6 +62,15 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
     setSession((state) => checkQuestion(state, quiz, questionId).state);
   };
   const handleNavigate = (index: number): void => {
+    if (quiz.settings.layout === "scroll") {
+      const question = quiz.questions[index];
+      if (question !== undefined) {
+        document
+          .getElementById(`wqf-question-${question.id}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return;
+    }
     setSession((state) => setCurrentQuestionIndex(state, index, quiz));
   };
   const finalize = (state: SessionState): SessionState =>
@@ -82,6 +96,28 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
     setStage("answering");
   };
 
+  const topbar = (
+    <header class="wqf-topbar">
+      <a
+        class="wqf-icon-button wqf-icon-button--text wqf-icon-button--exit"
+        href="../../index.html"
+        aria-label="Exit quiz"
+        title="Exit quiz"
+      >
+        <span aria-hidden="true">✕</span>
+        <span class="wqf-icon-button__label">Exit</span>
+      </a>
+      <h1 class="wqf-topbar__title">{quiz.title}</h1>
+      <SettingsMenu
+        feedbackMode={session.feedbackMode}
+        onFeedbackModeChange={(mode) => {
+          setSession((state) => setFeedbackMode(state, mode));
+        }}
+        allowFeedbackModeToggle={quiz.settings.allowFeedbackModeToggle}
+      />
+    </header>
+  );
+
   const renderQuestion = (
     question: (typeof quiz.questions)[number],
     index: number,
@@ -92,13 +128,16 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
     const immediate = session.feedbackMode === "immediate";
     const canCheck = immediate && result === undefined && !locked;
     return (
-      <article class="wqf-question-card" key={question.id} aria-labelledby={`wqf-q-${index}`}>
+      <article
+        class="wqf-question-card"
+        key={question.id}
+        id={`wqf-question-${question.id}`}
+        aria-labelledby={`wqf-q-${index}`}
+      >
         <header class="wqf-question-card__header">
-          <span class="wqf-question-card__counter">
-            Question {index + 1} of {questionCount}
-          </span>
           <h2 id={`wqf-q-${index}`} class="wqf-question-card__title">
-            {question.title ?? `Question ${index + 1}`}
+            Question {index + 1}
+            {question.title === undefined ? "" : `: ${question.title}`}
           </h2>
         </header>
         <QuestionView
@@ -132,10 +171,43 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
     );
   };
 
+  if (stage === "intro") {
+    return (
+      <div class="wqf-root wqf-root--quiz">
+        {topbar}
+        <main class="wqf-intro-screen">
+          {quiz.description !== "" && (
+            <p class="wqf-intro-screen__description">{quiz.description}</p>
+          )}
+          <ul class="wqf-intro-screen__meta">
+            <li>
+              {questionCount} {questionCount === 1 ? "question" : "questions"}
+            </li>
+            {quiz.estimatedMinutes !== undefined && <li>~{quiz.estimatedMinutes} min</li>}
+            {quiz.difficulty !== undefined && <li>{quiz.difficulty}</li>}
+            {quiz.category !== undefined && <li>{quiz.category}</li>}
+          </ul>
+          {quiz.intro !== undefined && (
+            <RichContent html={quiz.intro} class="wqf-intro-screen__content" />
+          )}
+          <button
+            type="button"
+            class="wqf-button wqf-button--primary wqf-button--large"
+            onClick={() => {
+              setStage("answering");
+            }}
+          >
+            Start test
+          </button>
+        </main>
+      </div>
+    );
+  }
+
   if (stage === "results") {
     return (
-      <div class="wqf-root wqf-root--results">
-        <ColorSchemeToggle />
+      <div class="wqf-root wqf-root--quiz">
+        {topbar}
         <ResultsView quiz={quiz} session={session} onRetry={handleRetry} />
       </div>
     );
@@ -147,15 +219,9 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
       return answer?.type === "long-answer" && answer.selfAssessment !== undefined;
     });
     return (
-      <div class="wqf-root wqf-root--self-review">
-        <header class="wqf-header">
-          <a href="../../index.html" class="wqf-header__back">
-            ← All quizzes
-          </a>
-          <h1 class="wqf-header__title">{quiz.title}</h1>
-          <ColorSchemeToggle />
-        </header>
-        <main class="wqf-main">
+      <div class="wqf-root wqf-root--quiz">
+        {topbar}
+        <main class="wqf-content">
           <section class="wqf-self-review" aria-labelledby="wqf-self-review-title">
             <h2 id="wqf-self-review-title">Self-assessment review</h2>
             <p>
@@ -180,7 +246,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
             })}
             <button
               type="button"
-              class="wqf-button"
+              class="wqf-button wqf-button--primary"
               disabled={!allReviewed}
               onClick={() => {
                 setSession(finalize(session));
@@ -219,93 +285,59 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
 
   return (
     <div class="wqf-root wqf-root--quiz">
-      <header class="wqf-header">
-        <a href="../../index.html" class="wqf-header__back">
-          ← All quizzes
-        </a>
-        <div class="wqf-header__meta">
-          <h1 class="wqf-header__title">{quiz.title}</h1>
-          {quiz.description !== "" && <p class="wqf-header__description">{quiz.description}</p>}
-        </div>
-        <div class="wqf-header__actions">
-          {quiz.settings.allowFeedbackModeToggle && (
-            <div class="wqf-mode-toggle" role="group" aria-label="Feedback mode">
-              <button
-                type="button"
-                aria-pressed={session.feedbackMode === "immediate"}
-                onClick={() => {
-                  setSession((state) => setFeedbackMode(state, "immediate"));
-                }}
-              >
-                Immediate
-              </button>
-              <button
-                type="button"
-                aria-pressed={session.feedbackMode === "deferred"}
-                onClick={() => {
-                  setSession((state) => setFeedbackMode(state, "deferred"));
-                }}
-              >
-                Deferred
-              </button>
+      {topbar}
+      <div class="wqf-workspace">
+        <main class="wqf-content">
+          {quiz.settings.layout === "scroll" ? (
+            <div class="wqf-question-list">
+              {quiz.questions.map((question, index) => renderQuestion(question, index))}
             </div>
-          )}
-          <ColorSchemeToggle />
-        </div>
-      </header>
-
-      <div class="wqf-progress" aria-hidden="true">
-        <div class="wqf-progress__bar" style={{ width: `${progressPercent}%` }} />
-      </div>
-      <p class="wqf-progress__label">
-        {answeredCount} of {questionCount} answered
-      </p>
-
-      <main class="wqf-main">
-        {quiz.intro !== undefined && (
-          <aside class="wqf-intro">
-            <RichContent html={quiz.intro} />
-          </aside>
-        )}
-
-        {quiz.settings.layout === "scroll" ? (
-          <div class="wqf-question-list">
-            {quiz.questions.map((question, index) => renderQuestion(question, index))}
-          </div>
-        ) : (
-          currentQuestion !== undefined && (
-            <div class="wqf-paginated">
-              {renderQuestion(currentQuestion, session.currentQuestionIndex)}
-              <div class="wqf-pagination">
-                <button
-                  type="button"
-                  class="wqf-button wqf-button--secondary"
-                  disabled={session.currentQuestionIndex === 0}
-                  onClick={() => handleNavigate(session.currentQuestionIndex - 1)}
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  class="wqf-button wqf-button--secondary"
-                  disabled={session.currentQuestionIndex >= questionCount - 1}
-                  onClick={() => handleNavigate(session.currentQuestionIndex + 1)}
-                >
-                  Next
-                </button>
+          ) : (
+            currentQuestion !== undefined && (
+              <div class="wqf-paginated">
+                {renderQuestion(currentQuestion, session.currentQuestionIndex)}
+                <div class="wqf-pagination">
+                  <button
+                    type="button"
+                    class="wqf-button wqf-button--secondary"
+                    disabled={session.currentQuestionIndex === 0}
+                    onClick={() => handleNavigate(session.currentQuestionIndex - 1)}
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    class="wqf-button wqf-button--primary"
+                    disabled={session.currentQuestionIndex >= questionCount - 1}
+                    onClick={() => handleNavigate(session.currentQuestionIndex + 1)}
+                  >
+                    Next question
+                  </button>
+                </div>
               </div>
+            )
+          )}
+        </main>
+
+        <aside class="wqf-sidebar" aria-label="Quiz progress">
+          {navigator}
+          <div class="wqf-sidebar__progress">
+            <div class="wqf-progress" aria-hidden="true">
+              <div class="wqf-progress__bar" style={{ width: `${progressPercent}%` }} />
             </div>
-          )
-        )}
-
-        {quiz.settings.layout === "paginated" && navigator}
-
-        <div class="wqf-finish">
-          <button type="button" class="wqf-button wqf-button--primary" onClick={handleFinish}>
+            <p class="wqf-progress__label">
+              {answeredCount} of {questionCount} answered
+            </p>
+          </div>
+          <button
+            type="button"
+            class="wqf-button wqf-button--primary wqf-button--block"
+            onClick={handleFinish}
+          >
             {session.feedbackMode === "immediate" ? "Finish & view results" : "Submit quiz"}
           </button>
-        </div>
-      </main>
+        </aside>
+      </div>
     </div>
   );
 }

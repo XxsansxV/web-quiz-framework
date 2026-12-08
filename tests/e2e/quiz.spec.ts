@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openQuiz, setFeedbackMode } from "./helpers";
 
 async function checkCurrent(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Check answer", exact: true }).click();
@@ -6,11 +7,11 @@ async function checkCurrent(page: Page): Promise<void> {
 }
 
 async function next(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Next question" }).click();
 }
 
 test("completes a 7-type quiz in immediate mode", async ({ page }) => {
-  await page.goto("/quizzes/showcase-json/index.html");
+  await openQuiz(page);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Showcase Quiz (JSON)");
 
   // q1: single-choice
@@ -62,20 +63,33 @@ test("completes a 7-type quiz in immediate mode", async ({ page }) => {
   await page.getByRole("button", { name: "Finish & view results" }).click();
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
   await expect(page.locator(".wqf-results__score")).toContainText("/");
-  await page.getByRole("link", { name: "Back to all quizzes" }).click();
+
+  await page.getByRole("link", { name: "Exit quiz" }).click();
   await expect(page.locator(".wqf-quiz-card").first()).toContainText("Best");
 });
 
+test("clicking anywhere on an option card selects it", async ({ page }) => {
+  await openQuiz(page);
+  const option = page.locator(".wqf-option").filter({ hasText: "201 Created" });
+  const box = await option.boundingBox();
+  expect(box).not.toBeNull();
+  if (box !== null) {
+    // Top-left corner is padding, not the input or text: the old dead zone.
+    await option.click({ position: { x: 5, y: 5 } });
+  }
+  await expect(page.locator("#wqf-q1-b")).toBeChecked();
+});
+
 test("switches modes mid-quiz without losing answers, then submits deferred", async ({ page }) => {
-  await page.goto("/quizzes/showcase-json/index.html");
-  await page.getByRole("button", { name: "Deferred" }).click();
+  await openQuiz(page);
+  await setFeedbackMode(page, "Deferred");
   await page.locator("#wqf-q1-b").check();
 
-  await page.getByRole("button", { name: "Immediate" }).click();
+  await setFeedbackMode(page, "Immediate");
   await expect(page.locator("#wqf-q1-b")).toBeChecked();
   await expect(page.getByRole("button", { name: "Check answer", exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Deferred" }).click();
+  await setFeedbackMode(page, "Deferred");
   await expect(page.getByRole("button", { name: "Check answer", exact: true })).toHaveCount(0);
   await expect(page.locator(".wqf-feedback")).toHaveCount(0);
 
@@ -83,9 +97,16 @@ test("switches modes mid-quiz without losing answers, then submits deferred", as
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
 });
 
+test("changes appearance from the settings menu", async ({ page }) => {
+  await openQuiz(page);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("radio", { name: "Dark", exact: true }).check();
+  await expect(page.locator("html")).toHaveAttribute("data-wqf-color-scheme", "dark");
+});
+
 test("runs long-answer self-assessment from the deferred review stage", async ({ page }) => {
-  await page.goto("/quizzes/showcase-json/index.html");
-  await page.getByRole("button", { name: "Deferred" }).click();
+  await openQuiz(page);
+  await setFeedbackMode(page, "Deferred");
   const navigator = page.getByRole("navigation", { name: "Question navigator" });
   await navigator.getByRole("button").nth(4).click();
 
@@ -102,7 +123,7 @@ test("runs long-answer self-assessment from the deferred review stage", async ({
 });
 
 test("operates choice, hint, and ordering controls with the keyboard", async ({ page }) => {
-  await page.goto("/quizzes/showcase-json/index.html");
+  await openQuiz(page);
 
   await page.locator("#wqf-q1-a").focus();
   await page.keyboard.press("ArrowDown");

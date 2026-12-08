@@ -41,8 +41,9 @@ export function MultiSelect({
             selected.includes(option.id) &&
             !question.correctOptionIds.includes(option.id);
           return (
-            <div
+            <label
               key={option.id}
+              for={inputId}
               class={`wqf-option${isCorrect ? " wqf-option--correct" : ""}${isWrong ? " wqf-option--incorrect" : ""}`}
             >
               <input
@@ -55,10 +56,8 @@ export function MultiSelect({
                   toggle(option.id);
                 }}
               />
-              <label for={inputId} class="wqf-option__label">
-                <RichContent html={option.text} class="wqf-option__text" />
-              </label>
-            </div>
+              <RichContent html={option.text} class="wqf-option__text" />
+            </label>
           );
         })}
       </div>

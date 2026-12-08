@@ -1,11 +1,87 @@
 @layer wqf-theme {
-  /* Default: clean academic card design. Mirrors the base tokens explicitly so
-     every preset is self-documenting and can be diffed against the others. */
+  /* Default: sharp corners, high-contrast borders, bold color-filled states. */
   [data-wqf-theme="default"] {
     --wqf-accent: light-dark(#2563eb, #60a5fa);
     --wqf-accent-contrast: light-dark(#ffffff, #0b1120);
-    --wqf-radius-md: 0.5rem;
-    --wqf-radius-lg: 0.75rem;
-    --wqf-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
+    --wqf-radius-md: 0;
+    --wqf-radius-lg: 0;
+    --wqf-shadow-sm: none;
+  }
+
+  [data-wqf-theme="default"] .wqf-question-card,
+  [data-wqf-theme="default"] .wqf-quiz-card,
+  [data-wqf-theme="default"] .wqf-intro,
+  [data-wqf-theme="default"] .wqf-results__summary,
+  [data-wqf-theme="default"] .wqf-review-card,
+  [data-wqf-theme="default"] .wqf-intro-screen {
+    border-width: 2px;
+  }
+
+  /* Sharpen every remaining pill/rounded element. */
+  [data-wqf-theme="default"] .wqf-badge,
+  [data-wqf-theme="default"] .wqf-tag,
+  [data-wqf-theme="default"] .wqf-filter-chip,
+  [data-wqf-theme="default"] .wqf-progress,
+  [data-wqf-theme="default"] .wqf-ordering__position {
+    border-radius: 0;
+  }
+
+  [data-wqf-theme="default"] .wqf-button:hover:not(:disabled) {
+    background: var(--wqf-accent);
+    border-color: var(--wqf-accent);
+    color: var(--wqf-accent-contrast);
+  }
+
+  [data-wqf-theme="default"] .wqf-button--primary:hover:not(:disabled) {
+    filter: brightness(1.1);
+  }
+
+  [data-wqf-theme="default"] .wqf-button:active:not(:disabled),
+  [data-wqf-theme="default"] .wqf-option:active,
+  [data-wqf-theme="default"] .wqf-navigator__item:active,
+  [data-wqf-theme="default"] .wqf-icon-button:active {
+    transform: translateY(1px);
+    filter: brightness(0.9);
+  }
+
+  [data-wqf-theme="default"]
+    .wqf-option:not(.wqf-option--correct):not(.wqf-option--incorrect):hover {
+    background: var(--wqf-accent);
+    border-color: var(--wqf-accent);
+    color: var(--wqf-accent-contrast);
+  }
+
+  [data-wqf-theme="default"]
+    .wqf-option:not(.wqf-option--correct):not(.wqf-option--incorrect):hover
+    a {
+    color: inherit;
+  }
+
+  /* Keep inline code readable on the filled hover background. */
+  [data-wqf-theme="default"]
+    .wqf-option:not(.wqf-option--correct):not(.wqf-option--incorrect):hover
+    :not(pre)
+    > code {
+    background: var(--wqf-accent-contrast);
+    color: var(--wqf-accent);
+  }
+
+  [data-wqf-theme="default"] .wqf-option:has(input:checked) {
+    border-color: var(--wqf-accent);
+    box-shadow: inset 0 0 0 1px var(--wqf-accent);
+  }
+
+  [data-wqf-theme="default"] .wqf-navigator__item:hover,
+  [data-wqf-theme="default"] .wqf-icon-button:hover {
+    background: var(--wqf-accent);
+    border-color: var(--wqf-accent);
+    color: var(--wqf-accent-contrast);
+  }
+
+  /* The exit control gets a red hover accent instead of the brand color. */
+  [data-wqf-theme="default"] .wqf-icon-button--exit:hover {
+    background: var(--wqf-incorrect);
+    border-color: var(--wqf-incorrect);
+    color: var(--wqf-incorrect-bg);
   }
 }

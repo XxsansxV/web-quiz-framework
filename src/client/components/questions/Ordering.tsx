@@ -1,5 +1,5 @@
 import type { JSX } from "preact";
-import { useMemo, useState } from "preact/hooks";
+import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { resolveCorrectOrder, shuffleOrderingItems } from "../../../engine";
 import type { CompiledOrderingQuestion } from "../../../schema";
 import { htmlToText, RichContent } from "../RichContent";
@@ -16,6 +16,8 @@ export function Ordering({
   seed,
 }: QuestionComponentProps<CompiledOrderingQuestion>): JSX.Element {
   const [announcement, setAnnouncement] = useState("");
+  const listRef = useRef<HTMLOListElement>(null);
+  const previousRects = useRef<Map<string, DOMRect> | null>(null);
   const order = answer?.type === "ordering" ? answer.order : [];
 
   const presented = useMemo(() => {
@@ -41,6 +43,15 @@ export function Ordering({
     if (current === undefined || other === undefined) {
       return;
     }
+    const list = listRef.current;
+    if (list !== null) {
+      previousRects.current = new Map(
+        [...list.children].map((child) => [
+          (child as HTMLElement).dataset["id"] ?? "",
+          child.getBoundingClientRect(),
+        ]),
+      );
+    }
     const next = [...presented];
     next[index] = other;
     next[target] = current;
@@ -50,6 +61,33 @@ export function Ordering({
     );
   };
 
+  // FLIP animation: items slide from their old position to the new one.
+  useLayoutEffect(() => {
+    const previous = previousRects.current;
+    previousRects.current = null;
+    const list = listRef.current;
+    if (previous === null || list === null) {
+      return;
+    }
+    for (const child of [...list.children]) {
+      const element = child as HTMLElement;
+      const id = element.dataset["id"];
+      const before = id === undefined ? undefined : previous.get(id);
+      if (before === undefined) {
+        continue;
+      }
+      const after = element.getBoundingClientRect();
+      const delta = before.top - after.top;
+      if (delta === 0 || typeof element.animate !== "function") {
+        continue;
+      }
+      element.animate([{ transform: `translateY(${delta}px)` }, { transform: "translateY(0)" }], {
+        duration: 180,
+        easing: "ease",
+      });
+    }
+  });
+
   const liveId = `wqf-${question.id}-ordering-live`;
   const correctPositions = result?.details?.correctPositions ?? [];
 
@@ -58,7 +96,7 @@ export function Ordering({
       <legend class="wqf-question__prompt">
         <RichContent html={question.prompt} />
       </legend>
-      <ol class="wqf-ordering" aria-describedby={liveId}>
+      <ol ref={listRef} class="wqf-ordering" aria-describedby={liveId}>
         {presented.map((item, index) => {
           const isCorrectPosition =
             showCorrectAnswer && result !== undefined && correctPositions.includes(index);
@@ -67,6 +105,7 @@ export function Ordering({
           return (
             <li
               key={item.id}
+              data-id={item.id}
               class={`wqf-ordering__item${isCorrectPosition ? " wqf-ordering__item--correct" : ""}${isWrongPosition ? " wqf-ordering__item--incorrect" : ""}`}
             >
               <span class="wqf-ordering__position" aria-hidden="true">

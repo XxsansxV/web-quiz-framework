@@ -34,8 +34,9 @@ export function TrueFalse({
             selected === option.value &&
             option.value !== question.correctAnswer;
           return (
-            <div
+            <label
               key={inputId}
+              for={inputId}
               class={`wqf-option wqf-option--pill${isCorrect ? " wqf-option--correct" : ""}${isWrong ? " wqf-option--incorrect" : ""}`}
             >
               <input
@@ -48,10 +49,8 @@ export function TrueFalse({
                   onChange({ type: "true-false", selectedBoolean: option.value });
                 }}
               />
-              <label for={inputId} class="wqf-option__label">
-                {option.label}
-              </label>
-            </div>
+              <span class="wqf-option__label">{option.label}</span>
+            </label>
           );
         })}
       </div>

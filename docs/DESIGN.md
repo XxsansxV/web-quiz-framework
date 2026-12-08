@@ -10,8 +10,8 @@ This document specifies the learner experience, accessibility requirements, feed
 - **Purpose**: Serves as the landing page listing all built quizzes.
 - **Controls**:
   - Instant search box filtering by title, description, or tags.
-  - Category and difficulty (`beginner` / `intermediate` / `advanced`) filter chips.
-  - Global light/dark color-scheme toggle persisted in `localStorage`.
+  - A single **Filters** menu containing category, difficulty (`beginner` / `intermediate` / `advanced`), and tag selects. Enabled filters appear beside it as removable chips with `✕` buttons (plus **Clear all**).
+  - A **Settings** button (shared with the quiz runner) offering appearance (`Auto` / `Light` / `Dark`, persisted in `localStorage`) and the default feedback mode applied to newly started quizzes.
 - **Quiz Cards**:
   - Display title, description, category/difficulty badge, question count, estimated minutes, and tags.
   - Read `wqf:progress:v1:<quizSlug>` from `localStorage` to display live learner status:
@@ -21,19 +21,20 @@ This document specifies the learner experience, accessibility requirements, feed
   - Primary CTA: **Start Quiz**, **Resume Quiz**, or **Review / Retry**.
 
 ### 1.2 Quiz Runner (`quizzes/<slug>/index.html`)
-- **Header Bar**:
-  - Back link to catalog (`index.html`).
-  - Quiz title, current question counter (`Question 3 of 7`), and progress bar.
-  - **Feedback Mode Toggle** (`Immediate` | `Deferred`) shown whenever `settings.allowFeedbackModeToggle` is `true` (default).
-  - Light/Dark mode toggle.
-- **Intro Banner**: If `quiz.intro` exists, rendered above Question 1 (or collapsible after starting).
-- **Layout Modes**:
-  - `"paginated"` (default): Focused single-question card with `Previous` / `Next` buttons and a compact question navigator pill strip (showing unanswered, answered, correct, and incorrect states).
-  - `"scroll"`: All questions displayed vertically on one page with sticky progress header and a single bottom **Submit Quiz** action (plus per-question **Check Answer** buttons when in `immediate` mode).
+- **Top Bar**: Exit control (returns to the catalog), quiz title, and a **Settings** button on the right.
+- **Settings Popover** (top right; closes on outside click or `Escape`):
+  - **Appearance**: `Auto` (follows the browser/OS preference), `Light`, or `Dark`, persisted in `localStorage`.
+  - **Feedback**: `Immediate` or `Deferred` (when `settings.allowFeedbackModeToggle` is `true`), each with a one-line description of what it does.
+- **Intro Screen**: When `quiz.intro` exists and there is no saved progress, the quiz opens on a dedicated intro page (title, metadata, rich intro content) with a **Start test** button. Resuming saved progress skips it.
+- **Focused Workspace**: While taking the test, the interface shows only the question area and a sidebar—no catalog navigation.
+  - **Sidebar** (sticky; stays in place while long questions scroll): question navigator with per-question state, progress bar, answered count, and the **Finish & View Results** / **Submit Quiz** action.
+  - `"paginated"` (default): focused single-question card with `Previous` / `Next question` buttons.
+  - `"scroll"`: all questions displayed vertically on one page; navigator entries scroll to the chosen question.
+- **Whole-card options**: Every option card is a real `<label>`, so the entire visible card area activates its radio/checkbox.
 - **Hints**: Questions with a `hint` display a **Show Hint** toggle button. Opening a hint never deducts points in v1.
 
 ### 1.3 Immediate vs. Deferred Feedback & Mid-Quiz Switching
-The framework prioritizes **non-destructive feedback switching** so learners can change modes at any point without losing work:
+The mode is chosen from the **Settings** popover, which explains each option. The framework prioritizes **non-destructive feedback switching** so learners can change modes at any point without losing work:
 
 - **In `immediate` mode**:
   - Each question provides a **Check Answer** button (for `long-answer` in `self-assessment` mode, **Reveal Sample Answer & Rubric**).
@@ -129,7 +130,7 @@ All styles are scoped with `.wqf-` classes and structured with CSS `@layer` so u
 
 ### 3.3 Built-In Theme Presets
 Every preset supports both **light** and **dark** modes:
-1. **`default`**: Clean modern academic card design with balanced contrast, subtle elevation, and crisp indigo/blue accents.
+1. **`default`**: Sharp-cornered, high-contrast academic card design with bold color-filled hover and active states on options and buttons, balanced contrast, and crisp indigo/blue accents.
 2. **`minimal`**: High-contrast editorial typography, zero shadows, flat hairline borders, generous whitespace, and monochrome accents.
 3. **`vibrant`**: Bold rounded geometry, saturated gradient header accents, expressive feedback badges, and lively option states.
 

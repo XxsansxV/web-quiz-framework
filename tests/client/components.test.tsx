@@ -125,7 +125,8 @@ describe("CatalogApp", () => {
       />,
     );
     expect(html).toContain('type="search"');
-    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain("Filters");
+    expect(html).toContain("All categories");
     expect(html).toContain('href="quizzes/alpha/index.html"');
     expect(html).toContain("Not started");
     expect(html).toContain("Start quiz");
@@ -133,11 +134,18 @@ describe("CatalogApp", () => {
 });
 
 describe("QuizApp", () => {
-  it("renders the runner with navigator and mode toggle", () => {
+  it("renders the intro page with start, exit, and settings controls", () => {
     const html = render(<QuizApp quiz={quiz} />);
-    expect(html).toContain("Question 1 of 7");
+    expect(html).toContain("Start test");
+    expect(html).toContain("7 questions");
+    expect(html).toContain('aria-label="Exit quiz"');
+    expect(html).toContain('aria-label="Settings"');
+  });
+
+  it("renders the runner with navigator once the intro is skipped", () => {
+    const html = render(<QuizApp quiz={{ ...quiz, intro: undefined }} />);
+    expect(html).toContain("Question 1: HTTP Created Status");
     expect(html).toContain("wqf-navigator");
-    expect(html).toContain('aria-label="Feedback mode"');
     expect(html).toContain("Check answer");
   });
 });

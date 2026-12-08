@@ -46,9 +46,9 @@ export function ResultsView({ quiz, session, onRetry }: ResultsViewProps): JSX.E
   return (
     <main class="wqf-results">
       <section class="wqf-results__summary" aria-labelledby="wqf-results-title">
-        <h1 id="wqf-results-title" class="wqf-results__title">
+        <h2 id="wqf-results-title" class="wqf-results__title">
           Results
-        </h1>
+        </h2>
         <p class="wqf-results__score">
           {summary.score} / {summary.maxScore} <span>({summary.percentage}%)</span>
         </p>
@@ -68,9 +68,6 @@ export function ResultsView({ quiz, session, onRetry }: ResultsViewProps): JSX.E
               Retry quiz
             </button>
           )}
-          <a class="wqf-button wqf-button--secondary" href="../../index.html">
-            Back to all quizzes
-          </a>
         </div>
       </section>
 

@@ -94,7 +94,7 @@ export function LongAnswer({
           {question.rubric.map((criterion) => {
             const inputId = `wqf-${question.id}-rubric-${criterion.id}`;
             return (
-              <div key={criterion.id} class="wqf-rubric__item">
+              <label key={criterion.id} for={inputId} class="wqf-rubric__item">
                 <input
                   id={inputId}
                   type="checkbox"
@@ -106,11 +106,11 @@ export function LongAnswer({
                     update({ selfAssessment: { kind: "rubric", checkedCriterionIds: next } });
                   }}
                 />
-                <label for={inputId}>
+                <span class="wqf-rubric__criterion">
                   <RichContent html={criterion.criterion} />
                   <span class="wqf-rubric__points">+{criterion.points} pts</span>
-                </label>
-              </div>
+                </span>
+              </label>
             );
           })}
         </fieldset>
