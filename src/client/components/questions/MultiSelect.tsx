@@ -51,6 +51,7 @@ export function MultiSelect({
                 type="checkbox"
                 name={name}
                 value={option.id}
+                data-wqf-nav="options"
                 checked={selected.includes(option.id)}
                 onChange={() => {
                   toggle(option.id);

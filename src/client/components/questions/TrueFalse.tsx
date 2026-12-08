@@ -44,6 +44,7 @@ export function TrueFalse({
                 type="radio"
                 name={name}
                 value={option.value ? "true" : "false"}
+                data-wqf-nav="options"
                 checked={selected === option.value}
                 onChange={() => {
                   onChange({ type: "true-false", selectedBoolean: option.value });

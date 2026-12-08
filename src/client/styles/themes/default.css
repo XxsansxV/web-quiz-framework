@@ -22,7 +22,9 @@
   [data-wqf-theme="default"] .wqf-tag,
   [data-wqf-theme="default"] .wqf-filter-chip,
   [data-wqf-theme="default"] .wqf-progress,
-  [data-wqf-theme="default"] .wqf-ordering__position {
+  [data-wqf-theme="default"] .wqf-ordering__position,
+  [data-wqf-theme="default"] .wqf-matching__index,
+  [data-wqf-theme="default"] .wqf-matching__clear {
     border-radius: 0;
   }
 

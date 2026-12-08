@@ -82,8 +82,18 @@ Every interactive control must be fully operable via **keyboard only**, follow s
 | `true-false` | Two large pill/card radio buttons rendering `labels.true` and `labels.false` inside a `<fieldset>`. Arrow keys or `Tab` + `Space` to select. |
 | `short-answer` | Labeled `<input type="text">` (`aria-label` / `<label>`) with `Enter` triggering **Check Answer** in `immediate` mode (when appropriate). Displays subtle normalization hint only if `caseSensitive` is `true`. |
 | `long-answer` | Labeled `<textarea>` with live `aria-live="polite"` word counter when `minWords`/`maxWords` are configured. Self-assessment rubric checkboxes are standard keyboard-focusable `<input type="checkbox">` elements. |
-| `ordering` | Each item card includes explicit keyboard-focusable **Move Up (`↑`)** and **Move Down (`↓`)** `<button>` controls with descriptive `aria-label` (e.g., `"Move 'Validate schema' up to position 2"`), plus optional pointer drag handle and live region announcing new position (`"Moved to position 2 of 4"`). Never drag-and-drop only. |
-| `matching` | Two-column layout (stacks cleanly on mobile `< 640px`). Each left item renders alongside a keyboard-accessible `<select>` dropdown containing all shuffled right-side choices (plus distractors) AND/OR click-to-pair button pairing. `<select>` guarantees effortless keyboard and screen-reader operation on desktop and mobile. |
+| `ordering` | Each item card includes explicit keyboard-focusable **Move Up (`↑`)** and **Move Down (`↓`)** `<button>` controls with descriptive `aria-label` (e.g., `"Move 'Validate schema' up to position 2"`), plus pointer drag-and-drop with a visible handle, a FLIP slide animation when items swap, and a live region announcing the new position (`"Moved to position 2 of 4"`). Never drag-and-drop only. |
+| `matching` | Two-column card layout (stacks cleanly on mobile `< 640px`). Select a left card, then a right card (shuffled values plus distractors); each right value is used once and matched cards show their pair index. Cards are native `<button>`s, so `Tab`/`Enter`/`Space` work and arrow keys move focus within a column. |
+
+**Keyboard model (all question types):**
+- Focus starts on the first answer control when a question is shown.
+- `Enter` on a focused option selects it (and toggles checkboxes); grading is always the explicit **Check answer** action.
+- `Arrow Up` / `Arrow Down` move focus between options (or matching cards); `Tab` leaves the question.
+- On `ordering`, `Arrow Up` / `Arrow Down` move focus between items and `Arrow Left` / `Arrow Right` reorder the focused item.
+- On `matching`, activating a left card moves focus to the right column; choosing a match returns focus to the next unmatched left card.
+- `Ctrl`/`Cmd + Enter` goes to the next question; `Shift + Enter` goes to the previous one.
+
+Radio and checkbox controls are custom-drawn (not just accent-colored native inputs) with clear checked, focus-visible, hover, and disabled states.
 
 ---
 

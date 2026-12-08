@@ -1,0 +1,248 @@
+# Guide: Building Quiz Pages
+
+This guide walks through creating a quiz site with `web-quiz-framework`: the workspace layout, authoring quizzes, configuring the site, theming, and deploying the generated pages. For the full data contract see [SCHEMA.md](./SCHEMA.md); for internal structure see [ARCHITECTURE.md](./ARCHITECTURE.md).
+
+---
+
+## 1. Quick Start
+
+```bash
+# Scaffold a starter workspace (config, JSON + Markdown samples, custom CSS)
+wqf init my-quiz-site
+cd my-quiz-site
+
+# Local preview with live reload
+wqf dev
+
+# Production build into ./dist
+wqf build
+```
+
+Inside this repository the CLI runs through `npm run dev -- <command>` (for example `npm run dev -- build -c examples/quiz.config.json`).
+
+## 2. Workspace Layout
+
+```text
+my-quiz-site/
+├── quiz.config.json        # Site configuration
+├── quizzes/                # One .json or .md file per quiz
+│   ├── welcome.json
+│   ├── welcome.md
+│   └── assets/             # Local media referenced by quizzes
+│       └── diagram.png
+├── styles/
+│   └── custom.css          # Optional user overrides
+└── dist/                   # Generated static site (deploy this)
+```
+
+Every `.json`/`.md` file under `quizzesDir` becomes one quiz page. Files prefixed with `_` and anything inside `assets/` are ignored.
+
+## 3. Authoring a Quiz in Markdown
+
+Markdown quizzes combine YAML frontmatter, level-2 headings with an attribute block, and `:::directive` containers.
+
+```markdown
+---
+schemaVersion: "1.0"
+id: my-first-quiz
+title: My First Quiz
+description: A short introduction to the framework.
+tags: [demo]
+settings:
+  defaultFeedbackMode: immediate
+  passingScore: 60
+---
+
+Welcome! This intro appears on its own start page.
+
+## Which status code means Created? {#q1 type=single-choice points=1}
+
+Which HTTP status code indicates a resource was created?
+
+:::options
+- [ ] `200 OK`
+- [x] `201 Created`
+- [ ] `204 No Content`
+:::
+
+:::explanation
+`201 Created` confirms a request created a resource.
+:::
+
+## Select the primitives {#q2 type=multi-select points=2 scoring=partial}
+
+Select all primitive types in JavaScript.
+
+:::options
+- [x] `string`
+- [ ] `array`
+- [x] `symbol`
+:::
+
+## Explain build-time rendering {#q3 type=long-answer points=4 minWords=10}
+
+Explain why compiling Markdown at build time helps a static quiz site.
+
+:::sample-answer
+Compiling Markdown, math, and code at build time removes heavy parsers from the browser and sanitizes HTML once.
+:::
+
+:::rubric
+- [2] Mentions a smaller client bundle
+- [2] Mentions sanitization or faster rendering
+:::
+```
+
+### Heading attributes
+
+```markdown
+## Title {#id type=single-choice points=2 scoring=partial}
+```
+
+- `#id` (required) sets the question id.
+- `type` (required): `single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, or `matching`.
+- Optional: `points`, `scoring=exact|partial`, `grading=self-assessment|keyword`, `caseSensitive`, `trim`, `normalizeWhitespace`, `minWords`, `maxWords`, `tags=a,b`, `answer=true|false`.
+
+### Directives
+
+| Directive | Used by | Contents |
+| --- | --- | --- |
+| `:::options` | `single-choice`, `multi-select`, `true-false` | Task list: `- [x] Correct`, `- [ ] Incorrect` |
+| `:::answers` | `short-answer` | Bullet list of accepted answers; nested `:::regex` for a pattern |
+| `:::sample-answer` | `long-answer` | Markdown model answer |
+| `:::rubric` | `long-answer` | `- [2] Criterion` |
+| `:::keywords` | `long-answer` | `- caching (weight=2)` |
+| `:::order` | `ordering` | Numbered list in the correct order |
+| `:::pairs` | `matching` | `` - left :: right `` |
+| `:::distractors` | `matching` | Extra right-side values |
+| `:::hint` | any | Markdown hint |
+| `:::explanation` | any | Markdown explanation |
+
+List items in `:::options`, `:::order`, `:::pairs`, and `:::rubric` accept an optional `{#id}` prefix when you need a custom element id.
+
+## 4. Authoring a Quiz in JSON
+
+Both formats compile to the same canonical document, so pick whichever fits your workflow.
+
+```json
+{
+  "schemaVersion": "1.0",
+  "id": "my-first-quiz",
+  "title": "My First Quiz",
+  "questions": [
+    {
+      "id": "q1",
+      "type": "single-choice",
+      "prompt": "Which status code means **Created**?",
+      "options": [
+        { "id": "a", "text": "`200 OK`" },
+        { "id": "b", "text": "`201 Created`" }
+      ],
+      "correctOptionId": "b"
+    }
+  ]
+}
+```
+
+JSON authors get IDE autocomplete from `schemas/quiz.schema.json`. See [SCHEMA.md](./SCHEMA.md) for every field and grading formula.
+
+## 5. Rich Content
+
+Prompts, options, hints, explanations, sample answers, and rubric criteria support:
+
+- **GFM**: tables, task lists, strikethrough, autolinks.
+- **Math**: inline `$a^2$` and display `$$\int_0^1 x\,dx$$`.
+- **Code**: fenced blocks with syntax highlighting (Shiki).
+- **Media**: `![alt](./assets/diagram.png)`, plus raw `<audio>`, `<video>`, and `<source>` elements.
+
+```markdown
+![Pipeline diagram](./assets/pipeline.png)
+
+<video controls src="./assets/demo.mp4"></video>
+```
+
+Relative media paths resolve against the quiz file's directory. Files are content-hashed, copied into the output site, and rewritten automatically. Everything is compiled and sanitized at build time, so the browser ships no Markdown, math, or highlighting runtime.
+
+## 6. Generated Pages
+
+`wqf build` emits:
+
+```text
+dist/
+├── index.html                    # Catalog of all quizzes
+├── data/catalog.json             # Metadata for catalog filtering
+├── assets/                       # Client bundles, CSS, KaTeX, media
+└── quizzes/<slug>/
+    └── index.html                # One page per quiz (payload embedded)
+```
+
+Each quiz page contains its compiled quiz payload, so it runs from any static file server with no backend.
+
+## 7. Site Configuration (`quiz.config.json`)
+
+| Field | Default | Purpose |
+| --- | --- | --- |
+| `title` | `"Web Quiz Framework"` | Site title |
+| `description` | `""` | Catalog subtitle |
+| `quizzesDir` | `"./quizzes"` | Where quiz files live |
+| `outDir` | `"./dist"` | Build output |
+| `basePath` | `"/"` | URL prefix (e.g. `"/my-repo/"` on GitHub Pages) |
+| `theme` | `"default"` | `default`, `minimal`, or `vibrant` |
+| `colorScheme` | `"auto"` | `auto` (browser preference), `light`, or `dark` |
+| `customCss` | — | Stylesheet injected into `@layer wqf-overrides` |
+
+Paths are resolved relative to the config file, so `wqf build -c examples/quiz.config.json` works from any directory.
+
+## 8. Theming
+
+Built-in presets: **default** (sharp, high-contrast), **minimal** (flat editorial), **vibrant** (rounded, saturated). Set the site theme in the config or override it per quiz with `settings.theme` (`"default"` inherits the site theme).
+
+Custom CSS wins without `!important` because it is appended to the last cascade layer:
+
+```css
+:root {
+  --wqf-accent: #7c3aed;
+  --wqf-radius-md: 0.25rem;
+}
+
+.wqf-quiz-card {
+  border-width: 2px;
+}
+```
+
+Core tokens include `--wqf-bg`, `--wqf-surface`, `--wqf-text`, `--wqf-accent`, `--wqf-correct`, `--wqf-partial`, `--wqf-incorrect`, `--wqf-radius-md`, and `--wqf-font-sans`.
+
+## 9. Building & Deploying
+
+```bash
+wqf build                       # dist/ with base path "/"
+wqf build --base /my-quizzes/    # deploy under a subpath
+wqf build -o public             # custom output directory
+```
+
+Upload `dist/` to GitHub Pages, Netlify, Cloudflare Pages, S3, or any static host. For a GitHub Pages project site at `https://user.github.io/my-repo/`, set `basePath` (or `--base`) to `/my-repo/`.
+
+## 10. Validating and Converting
+
+```bash
+wqf validate quizzes/                  # Validate every quiz
+wqf validate quizzes/intro.md --format json
+wqf convert quizzes/intro.md --to json  # Markdown -> canonical JSON
+wqf convert quizzes/intro.json --to md -o quizzes/intro.md
+```
+
+`validate` exits `0` when everything is valid and `1` with file/line/column diagnostics otherwise.
+
+## 11. Troubleshooting
+
+| Diagnostic | Fix |
+| --- | --- |
+| `E_TOO_SMALL` at `questions[i].options` | Choice questions need at least 2 options |
+| `E_UNKNOWN_OPTION_ID` | `correctOptionId(s)` must exist in `options` |
+| `E_RUBRIC_TOTAL_MISMATCH` | Rubric points must sum to the question's `points` |
+| `E_MEDIA_NOT_FOUND` | The relative image/audio/video path does not exist next to the quiz |
+| `E_DUPLICATE_SLUG` | Two quizzes resolve to the same `slug` (set an explicit `slug`) |
+| `E_CUSTOM_CSS_NOT_FOUND` | `customCss` in the config points at a missing file |
+| `E_JSON_SYNTAX` | Malformed JSON; the diagnostic includes line and column |
+
+Run `wqf validate <path>` for the full message and source location.

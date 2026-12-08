@@ -250,7 +250,7 @@ describe("question component interactions", () => {
     expect(checked).toBe(true);
   });
 
-  it("updates a matching answer from the select control", async () => {
+  it("matches cards by selecting a left item then a right value", async () => {
     const question = quiz.questions[3];
     if (question?.type !== "matching") {
       throw new Error("expected a matching question");
@@ -267,16 +267,70 @@ describe("question component interactions", () => {
         seed="test"
       />,
     );
-    const select = container.querySelector<HTMLSelectElement>(".wqf-select");
-    const option = select?.querySelectorAll("option")[1];
-    expect(select).not.toBeNull();
-    expect(option).toBeDefined();
-    await act(async () => {
-      if (select !== null && option !== undefined) {
-        select.value = option.value;
-        select.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-    });
+    const left = container.querySelector<HTMLButtonElement>(".wqf-matching__card--left");
+    const right = container.querySelector<HTMLButtonElement>(".wqf-matching__card--right");
+    expect(left).not.toBeNull();
+    expect(right).not.toBeNull();
+    if (left !== null) {
+      await click(left);
+    }
+    expect(left?.getAttribute("aria-pressed")).toBe("true");
+    // Keyboard activation moves focus to the right column.
+    expect(document.activeElement?.classList.contains("wqf-matching__card--right")).toBe(true);
+    if (right !== null) {
+      await click(right);
+    }
     expect(answer?.type).toBe("matching");
+    if (answer?.type === "matching") {
+      expect(Object.keys(answer.matches)).toHaveLength(1);
+    }
+    // ... and back to the next unmatched left card.
+    const leftCards = container.querySelectorAll(".wqf-matching__card--left");
+    expect(document.activeElement).toBe(leftCards[1]);
+  });
+
+  it("supports the keyboard answering model", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    const first = container.querySelector<HTMLInputElement>("#wqf-q1-a");
+    const second = container.querySelector<HTMLInputElement>("#wqf-q1-b");
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+
+    first?.focus();
+    await act(async () => {
+      first?.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    });
+    expect(document.activeElement).toBe(second);
+
+    await act(async () => {
+      second?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(second?.checked).toBe(true);
+
+    // Enter never grades: checking is an explicit action on the button.
+    await act(async () => {
+      second?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(container.querySelector(".wqf-feedback")).toBeNull();
+    const check = buttonByText("Check answer");
+    expect(check).toBeDefined();
+    if (check !== undefined) {
+      await click(check);
+    }
+    expect(container.querySelector(".wqf-feedback")).not.toBeNull();
+
+    await act(async () => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }),
+      );
+    });
+    expect(container.textContent).toContain("Question 2");
+
+    await act(async () => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+      );
+    });
+    expect(container.textContent).toContain("Question 1");
   });
 });

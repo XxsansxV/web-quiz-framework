@@ -53,11 +53,15 @@ test("completes a 7-type quiz in immediate mode", async ({ page }) => {
   await checkCurrent(page);
   await next(page);
 
-  // q7: matching
-  const selects = page.locator(".wqf-select");
-  await selects.nth(0).selectOption({ label: "Checks schema compliance" });
-  await selects.nth(1).selectOption({ label: "Translates between .md and .json" });
-  await selects.nth(2).selectOption({ label: "Generates static HTML and assets" });
+  // q7: matching cards
+  const leftCards = page.locator(".wqf-matching__card--left");
+  const rightCards = page.locator(".wqf-matching__card--right");
+  await leftCards.nth(0).click();
+  await rightCards.filter({ hasText: "Checks schema compliance" }).click();
+  await leftCards.nth(1).click();
+  await rightCards.filter({ hasText: "Translates between .md and .json" }).click();
+  await leftCards.nth(2).click();
+  await rightCards.filter({ hasText: "Generates static HTML and assets" }).click();
   await checkCurrent(page);
 
   await page.getByRole("button", { name: "Finish & view results" }).click();
@@ -122,12 +126,33 @@ test("runs long-answer self-assessment from the deferred review stage", async ({
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
 });
 
+test("reorders ordering items by dragging", async ({ page }) => {
+  await openQuiz(page);
+  const navigator = page.getByRole("navigation", { name: "Question navigator" });
+  await navigator.getByRole("button").nth(5).click();
+
+  const items = page.locator(".wqf-ordering__item");
+  const firstText = await items.nth(0).locator(".wqf-ordering__text").textContent();
+  await items.nth(0).dragTo(items.nth(2));
+  await expect(items.nth(2).locator(".wqf-ordering__text")).toHaveText(firstText ?? "");
+});
+
 test("operates choice, hint, and ordering controls with the keyboard", async ({ page }) => {
   await openQuiz(page);
 
   await page.locator("#wqf-q1-a").focus();
   await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#wqf-q1-b")).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.locator("#wqf-q1-b")).toBeChecked();
+  await page.getByRole("button", { name: "Check answer", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".wqf-feedback")).toBeVisible();
+
+  await page.keyboard.press("Control+Enter");
+  await expect(page.getByRole("heading", { name: /Question 2/ })).toBeVisible();
+  await page.keyboard.press("Shift+Enter");
+  await expect(page.getByRole("heading", { name: /Question 1/ })).toBeVisible();
 
   const navigator = page.getByRole("navigation", { name: "Question navigator" });
   await navigator.getByRole("button").nth(2).click();
@@ -137,8 +162,12 @@ test("operates choice, hint, and ordering controls with the keyboard", async ({ 
   await expect(page.getByRole("button", { name: "Hide hint" })).toBeVisible();
 
   await navigator.getByRole("button").nth(5).click();
-  const moveDown = page.locator(".wqf-ordering__button").nth(1);
-  await moveDown.focus();
-  await page.keyboard.press("Enter");
+  const firstItem = page.locator(".wqf-ordering__item").first();
+  await firstItem.focus();
+  const firstText = await firstItem.locator(".wqf-ordering__text").textContent();
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    page.locator(".wqf-ordering__item").nth(1).locator(".wqf-ordering__text"),
+  ).toHaveText(firstText ?? "");
   await expect(page.locator('[aria-live="polite"]')).toContainText("Moved");
 });

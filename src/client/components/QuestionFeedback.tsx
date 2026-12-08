@@ -18,7 +18,12 @@ export interface QuestionFeedbackProps {
 /** Live feedback region for a checked question. */
 export function QuestionFeedback({ result, explanation }: QuestionFeedbackProps): JSX.Element {
   return (
-    <div class={`wqf-feedback wqf-feedback--${result.status}`} aria-live="polite">
+    <div
+      class={`wqf-feedback wqf-feedback--${result.status}`}
+      aria-live="polite"
+      tabIndex={-1}
+      data-wqf-feedback
+    >
       <p class="wqf-feedback__status">
         <strong>{STATUS_LABELS[result.status]}</strong>{" "}
         <span class="wqf-feedback__points">

@@ -123,6 +123,7 @@ web-quiz-framework/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── DESIGN.md
+│   ├── GUIDE.md
 │   ├── PLAN.md
 │   └── SCHEMA.md
 ├── schemas/

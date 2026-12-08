@@ -1,5 +1,5 @@
-import type { JSX } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
+import type { JSX, TargetedKeyboardEvent } from "preact";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   checkQuestion,
   completeSession,
@@ -44,10 +44,38 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
     return quiz.intro !== undefined && !hasProgress ? "intro" : "answering";
   });
   const [reviewQuestionIds, setReviewQuestionIds] = useState<string[]>([]);
+  const contentRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     saveProgress(session);
   }, [session]);
+
+  // Ready the keyboard for answering whenever a new question is shown.
+  useLayoutEffect(() => {
+    if (stage !== "answering") {
+      return;
+    }
+    const root = contentRef.current;
+    if (root === null) {
+      return;
+    }
+    root
+      .querySelector<HTMLElement>(
+        "[data-wqf-nav]:not([disabled]), .wqf-text-input, .wqf-textarea, .wqf-select, .wqf-ordering__button:not([disabled])",
+      )
+      ?.focus({ preventScroll: true });
+  }, [stage, session.currentQuestionIndex]);
+
+  // After checking, focus the feedback so keyboard flow continues from there.
+  const checkedCount = session.checkedQuestionIds.length;
+  useLayoutEffect(() => {
+    if (checkedCount === 0) {
+      return;
+    }
+    contentRef.current
+      ?.querySelector<HTMLElement>("[data-wqf-feedback]")
+      ?.focus({ preventScroll: true });
+  }, [checkedCount]);
 
   const questionCount = quiz.questions.length;
   const currentQuestion = quiz.questions[session.currentQuestionIndex];
@@ -96,6 +124,70 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
     setStage("answering");
   };
 
+  /**
+   * Keyboard model: Ctrl/Cmd+Enter next, Shift+Enter previous, Enter selects a
+   * focused option or checks it when already selected, arrows move option focus.
+   */
+  const handleQuestionKeyDown = (
+    event: TargetedKeyboardEvent<HTMLElement>,
+    index: number,
+  ): void => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      if (index < questionCount - 1) {
+        handleNavigate(index + 1);
+      }
+      return;
+    }
+    if (event.key === "Enter" && event.shiftKey) {
+      event.preventDefault();
+      if (index > 0) {
+        handleNavigate(index - 1);
+      }
+      return;
+    }
+
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) {
+      return;
+    }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      const group = target.dataset["wqfNav"];
+      if (group === undefined) {
+        return;
+      }
+      const items = [
+        ...event.currentTarget.querySelectorAll<HTMLElement>(`[data-wqf-nav="${group}"]`),
+      ].filter((element) => !element.hasAttribute("disabled"));
+      const currentIndex = items.indexOf(target);
+      if (currentIndex < 0) {
+        return;
+      }
+      const next = items[event.key === "ArrowDown" ? currentIndex + 1 : currentIndex - 1];
+      if (next !== undefined) {
+        event.preventDefault();
+        next.focus();
+      }
+      return;
+    }
+
+    if (
+      event.key === "Enter" &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.shiftKey &&
+      !event.altKey &&
+      target instanceof HTMLInputElement &&
+      (target.type === "radio" || target.type === "checkbox")
+    ) {
+      event.preventDefault();
+      // Enter mirrors a click: selects a radio, toggles a checkbox. Grading is
+      // always an explicit action on the Check answer button.
+      target.click();
+    }
+  };
+
   const topbar = (
     <header class="wqf-topbar">
       <a
@@ -133,6 +225,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
         key={question.id}
         id={`wqf-question-${question.id}`}
         aria-labelledby={`wqf-q-${index}`}
+        onKeyDown={(event) => handleQuestionKeyDown(event, index)}
       >
         <header class="wqf-question-card__header">
           <h2 id={`wqf-q-${index}`} class="wqf-question-card__title">
@@ -287,7 +380,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
     <div class="wqf-root wqf-root--quiz">
       {topbar}
       <div class="wqf-workspace">
-        <main class="wqf-content">
+        <main class="wqf-content" ref={contentRef}>
           {quiz.settings.layout === "scroll" ? (
             <div class="wqf-question-list">
               {quiz.questions.map((question, index) => renderQuestion(question, index))}

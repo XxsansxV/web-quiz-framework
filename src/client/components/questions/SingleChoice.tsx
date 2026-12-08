@@ -39,6 +39,7 @@ export function SingleChoice({
                 type="radio"
                 name={name}
                 value={option.id}
+                data-wqf-nav="options"
                 checked={selected === option.id}
                 onChange={() => {
                   onChange({ type: "single-choice", selectedOptionId: option.id });

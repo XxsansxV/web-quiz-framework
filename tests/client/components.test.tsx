@@ -94,12 +94,14 @@ describe("question components", () => {
     expect(html).toContain('aria-live="polite"');
   });
 
-  it("renders matching as labelled selects containing every right value", () => {
+  it("renders matching as two columns of cards", () => {
     const html = renderQuestion(6);
-    expect(html.match(/<select/g)).toHaveLength(3);
-    expect(html).toContain('aria-labelledby="wqf-q7-p1-label"');
-    // 3 pair values + 1 distractor + the empty placeholder option.
-    expect(html.match(/<option/g)).toHaveLength(15);
+    expect(html.match(/wqf-matching__card--left/g)).toHaveLength(3);
+    // 3 pair values + 1 distractor.
+    expect(html.match(/wqf-matching__card--right/g)).toHaveLength(4);
+    expect(html).toContain('aria-label="Items to match"');
+    expect(html).toContain('aria-label="Available matches"');
+    expect(html).toContain('data-wqf-nav="matching-left"');
   });
 });
 
