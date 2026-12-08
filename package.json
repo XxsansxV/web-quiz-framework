@@ -1,13 +1,26 @@
 {
   "name": "web-quiz-framework",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Schema-driven static quiz site generator and client-side assessment framework.",
+  "keywords": [
+    "utility",
+    "quiz",
+    "sdk",
+    "preact"
+  ],
+  "homepage": "https://github.com/XxsansxV/web-quiz-framework",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XxsansxV/web-quiz-framework.git"
+  },
+  "bugs": "https://github.com/XxsansxV/web-quiz-framework/issues",
   "type": "module",
   "license": "MIT",
   "engines": {
     "node": ">=20"
   },
   "bin": {
+    "web-quiz-framework": "./bin/cli/index.js",
     "wqf": "./bin/cli/index.js",
     "web-quiz": "./bin/cli/index.js"
   },

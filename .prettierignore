@@ -1,5 +1,9 @@
 node_modules/
 dist/
+bin/
 coverage/
 package-lock.json
 *.md
+test-results/
+playwright-report/
+blob-report/
