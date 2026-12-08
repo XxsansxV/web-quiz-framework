@@ -4,6 +4,9 @@ export type { Diagnostic, DiagnosticSeverity } from "./diagnostics";
 export { parseQuizJson } from "./json";
 export type { JsonQuizParseResult, ParseJsonOptions } from "./json";
 
+export { importQuiz, parseAnkiRows, parseCsvRows } from "./import";
+export type { ImportFormat, ImportOptions } from "./import";
+
 export { parseQuizMarkdown } from "./markdown";
 export type { MarkdownQuizParseResult, ParseMarkdownOptions } from "./markdown";
 

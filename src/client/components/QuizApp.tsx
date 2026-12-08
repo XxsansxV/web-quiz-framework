@@ -6,15 +6,20 @@ import {
   createSession,
   getQuestionResult,
   gradeSession,
+  remainingSeconds,
   restartSession,
+  sessionQuestions,
   setAnswer,
   setCurrentQuestionIndex,
+  setDeadline,
   setFeedbackMode,
   type Answer,
   type SessionState,
 } from "../../engine";
 import type { CompiledQuiz } from "../../schema";
+import { useTranslate, type MessageKey } from "../i18n";
 import { computeContentHash, loadFeedbackMode, loadProgress, saveProgress } from "../storage";
+import { FlashcardApp } from "./FlashcardApp";
 import { HintToggle } from "./HintToggle";
 import { QuestionFeedback } from "./QuestionFeedback";
 import { QuestionView } from "./questions";
@@ -22,7 +27,21 @@ import { RichContent } from "./RichContent";
 import { ResultsView } from "./ResultsView";
 import { SettingsMenu } from "./SettingsMenu";
 
-type Stage = "intro" | "answering" | "self-review" | "results";
+type Stage = "intro" | "answering" | "self-review" | "results" | "flashcards";
+
+/** Fresh seed per attempt so pooled questions rotate between retakes. */
+function newAttemptSeed(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function formatDuration(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 export interface QuizAppProps {
   quiz: CompiledQuiz;
@@ -30,10 +49,18 @@ export interface QuizAppProps {
 
 /** Quiz runner: intro page, focused workspace with side navigator, results. */
 export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
+  const t = useTranslate();
   const contentHash = useMemo(() => computeContentHash(quiz), [quiz]);
   const [session, setSession] = useState<SessionState>(() => {
     const restored = loadProgress(quiz.slug, quiz, contentHash);
-    return restored ?? createSession(quiz, { contentHash, feedbackMode: loadFeedbackMode() });
+    return (
+      restored ??
+      createSession(quiz, {
+        contentHash,
+        feedbackMode: loadFeedbackMode(),
+        seed: newAttemptSeed(),
+      })
+    );
   });
   const [stage, setStage] = useState<Stage>(() => {
     if (session.status === "completed") {
@@ -44,11 +71,30 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
     return quiz.intro !== undefined && !hasProgress ? "intro" : "answering";
   });
   const [reviewQuestionIds, setReviewQuestionIds] = useState<string[]>([]);
+  const [printMode, setPrintMode] = useState(false);
   const contentRef = useRef<HTMLElement>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     saveProgress(session);
   }, [session]);
+
+  // Print/handout mode renders every question before invoking the print dialog.
+  useEffect(() => {
+    if (!printMode) {
+      return;
+    }
+    const handleAfterPrint = (): void => {
+      setPrintMode(false);
+    };
+    window.addEventListener("afterprint", handleAfterPrint);
+    if (typeof window.print === "function") {
+      window.print();
+    }
+    return () => {
+      window.removeEventListener("afterprint", handleAfterPrint);
+    };
+  }, [printMode]);
 
   // Ready the keyboard for answering whenever a new question is shown.
   useLayoutEffect(() => {
@@ -77,11 +123,48 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
       ?.focus({ preventScroll: true });
   }, [checkedCount]);
 
-  const questionCount = quiz.questions.length;
-  const currentQuestion = quiz.questions[session.currentQuestionIndex];
-  const answeredCount = Object.keys(session.answers).length;
+  const attemptQuestions = useMemo(() => sessionQuestions(session, quiz), [session, quiz]);
+  const questionCount = attemptQuestions.length;
+  const currentQuestion = attemptQuestions[session.currentQuestionIndex];
+  const answeredCount = attemptQuestions.filter(
+    (question) => session.answers[question.id] !== undefined,
+  ).length;
   const progressPercent =
     questionCount === 0 ? 0 : Math.round((answeredCount / questionCount) * 100);
+
+  const timeLimit = quiz.settings.timeLimitSeconds;
+  const remaining = remainingSeconds(session, now);
+
+  // Start the exam clock when answering begins, not while reading the intro.
+  useEffect(() => {
+    if (stage !== "answering" || timeLimit === undefined || session.deadlineAt !== undefined) {
+      return;
+    }
+    setSession((state) => setDeadline(state, Date.now() + timeLimit * 1000));
+  }, [stage, timeLimit, session.deadlineAt]);
+
+  useEffect(() => {
+    if (session.deadlineAt === undefined) {
+      return;
+    }
+    const interval = setInterval(() => {
+      setNow(Date.now());
+    }, 1000);
+    return () => {
+      clearInterval(interval);
+    };
+  }, [session.deadlineAt]);
+
+  // Time up: auto-submit and show results.
+  useEffect(() => {
+    if (remaining !== 0 || stage !== "answering" || session.status !== "in-progress") {
+      return;
+    }
+    setSession(
+      (state) => completeSession(state, quiz, { completedAt: new Date().toISOString() }).state,
+    );
+    setStage("results");
+  }, [remaining, stage, session.status, quiz]);
 
   const handleAnswer = (questionId: string, answer: Answer): void => {
     setSession((state) => setAnswer(state, questionId, answer));
@@ -91,7 +174,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
   };
   const handleNavigate = (index: number): void => {
     if (quiz.settings.layout === "scroll") {
-      const question = quiz.questions[index];
+      const question = attemptQuestions[index];
       if (question !== undefined) {
         document
           .getElementById(`wqf-question-${question.id}`)
@@ -120,7 +203,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
   };
 
   const handleRetry = (): void => {
-    setSession((state) => restartSession(state, quiz));
+    setSession((state) => restartSession(state, quiz, newAttemptSeed()));
     setStage("answering");
   };
 
@@ -193,25 +276,37 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
       <a
         class="wqf-icon-button wqf-icon-button--text wqf-icon-button--exit"
         href="../../index.html"
-        aria-label="Exit quiz"
-        title="Exit quiz"
+        aria-label={t("common.exitQuiz")}
+        title={t("common.exitQuiz")}
       >
         <span aria-hidden="true">✕</span>
-        <span class="wqf-icon-button__label">Exit</span>
+        <span class="wqf-icon-button__label">{t("common.exit")}</span>
       </a>
       <h1 class="wqf-topbar__title">{quiz.title}</h1>
+      {stage === "answering" && remaining !== undefined && (
+        <span
+          class={`wqf-timer${remaining <= 60 ? " wqf-timer--warning" : ""}`}
+          role="timer"
+          aria-label={t("quiz.timeRemaining")}
+        >
+          {formatDuration(remaining)}
+        </span>
+      )}
       <SettingsMenu
         feedbackMode={session.feedbackMode}
         onFeedbackModeChange={(mode) => {
           setSession((state) => setFeedbackMode(state, mode));
         }}
         allowFeedbackModeToggle={quiz.settings.allowFeedbackModeToggle}
+        onPrint={() => {
+          setPrintMode(true);
+        }}
       />
     </header>
   );
 
   const renderQuestion = (
-    question: (typeof quiz.questions)[number],
+    question: (typeof attemptQuestions)[number],
     index: number,
     options: { reviewMode?: boolean } = {},
   ): JSX.Element => {
@@ -229,7 +324,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
       >
         <header class="wqf-question-card__header">
           <h2 id={`wqf-q-${index}`} class="wqf-question-card__title">
-            Question {index + 1}
+            {t("quiz.question", { number: index + 1 })}
             {question.title === undefined ? "" : `: ${question.title}`}
           </h2>
         </header>
@@ -253,7 +348,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
             disabled={session.answers[question.id] === undefined}
             onClick={() => handleCheck(question.id)}
           >
-            Check answer
+            {t("quiz.check")}
           </button>
         )}
         {question.hint !== undefined && <HintToggle html={question.hint} />}
@@ -274,9 +369,13 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
           )}
           <ul class="wqf-intro-screen__meta">
             <li>
-              {questionCount} {questionCount === 1 ? "question" : "questions"}
+              {t(questionCount === 1 ? "intro.questionCount.one" : "intro.questionCount.other", {
+                count: questionCount,
+              })}
             </li>
-            {quiz.estimatedMinutes !== undefined && <li>~{quiz.estimatedMinutes} min</li>}
+            {quiz.estimatedMinutes !== undefined && (
+              <li>{t("intro.minutes", { minutes: quiz.estimatedMinutes })}</li>
+            )}
             {quiz.difficulty !== undefined && <li>{quiz.difficulty}</li>}
             {quiz.category !== undefined && <li>{quiz.category}</li>}
           </ul>
@@ -290,9 +389,27 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
               setStage("answering");
             }}
           >
-            Start test
+            {t("intro.start")}
+          </button>
+          <button
+            type="button"
+            class="wqf-button wqf-button--secondary wqf-button--large"
+            onClick={() => {
+              setStage("flashcards");
+            }}
+          >
+            {t("flashcards.start")}
           </button>
         </main>
+      </div>
+    );
+  }
+
+  if (stage === "flashcards") {
+    return (
+      <div class="wqf-root wqf-root--quiz">
+        {topbar}
+        <FlashcardApp quiz={quiz} onExit={() => setStage("intro")} />
       </div>
     );
   }
@@ -316,14 +433,11 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
         {topbar}
         <main class="wqf-content">
           <section class="wqf-self-review" aria-labelledby="wqf-self-review-title">
-            <h2 id="wqf-self-review-title">Self-assessment review</h2>
-            <p>
-              Review your written answers against the sample answers and confirm your score before
-              the final results are calculated.
-            </p>
+            <h2 id="wqf-self-review-title">{t("selfReview.title")}</h2>
+            <p>{t("selfReview.description")}</p>
             {reviewQuestionIds.map((questionId) => {
-              const index = quiz.questions.findIndex((question) => question.id === questionId);
-              const question = quiz.questions[index];
+              const index = attemptQuestions.findIndex((question) => question.id === questionId);
+              const question = attemptQuestions[index];
               if (question === undefined) {
                 return null;
               }
@@ -346,7 +460,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
                 setStage("results");
               }}
             >
-              Finalize score
+              {t("selfReview.finalize")}
             </button>
           </section>
         </main>
@@ -355,8 +469,8 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
   }
 
   const navigator = (
-    <nav class="wqf-navigator" aria-label="Question navigator">
-      {quiz.questions.map((question, index) => {
+    <nav class="wqf-navigator" aria-label={t("quiz.navigator")}>
+      {attemptQuestions.map((question, index) => {
         const result = getQuestionResult(session, quiz, question.id);
         const answered = session.answers[question.id] !== undefined;
         const state = result?.status ?? (answered ? "answered" : "unanswered");
@@ -369,7 +483,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
             onClick={() => handleNavigate(index)}
           >
             {index + 1}
-            <span class="wqf-visually-hidden"> {state.replace("-", " ")}</span>
+            <span class="wqf-visually-hidden"> {t(`quiz.state.${state}` as MessageKey)}</span>
           </button>
         );
       })}
@@ -381,9 +495,9 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
       {topbar}
       <div class="wqf-workspace">
         <main class="wqf-content" ref={contentRef}>
-          {quiz.settings.layout === "scroll" ? (
+          {printMode || quiz.settings.layout === "scroll" ? (
             <div class="wqf-question-list">
-              {quiz.questions.map((question, index) => renderQuestion(question, index))}
+              {attemptQuestions.map((question, index) => renderQuestion(question, index))}
             </div>
           ) : (
             currentQuestion !== undefined && (
@@ -396,7 +510,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
                     disabled={session.currentQuestionIndex === 0}
                     onClick={() => handleNavigate(session.currentQuestionIndex - 1)}
                   >
-                    Previous
+                    {t("quiz.previous")}
                   </button>
                   <button
                     type="button"
@@ -404,7 +518,7 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
                     disabled={session.currentQuestionIndex >= questionCount - 1}
                     onClick={() => handleNavigate(session.currentQuestionIndex + 1)}
                   >
-                    Next question
+                    {t("quiz.next")}
                   </button>
                 </div>
               </div>
@@ -412,22 +526,29 @@ export function QuizApp({ quiz }: QuizAppProps): JSX.Element {
           )}
         </main>
 
-        <aside class="wqf-sidebar" aria-label="Quiz progress">
+        <aside class="wqf-sidebar" aria-label={t("quiz.progress")}>
           {navigator}
           <div class="wqf-sidebar__progress">
             <div class="wqf-progress" aria-hidden="true">
               <div class="wqf-progress__bar" style={{ width: `${progressPercent}%` }} />
             </div>
             <p class="wqf-progress__label">
-              {answeredCount} of {questionCount} answered
+              {t("quiz.answered", { answered: answeredCount, total: questionCount })}
             </p>
           </div>
+          <button
+            type="button"
+            class="wqf-button wqf-button--secondary wqf-button--block"
+            onClick={() => setStage("flashcards")}
+          >
+            {t("flashcards.start")}
+          </button>
           <button
             type="button"
             class="wqf-button wqf-button--primary wqf-button--block"
             onClick={handleFinish}
           >
-            {session.feedbackMode === "immediate" ? "Finish & view results" : "Submit quiz"}
+            {session.feedbackMode === "immediate" ? t("quiz.finish") : t("quiz.submit")}
           </button>
         </aside>
       </div>

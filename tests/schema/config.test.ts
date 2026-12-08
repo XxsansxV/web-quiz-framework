@@ -11,6 +11,9 @@ describe("SiteConfigSchema", () => {
       basePath: "/",
       theme: "default",
       colorScheme: "auto",
+      footerLinks: [],
+      locale: "en",
+      messages: {},
     });
   });
 
@@ -25,6 +28,11 @@ describe("SiteConfigSchema", () => {
       colorScheme: "dark",
       customCss: "./styles/brand.css",
       favicon: "./favicon.svg",
+      logo: "./logo.svg",
+      footerLinks: [{ label: "Docs", href: "https://example.com/docs" }],
+      analyticsSnippet: "<script>window.analytics = true;</script>",
+      locale: "de",
+      messages: { "catalog.search": "Suche" },
     });
 
     expect(config.title).toBe("Engineering Assessments");
@@ -32,6 +40,11 @@ describe("SiteConfigSchema", () => {
     expect(config.colorScheme).toBe("dark");
     expect(config.customCss).toBe("./styles/brand.css");
     expect(config.favicon).toBe("./favicon.svg");
+    expect(config.logo).toBe("./logo.svg");
+    expect(config.footerLinks).toEqual([{ label: "Docs", href: "https://example.com/docs" }]);
+    expect(config.analyticsSnippet).toContain("analytics");
+    expect(config.locale).toBe("de");
+    expect(config.messages["catalog.search"]).toBe("Suche");
   });
 
   it("exposes the same defaults through DEFAULT_SITE_CONFIG", () => {

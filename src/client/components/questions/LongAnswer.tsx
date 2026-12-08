@@ -2,13 +2,14 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { countWords, type LongAnswerAnswer } from "../../../engine";
 import type { CompiledLongAnswerQuestion } from "../../../schema";
+import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
 import type { QuestionComponentProps } from "./types";
 
 const RATINGS = [
-  { value: "met", label: "Met expectations", hint: "100%" },
-  { value: "partially-met", label: "Partially met", hint: "50%" },
-  { value: "not-met", label: "Not met", hint: "0%" },
+  { value: "met", labelKey: "question.rating.met", hint: "100%" },
+  { value: "partially-met", labelKey: "question.rating.partially-met", hint: "50%" },
+  { value: "not-met", labelKey: "question.rating.not-met", hint: "0%" },
 ] as const;
 
 /** Open response with live word count plus rubric or 3-tier self-assessment. */
@@ -21,6 +22,7 @@ export function LongAnswer({
   onCheck,
   reviewMode,
 }: QuestionComponentProps<CompiledLongAnswerQuestion>): JSX.Element {
+  const t = useTranslate();
   const longAnswer = answer?.type === "long-answer" ? answer : undefined;
   const text = longAnswer?.text ?? "";
   const assessment = longAnswer?.selfAssessment;
@@ -46,7 +48,7 @@ export function LongAnswer({
         <RichContent html={question.prompt} />
       </legend>
       <label for={textareaId} class="wqf-visually-hidden">
-        Your response
+        {t("question.yourResponse")}
       </label>
       <textarea
         id={textareaId}
@@ -54,7 +56,7 @@ export function LongAnswer({
         rows={5}
         value={text}
         readOnly={reviewMode}
-        placeholder={question.placeholder ?? "Write your response"}
+        placeholder={question.placeholder ?? t("question.writeResponse")}
         onInput={(event) => {
           update({ text: event.currentTarget.value });
         }}
@@ -63,9 +65,11 @@ export function LongAnswer({
         class={`wqf-word-count${boundsValid ? "" : " wqf-word-count--invalid"}`}
         aria-live="polite"
       >
-        {wordCount} word{wordCount === 1 ? "" : "s"}
-        {question.minWords !== undefined && ` (min ${question.minWords})`}
-        {question.maxWords !== undefined && ` (max ${question.maxWords})`}
+        {t(wordCount === 1 ? "question.wordCount.one" : "question.wordCount.other", {
+          count: wordCount,
+        })}
+        {question.minWords !== undefined && t("question.minWords", { min: question.minWords })}
+        {question.maxWords !== undefined && t("question.maxWords", { max: question.maxWords })}
       </p>
 
       {isSelfAssessment && !revealed && (
@@ -77,20 +81,20 @@ export function LongAnswer({
             setRevealed(true);
           }}
         >
-          Reveal sample answer &amp; rubric
+          {t("question.revealSelfAssessment")}
         </button>
       )}
 
       {isSelfAssessment && revealed && question.sampleAnswer !== undefined && (
-        <section class="wqf-sample-answer" aria-label="Sample answer">
-          <h4 class="wqf-sample-answer__title">Sample answer</h4>
+        <section class="wqf-sample-answer" aria-label={t("question.sampleAnswer")}>
+          <h4 class="wqf-sample-answer__title">{t("question.sampleAnswer")}</h4>
           <RichContent html={question.sampleAnswer} />
         </section>
       )}
 
       {isSelfAssessment && revealed && question.rubric !== undefined && (
         <fieldset class="wqf-rubric">
-          <legend>Self-assessment rubric</legend>
+          <legend>{t("question.rubric")}</legend>
           {question.rubric.map((criterion) => {
             const inputId = `wqf-${question.id}-rubric-${criterion.id}`;
             return (
@@ -117,7 +121,7 @@ export function LongAnswer({
       )}
 
       {isSelfAssessment && revealed && question.rubric === undefined && (
-        <div class="wqf-rating" role="group" aria-label="Self-assessment">
+        <div class="wqf-rating" role="group" aria-label={t("question.selfAssessment")}>
           {RATINGS.map((rating) => (
             <button
               key={rating.value}
@@ -128,7 +132,7 @@ export function LongAnswer({
                 update({ selfAssessment: { kind: "rating", rating: rating.value } });
               }}
             >
-              {rating.label} <span class="wqf-rating__hint">({rating.hint})</span>
+              {t(rating.labelKey)} <span class="wqf-rating__hint">({rating.hint})</span>
             </button>
           ))}
         </div>
@@ -141,19 +145,19 @@ export function LongAnswer({
           disabled={assessment === undefined || !boundsValid}
           onClick={onCheck}
         >
-          Confirm self-assessment
+          {t("question.confirmSelfAssessment")}
         </button>
       )}
 
       {!reviewMode && onCheck !== undefined && !isSelfAssessment && (
         <button type="button" class="wqf-button" disabled={!boundsValid} onClick={onCheck}>
-          Check answer
+          {t("quiz.check")}
         </button>
       )}
 
       {!isSelfAssessment && result !== undefined && question.sampleAnswer !== undefined && (
-        <section class="wqf-sample-answer" aria-label="Sample answer">
-          <h4 class="wqf-sample-answer__title">Sample answer</h4>
+        <section class="wqf-sample-answer" aria-label={t("question.sampleAnswer")}>
+          <h4 class="wqf-sample-answer__title">{t("question.sampleAnswer")}</h4>
           <RichContent html={question.sampleAnswer} />
         </section>
       )}

@@ -39,7 +39,7 @@ Source Files (.json / .md) + Local Media Assets
 ┌──────────────────────────────────────────────────────────┐
 │ Browser Runtime (100% Static / Client-Side)              │
 │  ├── src/engine/  (pure TS state, PRNG shuffle, grading) │
-│  ├── src/client/  (Preact UI, 7 question types, catalog) │
+│  ├── src/client/  (Preact UI, question types, catalog) │
 │  └── localStorage (`wqf:progress:v1:<quizSlug>`)         │
 └──────────────────────────────────────────────────────────┘
 ```
@@ -51,7 +51,7 @@ Source Files (.json / .md) + Local Media Assets
 All source code lives in a single ESM TypeScript package under `src/` with strict dependency boundaries (see [AGENTS.md](../AGENTS.md) for the import matrix).
 
 ### `src/schema/` — Canonical Schema & Types
-- Defines the canonical `QuizDocument` (`schemaVersion: "1.0"`), `QuizSettings`, and discriminated union schemas for all **7 question types** (`single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, `matching`) using **Zod**.
+- Defines the canonical `QuizDocument` (`schemaVersion: "1.0"`), `QuizSettings`, and discriminated union schemas for every question type (`single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, `matching`, `terminal-output`, `cloze`) using **Zod**.
 - Defines `SiteConfig` for `quiz.config.json`.
 - Exports inferred TypeScript types (`QuizDocument`, `Question`, `CompiledQuiz`, etc.).
 - Includes a build/maintenance script to export `schemas/quiz.schema.json` (JSON Schema) so JSON authors get native IDE autocomplete and hover docs.
@@ -76,7 +76,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - **Zero DOM, zero Preact, zero Node `fs` imports.**
 - Deterministic seeded PRNG (`mulberry32` / FNV-1a seed) for reproducible question/option/item/pair shuffling (`shuffleQuestions`, `shuffleOptions`).
   - For `ordering`, shuffling guarantees the initial presented sequence differs from `correctOrder` whenever `items.length >= 2`.
-- Pure grading functions for each of the 7 question types (formulas specified in [SCHEMA.md](./SCHEMA.md)).
+- Pure grading functions for each question type (formulas specified in [SCHEMA.md](./SCHEMA.md)).
 - Session state machine supporting:
   - `immediate` mode (per-question check/grade + instant explanation)
   - `deferred` mode (answer collection + full grading upon final submit)
@@ -88,7 +88,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - Lightweight Preact + TSX UI compiled via Vite into static browser bundles:
   - **Catalog / Index App**: Search input, tag/category/difficulty filters, theme toggle, quiz cards with progress & best-score badges read from `localStorage`.
   - **Quiz Runner App**: Header, progress bar, immediate/deferred feedback toggle, paginated or single-page layout (`layout: "paginated" | "scroll"`), hint drawer, per-question check/submit flow, and final results/review screen.
-  - **7 Question Components**: Dedicated, keyboard-accessible components for `single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer` (including interactive self-assessment rubric checklist), `ordering`, and `matching`.
+  - **Question Components**: Dedicated, keyboard-accessible components for `single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer` (including interactive self-assessment rubric checklist), `ordering`, `matching`, `terminal-output`, and `cloze`.
 - Reads pre-compiled `CompiledQuiz` JSON embedded in `<script type="application/json" id="wqf-quiz-data">` (or fetched from sibling JSON) so each quiz page loads instantaneously with no runtime Markdown/KaTeX/Shiki compilation.
 
 ### `src/generator/` — Static Site Generator & Dev Server
@@ -104,6 +104,8 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 Commands:
 - `wqf validate <paths...> [--format text|json]`: Validates files/directories and exits `0` on success, `1` on validation errors.
 - `wqf convert <input> --to <json|md> [-o <output>]`: Converts between `.md` and canonical `.json`, validating before and after conversion.
+- `wqf import <file.csv|file.txt> [--to json|md] [-o <output>]`: Imports CSV or Anki text Q/A rows as a quiz.
+- `wqf export <quiz> --format <csv|qti|scorm> [-o <path>]`: Exports a question table, a QTI 2.1 package, or a SCORM 1.2 content package.
 - `wqf build [-c quiz.config.json] [-o dist] [--base /]`: Builds the complete static site.
 - `wqf dev [-c quiz.config.json] [--port 4173]`: Starts local preview with live reload.
 - `wqf init [dir]`: Scaffolds a starter workspace (`quiz.config.json`, sample `.json` and `.md` quizzes, optional `styles/custom.css`).
@@ -169,7 +171,9 @@ web-quiz-framework/
 │   │       ├── short-answer.ts
 │   │       ├── long-answer.ts
 │   │       ├── ordering.ts
-│   │       └── matching.ts
+│   │       ├── matching.ts
+│   │       ├── terminal-output.ts
+│   │       └── cloze.ts
 │   ├── client/
 │   │   ├── entries/
 │   │   │   ├── catalog.tsx

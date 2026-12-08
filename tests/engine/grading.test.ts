@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  gradeCloze,
   gradeLongAnswer,
   gradeMatching,
   gradeMultiSelect,
@@ -7,25 +8,30 @@ import {
   gradeQuestion,
   gradeShortAnswer,
   gradeSingleChoice,
+  gradeTerminalOutput,
   gradeTrueFalse,
   normalizeShortAnswer,
 } from "../../src/engine/grading";
 import {
+  ClozeQuestionSchema,
   LongAnswerQuestionSchema,
   MatchingQuestionSchema,
   MultiSelectQuestionSchema,
   OrderingQuestionSchema,
   ShortAnswerQuestionSchema,
   SingleChoiceQuestionSchema,
+  TerminalOutputQuestionSchema,
   TrueFalseQuestionSchema,
 } from "../../src/schema";
 import type {
+  ClozeQuestion,
   LongAnswerQuestion,
   MatchingQuestion,
   MultiSelectQuestion,
   OrderingQuestion,
   ShortAnswerQuestion,
   SingleChoiceQuestion,
+  TerminalOutputQuestion,
   TrueFalseQuestion,
 } from "../../src/schema";
 
@@ -569,6 +575,106 @@ describe("gradeQuestion", () => {
   it("treats an answer of the wrong type as unanswered", () => {
     expect(
       gradeQuestion(singleChoice(), { type: "multi-select", selectedOptionIds: ["a"] }).status,
+    ).toBe("unanswered");
+  });
+});
+
+function terminalOutput(overrides: Record<string, unknown> = {}): TerminalOutputQuestion {
+  return TerminalOutputQuestionSchema.parse({
+    id: "q8",
+    type: "terminal-output",
+    prompt: "What does it print?",
+    command: "echo hi",
+    options: [
+      { id: "a", text: "hi" },
+      { id: "b", text: "bye" },
+    ],
+    correctOptionId: "a",
+    ...overrides,
+  });
+}
+
+function cloze(overrides: Record<string, unknown> = {}): ClozeQuestion {
+  return ClozeQuestionSchema.parse({
+    id: "q9",
+    type: "cloze",
+    prompt: "Port {{port}} and protocol {{proto}}.",
+    points: 4,
+    blanks: [
+      { id: "port", acceptedAnswers: ["443"] },
+      { id: "proto", acceptedAnswers: ["https", "HTTP"] },
+    ],
+    ...overrides,
+  });
+}
+
+describe("gradeTerminalOutput", () => {
+  it("awards full points for the correct output", () => {
+    expect(
+      gradeTerminalOutput(terminalOutput(), { type: "terminal-output", selectedOptionId: "a" }),
+    ).toMatchObject({ status: "correct", points: 1 });
+  });
+
+  it("awards zero for a wrong output", () => {
+    expect(
+      gradeTerminalOutput(terminalOutput(), { type: "terminal-output", selectedOptionId: "b" })
+        .points,
+    ).toBe(0);
+  });
+
+  it("treats null as unanswered", () => {
+    expect(
+      gradeTerminalOutput(terminalOutput(), { type: "terminal-output", selectedOptionId: null })
+        .status,
+    ).toBe("unanswered");
+  });
+});
+
+describe("gradeCloze", () => {
+  it("scores every correct blank", () => {
+    expect(
+      gradeCloze(cloze(), { type: "cloze", responses: { port: "443", proto: "HTTPS" } }),
+    ).toMatchObject({ status: "correct", points: 4 });
+  });
+
+  it("gives partial credit per blank", () => {
+    const result = gradeCloze(cloze(), {
+      type: "cloze",
+      responses: { port: "443", proto: "ftp" },
+    });
+    expect(result).toMatchObject({ status: "partial", points: 2 });
+    expect(result.details?.correctBlankIds).toEqual(["port"]);
+  });
+
+  it("requires every blank in exact mode", () => {
+    expect(
+      gradeCloze(cloze({ scoring: "exact" }), {
+        type: "cloze",
+        responses: { port: "443", proto: "ftp" },
+      }).points,
+    ).toBe(0);
+  });
+
+  it("normalizes whitespace, ignores case by default, and respects caseSensitive", () => {
+    expect(
+      gradeCloze(cloze(), { type: "cloze", responses: { port: " 443 ", proto: "http" } }).points,
+    ).toBe(4);
+    expect(
+      gradeCloze(
+        cloze({
+          blanks: [
+            { id: "port", acceptedAnswers: ["443"] },
+            { id: "proto", acceptedAnswers: ["HTTP"], caseSensitive: true },
+          ],
+        }),
+        { type: "cloze", responses: { port: "443", proto: "http" } },
+      ).points,
+    ).toBe(2);
+  });
+
+  it("treats empty responses as unanswered", () => {
+    expect(
+      gradeCloze(cloze(), { type: "cloze", responses: { port: "", proto: "  " } }).status,
     ).toBe("unanswered");
   });
 });

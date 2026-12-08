@@ -29,6 +29,10 @@ export const QuizSettingsSchema = z
     allowRetry: z.boolean().default(true),
     layout: z.enum(LAYOUTS).default("paginated"),
     theme: z.enum(THEME_NAMES).default("default"),
+    /** Whole-quiz countdown in seconds (exam mode). */
+    timeLimitSeconds: z.number().int().positive().optional(),
+    /** How many questions each attempt draws from a named pool (default 1). */
+    pools: z.record(z.string(), z.number().int().min(1)).default({}),
   })
   .strict();
 
@@ -76,6 +80,24 @@ export const QuizDocumentSchema = z
       }
       seen.add(question.id);
     });
+
+    const pools = new Map<string, number>();
+    for (const question of quiz.questions) {
+      if (question.pool !== undefined) {
+        pools.set(question.pool, (pools.get(question.pool) ?? 0) + 1);
+      }
+    }
+    for (const [pool, size] of pools) {
+      const pick = quiz.settings.pools[pool] ?? 1;
+      if (pick > size) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["settings", "pools", pool],
+          message: `Pool "${pool}" picks ${pick} question(s) but only has ${size}`,
+          params: { diagnosticCode: "E_POOL_TOO_SMALL" },
+        });
+      }
+    }
   });
 
 export type QuizDocument = z.infer<typeof QuizDocumentSchema>;

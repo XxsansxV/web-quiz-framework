@@ -208,6 +208,41 @@ describe("buildSite", () => {
     expect(result.diagnostics.some((entry) => entry.code === "E_CUSTOM_CSS_NOT_FOUND")).toBe(true);
   });
 
+  it("renders configured branding, footer, analytics, locale, and messages", async () => {
+    writeWorkspace(dir);
+    writeFileSync(join(dir, "logo.svg"), "<svg xmlns='http://www.w3.org/2000/svg'></svg>");
+    writeFileSync(
+      join(dir, "quiz.config.json"),
+      JSON.stringify({
+        title: "Sample Site",
+        quizzesDir: "./quizzes",
+        outDir: "./dist",
+        logo: "./logo.svg",
+        footerLinks: [{ label: "Docs", href: "https://example.com/docs" }],
+        analyticsSnippet: "<script>window.analytics = true;</script>",
+        locale: "de",
+        messages: { "catalog.search": "Suche" },
+      }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+
+    const dist = join(dir, "dist");
+    const catalogHtml = readFileSync(join(dist, "index.html"), "utf8");
+    expect(catalogHtml).toContain('lang="de"');
+    expect(catalogHtml).toContain("Suche");
+    expect(catalogHtml).toContain('href="https://example.com/docs"');
+    expect(catalogHtml).toContain("window.analytics = true;");
+    expect(catalogHtml).toContain('id="wqf-ui-data"');
+    expect(catalogHtml).toContain('property="og:title"');
+    expect(catalogHtml).toContain("<noscript");
+
+    const catalogData = JSON.parse(readFileSync(join(dist, "data", "catalog.json"), "utf8")) as {
+      logo?: string;
+    };
+    expect(catalogData.logo).toMatch(/^\/assets\/logo-[0-9a-f]{8}\.svg$/);
+  });
+
   it("copies and links a configured favicon", async () => {
     writeWorkspace(dir);
     writeFileSync(join(dir, "favicon.svg"), "<svg xmlns='http://www.w3.org/2000/svg'></svg>");

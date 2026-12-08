@@ -5,10 +5,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { CatalogApp } from "../../src/client/components/CatalogApp";
 import { QuizApp } from "../../src/client/components/QuizApp";
 import { ResultsView } from "../../src/client/components/ResultsView";
+import { SharedResultView } from "../../src/client/components/SharedResultView";
 import { QuestionView } from "../../src/client/components/questions";
+import type { SharedResult } from "../../src/client/share";
 import { compileQuiz } from "../../src/content";
 import { completeSession, createSession, setAnswer } from "../../src/engine";
 import { parseQuizJson } from "../../src/parsers/json";
+import { parseQuizMarkdown } from "../../src/parsers/markdown";
 import type { CompiledQuestion, CompiledQuiz } from "../../src/schema";
 
 let quiz: CompiledQuiz;
@@ -103,6 +106,68 @@ describe("question components", () => {
     expect(html).toContain('aria-label="Available matches"');
     expect(html).toContain('data-wqf-nav="matching-left"');
   });
+
+  it("renders terminal-output and cloze questions", async () => {
+    const source = [
+      "---",
+      'schemaVersion: "1.0"',
+      "id: new-types",
+      "title: New Types",
+      "---",
+      "",
+      '## Terminal {#q1 type=terminal-output command="echo hi"}',
+      "",
+      "What does this print?",
+      "",
+      ":::options",
+      "- [x] hi",
+      "- [ ] bye",
+      ":::",
+      "",
+      "## Cloze {#q2 type=cloze points=2}",
+      "",
+      "Port {{port}} and protocol {{proto}}.",
+      "",
+      ":::blanks",
+      "- {#port} 443",
+      "- {#proto} https",
+      ":::",
+    ].join("\n");
+    const parsed = parseQuizMarkdown(source);
+    if (!parsed.ok) {
+      throw new Error(JSON.stringify(parsed.diagnostics));
+    }
+    const compiled = await compileQuiz(parsed.quiz, { sourceDir: "tests/fixtures" });
+    const terminal = compiled.quiz.questions[0];
+    const clozeQuestion = compiled.quiz.questions[1];
+    if (terminal?.type !== "terminal-output" || clozeQuestion?.type !== "cloze") {
+      throw new Error("unexpected compiled types");
+    }
+
+    const terminalHtml = render(
+      <QuestionView
+        question={terminal}
+        answer={undefined}
+        onChange={() => {}}
+        showCorrectAnswer={false}
+        seed="s"
+      />,
+    );
+    expect(terminalHtml).toContain("wqf-terminal");
+    expect(terminalHtml).toContain("echo hi");
+
+    const clozeHtml = render(
+      <QuestionView
+        question={clozeQuestion}
+        answer={undefined}
+        onChange={() => {}}
+        showCorrectAnswer={false}
+        seed="s"
+      />,
+    );
+    expect(clozeHtml.match(/wqf-cloze__input/g)).toHaveLength(2);
+    expect(clozeHtml).toContain("Fill in the blanks");
+  });
 });
 
 describe("CatalogApp", () => {
@@ -163,5 +228,24 @@ describe("ResultsView", () => {
     expect(html).toContain("Review");
     expect(html).toContain("Your answer");
     expect(html).toContain("Correct answer");
+  });
+});
+
+describe("SharedResultView", () => {
+  it("renders a decoded shared result", () => {
+    const result: SharedResult = {
+      v: 1,
+      quiz: quiz.slug,
+      title: quiz.title,
+      score: 1,
+      maxScore: 2,
+      percentage: 50,
+      passed: false,
+      results: [{ id: "q1", status: "incorrect", points: 0, max: 1 }],
+    };
+    const html = render(<SharedResultView quiz={quiz} result={result} />);
+    expect(html).toContain("Shared result");
+    expect(html).toContain("Take this quiz");
+    expect(html).toContain("Incorrect");
   });
 });

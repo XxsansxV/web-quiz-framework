@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+import { useTranslate } from "../i18n";
 
 export interface RichContentProps {
   /** Sanitized HTML produced at build time by `src/content/`. */
@@ -25,6 +26,7 @@ export function htmlToText(html: string): string {
  * Never accepts unsanitized input: compilation + sanitization happen at build time.
  */
 export function RichContent({ html, class: className }: RichContentProps): JSX.Element {
+  const t = useTranslate();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,8 +39,8 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
       const button = document.createElement("button");
       button.type = "button";
       button.className = "wqf-copy-button";
-      button.setAttribute("aria-label", "Copy code");
-      button.textContent = "Copy";
+      button.setAttribute("aria-label", t("code.copyCode"));
+      button.textContent = t("code.copy");
       button.addEventListener("click", () => {
         const clipboard = (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
         const code = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
@@ -47,13 +49,13 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
         }
         void clipboard.writeText(code).then(
           () => {
-            button.textContent = "Copied";
+            button.textContent = t("code.copied");
             setTimeout(() => {
-              button.textContent = "Copy";
+              button.textContent = t("code.copy");
             }, 1500);
           },
           () => {
-            button.textContent = "Copy failed";
+            button.textContent = t("code.copyFailed");
           },
         );
       });

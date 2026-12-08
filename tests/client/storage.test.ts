@@ -1,15 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
+  attemptHistoryToCsv,
+  attemptHistoryToJson,
   clearProgress,
   computeContentHash,
+  loadAttemptHistory,
   loadColorScheme,
   loadFeedbackMode,
+  loadMissedQuestions,
   loadProgress,
   loadProgressSummary,
   progressKey,
+  recordAttempt,
   saveColorScheme,
   saveFeedbackMode,
   saveProgress,
+  updateMissedQuestions,
   type StorageLike,
 } from "../../src/client/storage";
 import { completeSession, createSession, setAnswer } from "../../src/engine";
@@ -126,5 +132,63 @@ describe("client storage", () => {
     expect(loadProgress("storage-quiz", quiz, "hash-1", undefined)).toBeUndefined();
     expect(loadProgressSummary("storage-quiz", undefined)).toBeUndefined();
     expect(loadColorScheme(undefined)).toBe("auto");
+  });
+
+  it("tracks missed questions across attempts", () => {
+    const storage = new MemoryStorage();
+    expect(
+      updateMissedQuestions(
+        "storage-quiz",
+        [
+          { questionId: "q1", status: "incorrect" },
+          { questionId: "q2", status: "correct" },
+        ],
+        storage,
+      ),
+    ).toEqual(["q1"]);
+    expect(loadMissedQuestions("storage-quiz", storage)).toEqual(["q1"]);
+
+    expect(
+      updateMissedQuestions(
+        "storage-quiz",
+        [
+          { questionId: "q1", status: "correct" },
+          { questionId: "q2", status: "partial" },
+        ],
+        storage,
+      ),
+    ).toEqual(["q2"]);
+  });
+
+  it("records attempt history and exports JSON/CSV", () => {
+    const storage = new MemoryStorage();
+    const attempt = {
+      score: 3,
+      maxScore: 4,
+      percentage: 75,
+      passed: true,
+      completedAt: "2026-12-07T12:00:00.000Z",
+    };
+    recordAttempt("storage-quiz", attempt, storage);
+    recordAttempt("storage-quiz", { ...attempt, score: 4, percentage: 100 }, storage);
+
+    const history = loadAttemptHistory("storage-quiz", storage);
+    expect(history).toHaveLength(2);
+    expect(JSON.parse(attemptHistoryToJson(history))).toEqual(history);
+    const csv = attemptHistoryToCsv(history);
+    expect(csv.split("\n")[0]).toBe("completedAt,score,maxScore,percentage,passed");
+    expect(csv).toContain("2026-12-07T12:00:00.000Z,3,4,75,true");
+  });
+
+  it("caps attempt history at 20 entries", () => {
+    const storage = new MemoryStorage();
+    for (let index = 0; index < 25; index += 1) {
+      recordAttempt(
+        "storage-quiz",
+        { score: index, maxScore: 25, percentage: index, passed: false },
+        storage,
+      );
+    }
+    expect(loadAttemptHistory("storage-quiz", storage)).toHaveLength(20);
   });
 });

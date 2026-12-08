@@ -6,12 +6,15 @@ import {
   getQuestionResult,
   gradeSession,
   isQuestionLocked,
+  remainingSeconds,
   restartSession,
   restoreSession,
   restoreSessionFromJson,
   serializeSession,
+  sessionQuestions,
   setAnswer,
   setCurrentQuestionIndex,
+  setDeadline,
   setFeedbackMode,
 } from "../../src/engine/session";
 import type { Answer, SessionState } from "../../src/engine";
@@ -214,6 +217,61 @@ describe("restartSession", () => {
       bestScore: completed.bestScore,
     });
     expect(restarted.lastAttempt).toBeUndefined();
+  });
+});
+
+describe("question pools", () => {
+  const pooledQuiz = QuizDocumentSchema.parse({
+    schemaVersion: "1.0",
+    id: "pooled-quiz",
+    title: "Pooled Quiz",
+    settings: { pools: { security: 1 } },
+    questions: [
+      { id: "always", type: "true-false", prompt: "Always?", correctAnswer: true },
+      { id: "p1", type: "true-false", prompt: "P1?", correctAnswer: true, pool: "security" },
+      { id: "p2", type: "true-false", prompt: "P2?", correctAnswer: true, pool: "security" },
+    ],
+  });
+
+  it("draws one question per pool and keeps non-pool questions", () => {
+    const state = createSession(pooledQuiz, { contentHash: "hash", seed: "seed-1" });
+    expect(state.selectedQuestionIds).toHaveLength(2);
+    expect(state.selectedQuestionIds).toContain("always");
+    expect(sessionQuestions(state, pooledQuiz).map((question) => question.id)).toEqual(
+      state.selectedQuestionIds,
+    );
+  });
+
+  it("restores the same selection and re-draws on retry with a new seed", () => {
+    const state = createSession(pooledQuiz, { contentHash: "hash", seed: "seed-1" });
+    const restored = restoreSessionFromJson(serializeSession(state), pooledQuiz, "hash");
+    expect(restored?.selectedQuestionIds).toEqual(state.selectedQuestionIds);
+    const retried = restartSession(state, pooledQuiz, "seed-2");
+    expect(retried.seed).toBe("seed-2");
+    expect(retried.selectedQuestionIds).toHaveLength(2);
+  });
+
+  it("grades only the selected questions", () => {
+    const state = createSession(pooledQuiz, { contentHash: "hash", seed: "seed-1" });
+    const score = gradeSession(state, pooledQuiz);
+    expect(score.results).toHaveLength(2);
+    expect(score.maxScore).toBe(2);
+  });
+});
+
+describe("exam timer", () => {
+  it("sets, reports, restores, and clears a deadline", () => {
+    const quiz = makeQuiz();
+    let state = createSession(quiz, { contentHash: "hash-1" });
+    expect(remainingSeconds(state, 1_000)).toBeUndefined();
+
+    state = setDeadline(state, 10_000);
+    expect(remainingSeconds(state, 4_000)).toBe(6);
+    expect(remainingSeconds(state, 12_000)).toBe(0);
+    expect(restoreSessionFromJson(serializeSession(state), quiz, "hash-1")?.deadlineAt).toBe(
+      10_000,
+    );
+    expect(setDeadline(state, undefined).deadlineAt).toBeUndefined();
   });
 });
 

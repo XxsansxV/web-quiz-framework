@@ -33,6 +33,7 @@ export interface CompiledBaseQuestion {
   hint?: string;
   explanation?: string;
   tags: string[];
+  pool?: string;
 }
 
 export interface CompiledSingleChoiceQuestion extends CompiledBaseQuestion {
@@ -89,6 +90,31 @@ export interface CompiledMatchingQuestion extends CompiledBaseQuestion {
   scoring: "exact" | "partial";
 }
 
+export interface CompiledTerminalOutputQuestion extends CompiledBaseQuestion {
+  type: "terminal-output";
+  shell: string;
+  command: string;
+  options: CompiledOption[];
+  correctOptionId: string;
+}
+
+export interface CompiledClozeBlank {
+  id: string;
+  acceptedAnswers: string[];
+  caseSensitive: boolean;
+  placeholder?: string;
+}
+
+export interface CompiledClozeQuestion extends CompiledBaseQuestion {
+  type: "cloze";
+  /** HTML for the text around the blanks: `segments.length === blankIds.length + 1`. */
+  segments: string[];
+  /** Blank ids in order of appearance (may repeat). */
+  blankIds: string[];
+  blanks: CompiledClozeBlank[];
+  scoring: "exact" | "partial";
+}
+
 export type CompiledQuestion =
   | CompiledSingleChoiceQuestion
   | CompiledMultiSelectQuestion
@@ -96,7 +122,9 @@ export type CompiledQuestion =
   | CompiledShortAnswerQuestion
   | CompiledLongAnswerQuestion
   | CompiledOrderingQuestion
-  | CompiledMatchingQuestion;
+  | CompiledMatchingQuestion
+  | CompiledTerminalOutputQuestion
+  | CompiledClozeQuestion;
 
 /** Client payload: the quiz with every rich-text field compiled to safe HTML. */
 export interface CompiledQuiz {

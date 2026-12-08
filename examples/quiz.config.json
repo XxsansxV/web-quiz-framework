@@ -7,5 +7,6 @@
   "theme": "default",
   "colorScheme": "auto",
   "customCss": "./styles/custom.css",
-  "favicon": "./quizzes/assets/wqf-logo.svg"
+  "favicon": "./quizzes/assets/wqf-logo.svg",
+  "logo": "./quizzes/assets/wqf-logo.svg"
 }

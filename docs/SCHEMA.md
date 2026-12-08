@@ -39,6 +39,8 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `allowRetry` | `boolean` | `true` | Whether the learner can restart/retry the quiz after completion. |
 | `layout` | `"paginated" \| "scroll"` | `"paginated"` | One question at a time (`"paginated"`) or single scrollable page (`"scroll"`). |
 | `theme` | `"default" \| "minimal" \| "vibrant"` | `"default"` | Optional per-quiz theme override (defaults to site config). |
+| `timeLimitSeconds` | `number` | `undefined` | Optional whole-quiz countdown (exam mode); the attempt auto-submits at zero. |
+| `pools` | `Record<string, number>` | `{}` | Questions drawn per named pool each attempt (default `1` for each named pool). |
 
 ---
 
@@ -49,13 +51,14 @@ Every question object shares these base properties:
 | Field | Type | Required | Default | Constraints / Notes |
 | --- | --- | --- | --- | --- |
 | `id` | `string` | **Yes** | — | Unique within the quiz (`^[a-zA-Z0-9_-]+$`). |
-| `type` | `QuestionType` | **Yes** | — | One of the 7 types below. |
+| `type` | `QuestionType` | **Yes** | — | One of the question types below. |
 | `title` | `string` | No | `undefined` | Optional short heading (used primarily when converting to/from Markdown `## Title`). |
 | `prompt` | `string` | **Yes** | — | Non-empty rich Markdown string (supports GFM, code blocks, LaTeX math, relative media). |
 | `points` | `number` | No | `1` | Positive number (`> 0`). |
 | `hint` | `string` | No | `undefined` | Optional rich Markdown hint revealable before checking. |
 | `explanation` | `string` | No | `undefined` | Optional rich Markdown rationale shown after grading. |
 | `tags` | `string[]` | No | `[]` | Optional question-level topic tags. |
+| `pool` | `string` | No | `undefined` | Optional pool name; each attempt draws `settings.pools[pool]` of its members. |
 
 ---
 
@@ -281,6 +284,57 @@ Match each left-side prompt to its corresponding right-side value.
 
 ---
 
+### 4.8 `terminal-output`
+A shell command shown in a terminal transcript; the learner picks its output.
+
+- **Fields**:
+  - `shell`: `string` (default `"bash"`) — shell label shown with the command.
+  - `command`: `string` — the command to display.
+  - `options`: `{ id: string; text: string }[]` — Minimum **2** options with unique ids.
+  - `correctOptionId`: `string` — Must match one `id` in `options`.
+- **Grading**:
+  - Exact match: `selectedOptionId === correctOptionId ? points : 0`.
+
+```json
+{
+  "id": "q8",
+  "type": "terminal-output",
+  "prompt": "What does this command print?",
+  "shell": "bash",
+  "command": "echo hello",
+  "options": [
+    { "id": "a", "text": "`hello`" },
+    { "id": "b", "text": "`world`" }
+  ],
+  "correctOptionId": "a"
+}
+```
+
+---
+
+### 4.9 `cloze`
+Fill-in-the-blank prompt. `prompt` contains `{{blankId}}` markers where inputs are rendered.
+
+- **Fields**:
+  - `blanks`: `{ id: string; acceptedAnswers: string[]; caseSensitive?: boolean; placeholder?: string }[]` (Minimum **1**; ids unique). Every `{{id}}` marker must have a blank and every blank must appear in the prompt at least once.
+  - `scoring`: `"exact" | "partial"` (default `"partial"`).
+- **Grading**:
+  - Each response is trimmed, whitespace-collapsed, and lowercased unless the blank is `caseSensitive`.
+  - A blank is correct when its response equals any accepted answer (same normalization).
+  - `partial`: `(correct blanks / total blanks) * points`; `exact`: full points only when every blank is correct.
+
+```json
+{
+  "id": "q9",
+  "type": "cloze",
+  "prompt": "The default HTTPS port is {{port}}.",
+  "points": 1,
+  "blanks": [{ "id": "port", "acceptedAnswers": ["443"] }]
+}
+```
+
+---
+
 ## 5. Markdown Quiz Authoring Specification (`.md`)
 
 Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attribute blocks** + **CommonMark container directives (`:::name`)**. Using `:::directive` blocks guarantees that bullet lists, numbered lists, code blocks, math, and tables inside a question's `prompt` never collide with answer definitions.
@@ -295,12 +349,14 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
    - `#id` sets `question.id` (required).
    - Heading text before `{...}` becomes `question.title` (optional; can be omitted as `## {#q1 type=single-choice}`).
    - Key-value attributes inside `{...}` map to question configuration:
-     - `type=...` (required; one of the 7 types)
+     - `type=...` (required; one of the question types)
      - `points=2` (optional, default `1`)
      - `scoring=partial|exact` (for `multi-select`, `ordering`, `matching`)
      - `grading=self-assessment|keyword` (for `long-answer`)
      - `caseSensitive=true|false`, `trim=true|false`, `normalizeWhitespace=true|false` (for `short-answer`)
      - `minWords=15`, `maxWords=300` (for `long-answer`)
+     - `command="echo hi"`, `shell=zsh` (for `terminal-output`)
+     - `pool=security` (question pool membership)
      - `tags=http,basics` (comma-separated)
    - Any Markdown inside the question block outside `:::directive` containers becomes `question.prompt`.
 
@@ -310,6 +366,7 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
 | --- | --- | --- |
 | `:::options` | `single-choice`, `multi-select`, `true-false` | GFM task list: `- [x] Correct` / `- [ ] Incorrect`. Optional custom option ID prefix `{#optId}` or auto-assigned `opt-1`, `opt-2`, ... For `true-false`, exact 2 items map to `labels` and `correctAnswer`. |
 | `:::answers` | `short-answer` | Bullet list of accepted answers (`- Content-Type`). Optional `:::regex` container or `/pattern/` item for `regexPattern`. |
+| `:::blanks` | `cloze` | Bullet list mapping blank ids to accepted answers: `- {#port} 443, https`. |
 | `:::sample-answer` | `long-answer` | Arbitrary rich Markdown for `sampleAnswer`. |
 | `:::rubric` | `long-answer` | Bullet list with point weights: `- [2] Criterion description`. |
 | `:::keywords` | `long-answer` | Bullet list of keywords with optional weight: `- caching (weight=2)` or `- caching`. |
@@ -321,9 +378,9 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
 
 > **True/False Shorthand**: A `true-false` question may either use `:::options` (`- [x] True` / `- [ ] False`, allowing custom labels like `- [x] Yes` / `- [ ] No`) or set `answer=true|false` directly on the heading attribute block (`## {#q3 type=true-false answer=false}`). When using `:::options`, the first item maps to `labels.true`, the second to `labels.false`, and the checked item determines `correctAnswer`.
 
-> **List item ids**: Inside `:::options`, `:::order`, `:::pairs`, and `:::rubric`, a list item may start with an optional `{#id}` prefix to control the generated element id (e.g. `- [x] {#opt-a} Answer`, `1. {#step-1} First`, `- {#p1} left :: right`, `- [2] {#r1} Criterion`). Ids are auto-assigned (`opt-1`, `item-1`, `pair-1`, `r1`) when omitted.
+> **List item ids**: Inside `:::options`, `:::order`, `:::pairs`, `:::rubric`, and `:::blanks`, a list item may start with an optional `{#id}` prefix to control the generated element id (e.g. `- [x] {#opt-a} Answer`, `1. {#step-1} First`, `- {#p1} left :: right`, `- [2] {#r1} Criterion`, `- {#port} 443`). Ids are auto-assigned (`opt-1`, `item-1`, `pair-1`, `r1`, `blank-1`) when omitted. For `cloze`, the id must match a `{{id}}` marker in the prompt.
 
-### 5.3 Complete End-to-End Markdown Example (All 7 Question Types)
+### 5.3 Complete End-to-End Markdown Example
 
 ```markdown
 ---
@@ -442,10 +499,13 @@ quizzes/intro.md:42:1  error [E_INVALID_OPTION_COUNT]  questions[2].options
 
 Key cross-field invariants enforced by Zod `.superRefine()`:
 1. Unique `question.id` across the quiz.
-2. Unique `option.id` / `item.id` / `pair.id` / `rubric[].id` within a question.
+2. Unique `option.id` / `item.id` / `pair.id` / `rubric[].id` / `blank.id` within a question.
 3. `single-choice`: `correctOptionId` exists in `options`.
 4. `multi-select`: `correctOptionIds` is non-empty, unique, and every ID exists in `options`.
 5. `short-answer`: at least one of non-empty `acceptedAnswers` or valid `regexPattern`.
 6. `long-answer`: when `rubric` is provided, `sum(rubric[].points) === question.points`; when `gradingMode === "keyword"`, `keywords` is non-empty; `maxWords >= minWords`.
 7. `ordering`: `items.length >= 2`; if `correctOrder` is given, it must be an exact permutation of `items[].id`.
 8. `matching`: `pairs.length >= 2`; `pairs[].right` and `distractors[]` contain no ambiguous duplicate values.
+9. `terminal-output`: `options.length >= 2` with unique ids; `correctOptionId` exists in `options`.
+10. `cloze`: `blanks` is non-empty with unique ids; every `{{id}}` marker has a blank and every blank appears in the prompt.
+11. Pools: `settings.pools[pool]` must not exceed the number of questions tagged with that pool.

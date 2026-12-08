@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useState } from "preact/hooks";
+import { useTranslate } from "../i18n";
 import { RichContent } from "./RichContent";
 
 export interface HintToggleProps {
@@ -8,6 +9,7 @@ export interface HintToggleProps {
 
 /** Collapsible hint; opening it never affects scoring. */
 export function HintToggle({ html }: HintToggleProps): JSX.Element {
+  const t = useTranslate();
   const [open, setOpen] = useState(false);
   return (
     <div class="wqf-hint">
@@ -19,7 +21,7 @@ export function HintToggle({ html }: HintToggleProps): JSX.Element {
           setOpen(!open);
         }}
       >
-        {open ? "Hide hint" : "Show hint"}
+        {open ? t("hint.hide") : t("hint.show")}
       </button>
       {open && <RichContent html={html} class="wqf-hint__content" />}
     </div>

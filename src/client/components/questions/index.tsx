@@ -6,7 +6,9 @@ import { MultiSelect } from "./MultiSelect";
 import { Ordering } from "./Ordering";
 import { ShortAnswer } from "./ShortAnswer";
 import { SingleChoice } from "./SingleChoice";
+import { TerminalOutput } from "./TerminalOutput";
 import { TrueFalse } from "./TrueFalse";
+import { Cloze } from "./Cloze";
 import type { QuestionComponentProps } from "./types";
 
 export type { QuestionComponentProps } from "./types";
@@ -29,5 +31,9 @@ export function QuestionView(props: QuestionComponentProps<CompiledQuestion>): J
       return <Ordering {...props} question={question} />;
     case "matching":
       return <Matching {...props} question={question} />;
+    case "terminal-output":
+      return <TerminalOutput {...props} question={question} />;
+    case "cloze":
+      return <Cloze {...props} question={question} />;
   }
 }

@@ -44,6 +44,17 @@ export interface MatchingAnswer {
   matches: Record<string, string>;
 }
 
+export interface TerminalOutputAnswer {
+  type: "terminal-output";
+  selectedOptionId: string | null;
+}
+
+export interface ClozeAnswer {
+  type: "cloze";
+  /** Map of blank id -> typed response. */
+  responses: Record<string, string>;
+}
+
 export type Answer =
   | SingleChoiceAnswer
   | MultiSelectAnswer
@@ -51,7 +62,9 @@ export type Answer =
   | ShortAnswerAnswer
   | LongAnswerAnswer
   | OrderingAnswer
-  | MatchingAnswer;
+  | MatchingAnswer
+  | TerminalOutputAnswer
+  | ClozeAnswer;
 
 /** Result status shown in feedback and the results breakdown. */
 export type GradeStatus = "correct" | "partial" | "incorrect" | "unanswered" | "needs-self-review";
@@ -67,6 +80,7 @@ export interface GradeDetails {
   missedKeywordTerms?: string[];
   correctPositions?: number[];
   correctPairIds?: string[];
+  correctBlankIds?: string[];
 }
 
 export interface GradeResult {

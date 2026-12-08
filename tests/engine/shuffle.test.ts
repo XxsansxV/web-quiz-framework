@@ -3,6 +3,7 @@ import {
   createRng,
   fnv1a,
   mulberry32,
+  selectPoolQuestionIds,
   shuffle,
   shuffleMatchingValues,
   shuffleOrderingItems,
@@ -96,5 +97,47 @@ describe("shuffleMatchingValues", () => {
     expect(shuffleMatchingValues(pairs, [], "seed")).toEqual(
       shuffleMatchingValues(pairs, [], "seed"),
     );
+  });
+});
+
+describe("selectPoolQuestionIds", () => {
+  const questions = [
+    { id: "always" },
+    { id: "p1", pool: "p" },
+    { id: "p2", pool: "p" },
+    { id: "p3", pool: "p" },
+    { id: "q1", pool: "q" },
+    { id: "q2", pool: "q" },
+  ];
+
+  it("always includes non-pool questions and picks k per pool", () => {
+    const selected = selectPoolQuestionIds(questions, { p: 2, q: 1 }, "seed");
+    expect(selected).toContain("always");
+    expect(selected.filter((id) => id.startsWith("p"))).toHaveLength(2);
+    expect(selected.filter((id) => id.startsWith("q"))).toHaveLength(1);
+  });
+
+  it("is deterministic and changes with the seed", () => {
+    expect(selectPoolQuestionIds(questions, { p: 2 }, "one")).toEqual(
+      selectPoolQuestionIds(questions, { p: 2 }, "one"),
+    );
+    expect(selectPoolQuestionIds(questions, { p: 2 }, "one")).not.toEqual(
+      selectPoolQuestionIds(questions, { p: 2 }, "two"),
+    );
+  });
+
+  it("preserves document order", () => {
+    const selected = selectPoolQuestionIds(questions, { p: 3, q: 2 }, "seed");
+    const indexes = selected.map((id) => questions.findIndex((q) => q.id === id));
+    expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
+  });
+
+  it("defaults to one pick per pool and clamps oversized picks", () => {
+    expect(
+      selectPoolQuestionIds(questions, {}, "seed").filter((id) => id.startsWith("p")),
+    ).toHaveLength(1);
+    expect(
+      selectPoolQuestionIds(questions, { p: 99 }, "seed").filter((id) => id.startsWith("p")),
+    ).toHaveLength(3);
   });
 });

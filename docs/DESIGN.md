@@ -21,7 +21,7 @@ This document specifies the learner experience, accessibility requirements, feed
   - Primary CTA: **Start Quiz**, **Resume Quiz**, or **Review / Retry**.
 
 ### 1.2 Quiz Runner (`quizzes/<slug>/index.html`)
-- **Top Bar**: Exit control (returns to the catalog), quiz title, and a **Settings** button on the right.
+- **Top Bar**: Exit control (returns to the catalog), quiz title, optional exam countdown (`timeLimitSeconds`), and a **Settings** button on the right.
 - **Settings Popover** (top right; closes on outside click or `Escape`):
   - **Appearance**: `Auto` (follows the browser/OS preference), `Light`, or `Dark`, persisted in `localStorage`.
   - **Feedback**: `Immediate` or `Deferred` (when `settings.allowFeedbackModeToggle` is `true`), each with a one-line description of what it does.
@@ -32,6 +32,7 @@ This document specifies the learner experience, accessibility requirements, feed
   - `"scroll"`: all questions displayed vertically on one page; navigator entries scroll to the chosen question.
 - **Whole-card options**: Every option card is a real `<label>`, so the entire visible card area activates its radio/checkbox.
 - **Hints**: Questions with a `hint` display a **Show Hint** toggle button. Opening a hint never deducts points in v1.
+- **Study & print**: The intro and sidebar offer a spaced-repetition **flashcard** mode, and the settings menu has a **Print / handout** action that renders every question before opening the print dialog (with a dedicated print stylesheet).
 
 ### 1.3 Immediate vs. Deferred Feedback & Mid-Quiz Switching
 The mode is chosen from the **Settings** popover, which explains each option. The framework prioritizes **non-destructive feedback switching** so learners can change modes at any point without losing work:
@@ -68,10 +69,13 @@ The mode is chosen from the **Settings** popover, which explains each option. Th
   - Breakdown bar (Correct / Partial / Incorrect / Unanswered).
   - **Retry Quiz** button (if `settings.allowRetry` is `true`; clears current draft while preserving `bestScore` in `localStorage`) and **Back to All Quizzes** button.
 - Full per-question review list showing prompt, learner's submitted answer, expected answer (if `showCorrectAnswer: true`), points earned, and `explanation`.
+- **Performance by tag**: earned/max points per question tag, weakest first.
+- **Attempt history** (last 20) with JSON/CSV export, and a **Copy share link** action that encodes the attempt summary into the URL fragment (`#wqf-result=...`) for a read-only shared view.
+- **Missed-question queue**: non-correct questions are persisted in `localStorage`, removed once answered correctly, and surfaced as a badge on the catalog card.
 
 ---
 
-## 2. Accessibility & Interaction Specs (All 7 Question Types)
+## 2. Accessibility & Interaction Specs (All Question Types)
 
 Every interactive control must be fully operable via **keyboard only**, follow semantic ARIA patterns, and maintain a visible `:focus-visible` ring.
 
@@ -84,6 +88,8 @@ Every interactive control must be fully operable via **keyboard only**, follow s
 | `long-answer` | Labeled `<textarea>` with live `aria-live="polite"` word counter when `minWords`/`maxWords` are configured. Self-assessment rubric checkboxes are standard keyboard-focusable `<input type="checkbox">` elements. |
 | `ordering` | Each item card includes explicit keyboard-focusable **Move Up (`↑`)** and **Move Down (`↓`)** `<button>` controls with descriptive `aria-label` (e.g., `"Move 'Validate schema' up to position 2"`), plus pointer drag-and-drop with a visible handle, a FLIP slide animation when items swap, and a live region announcing the new position (`"Moved to position 2 of 4"`). Never drag-and-drop only. |
 | `matching` | Two-column card layout (stacks cleanly on mobile `< 640px`). Select a left card, then a right card (shuffled values plus distractors); each right value is used once and matched cards show their pair index. Cards are native `<button>`s, so `Tab`/`Enter`/`Space` work and arrow keys move focus within a column. |
+| `terminal-output` | Terminal transcript in a monospace block (with a shell prompt) followed by radio output cards. Keyboard behavior matches `single-choice`. |
+| `cloze` | Inline text inputs interleaved with the prompt text. Each input is labelled `Blank N`; `Arrow Up`/`Arrow Down` move between blanks while `Tab` leaves the question. |
 
 **Keyboard model (all question types):**
 - Focus starts on the first answer control when a question is shown.

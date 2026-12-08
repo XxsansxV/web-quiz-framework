@@ -43,6 +43,7 @@ const stringifyProcessor = unified().use(remarkStringify).use(remarkGfm);
 const QUESTION_DIRECTIVES = new Set([
   "options",
   "answers",
+  "blanks",
   "sample-answer",
   "rubric",
   "keywords",
@@ -237,8 +238,17 @@ function applyHeadingAttributes(
           .map((tag) => tag.trim())
           .filter((tag) => tag !== "");
         break;
+      case "pool":
+        question.pool = value;
+        break;
       case "answer":
         question.correctAnswer = parseBooleanAttribute(value, key, position, diagnostics);
+        break;
+      case "command":
+        question.command = value;
+        break;
+      case "shell":
+        question.shell = value;
         break;
       default:
         diagnostics.push({
@@ -351,6 +361,41 @@ function parseAnswersDirective(
     }
   }
   return regexPattern === undefined ? { acceptedAnswers } : { acceptedAnswers, regexPattern };
+}
+
+function parseBlanksDirective(
+  node: ContainerDirectiveNode,
+  diagnostics: Diagnostic[],
+): { id: string; acceptedAnswers: string[]; caseSensitive: boolean }[] {
+  const list = findList(node);
+  if (list === undefined) {
+    diagnostics.push({
+      severity: "error",
+      code: "E_MISSING_LIST",
+      message: ":::blanks must contain a list (- {#id} answer, alternative)",
+      ...positionOf(node),
+    });
+    return [];
+  }
+  const blanks: { id: string; acceptedAnswers: string[]; caseSensitive: boolean }[] = [];
+  list.children.forEach((item, index) => {
+    const { id, text } = stripIdPrefix(stringifyNodes(item.children), `blank-${index + 1}`);
+    const acceptedAnswers = text
+      .split(",")
+      .map((answer) => answer.trim())
+      .filter((answer) => answer !== "");
+    if (acceptedAnswers.length === 0) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_EMPTY_BLANK",
+        message: `Blank ${index + 1} has no accepted answers`,
+        ...positionOf(item),
+      });
+      return;
+    }
+    blanks.push({ id, acceptedAnswers, caseSensitive: false });
+  });
+  return blanks;
 }
 
 function parseRubricDirective(
@@ -725,6 +770,46 @@ function parseQuestion(
       const distractors = take("distractors");
       if (distractors !== undefined) {
         question["distractors"] = parseStringListDirective(distractors);
+      }
+      break;
+    }
+    case "terminal-output": {
+      const optionsNode = take("options");
+      if (optionsNode === undefined) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_MISSING_DIRECTIVE",
+          message: "terminal-output requires an :::options block",
+          ...position,
+        });
+        break;
+      }
+      const { options, checkedIds } = parseOptionsDirective(optionsNode, diagnostics);
+      question["options"] = options;
+      if (checkedIds.length === 1 && checkedIds[0] !== undefined) {
+        question["correctOptionId"] = checkedIds[0];
+      } else {
+        diagnostics.push({
+          severity: "error",
+          code: checkedIds.length === 0 ? "E_MISSING_CORRECT_OPTION" : "E_MULTIPLE_CORRECT_OPTIONS",
+          message: "terminal-output :::options must mark exactly one correct option with [x]",
+          ...positionOf(optionsNode),
+        });
+      }
+      if (question["command"] === undefined) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_MISSING_COMMAND",
+          message: "terminal-output requires command=... on the heading",
+          ...position,
+        });
+      }
+      break;
+    }
+    case "cloze": {
+      const blanksNode = take("blanks");
+      if (blanksNode !== undefined) {
+        question["blanks"] = parseBlanksDirective(blanksNode, diagnostics);
       }
       break;
     }

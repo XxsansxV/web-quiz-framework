@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import type { CompiledShortAnswerQuestion } from "../../../schema";
+import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
 import type { QuestionComponentProps } from "./types";
 
@@ -12,6 +13,7 @@ export function ShortAnswer({
   showCorrectAnswer,
   onCheck,
 }: QuestionComponentProps<CompiledShortAnswerQuestion>): JSX.Element {
+  const t = useTranslate();
   const text = answer?.type === "short-answer" ? answer.text : "";
   const inputId = `wqf-${question.id}-input`;
 
@@ -21,14 +23,14 @@ export function ShortAnswer({
         <RichContent html={question.prompt} />
       </legend>
       <label for={inputId} class="wqf-visually-hidden">
-        Your answer
+        {t("question.yourAnswer")}
       </label>
       <input
         id={inputId}
         class="wqf-text-input"
         type="text"
         value={text}
-        placeholder={question.placeholder ?? "Type your answer"}
+        placeholder={question.placeholder ?? t("question.typeAnswer")}
         autoComplete="off"
         onInput={(event) => {
           onChange({ type: "short-answer", text: event.currentTarget.value });
@@ -41,11 +43,11 @@ export function ShortAnswer({
         }}
       />
       {question.caseSensitive && (
-        <p class="wqf-question__instruction">Answers are case-sensitive.</p>
+        <p class="wqf-question__instruction">{t("question.caseSensitive")}</p>
       )}
       {showCorrectAnswer && result !== undefined && (
         <div class="wqf-answer-key">
-          <p class="wqf-answer-key__title">Accepted answers</p>
+          <p class="wqf-answer-key__title">{t("question.acceptedAnswers")}</p>
           <ul>
             {question.acceptedAnswers.map((accepted) => (
               <li key={accepted}>
@@ -54,8 +56,8 @@ export function ShortAnswer({
             ))}
             {question.regexPattern !== undefined && (
               <li>
-                Matching <code>{question.regexPattern}</code>
-                {question.caseSensitive ? "" : " (case-insensitive)"}
+                {t("question.regexPrefix")} <code>{question.regexPattern}</code>
+                {question.caseSensitive ? "" : ` ${t("question.regexCaseInsensitive")}`}
               </li>
             )}
           </ul>

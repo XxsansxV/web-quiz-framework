@@ -86,3 +86,39 @@ export function shuffleMatchingValues(
   const values = [...pairs.map((pair) => pair.right), ...distractors];
   return shuffle(values, createRng(seed));
 }
+
+export interface PoolMember {
+  id: string;
+  pool?: string | undefined;
+}
+
+/**
+ * Selects the questions for one attempt: pool members are sampled `k of n`
+ * deterministically from the seed, while questions without a pool are always
+ * included. The original document order is preserved.
+ */
+export function selectPoolQuestionIds(
+  questions: readonly PoolMember[],
+  picks: Readonly<Record<string, number>>,
+  seed: string | number,
+): string[] {
+  const selected = new Set<string>();
+  const groups = new Map<string, string[]>();
+  for (const question of questions) {
+    if (question.pool === undefined) {
+      selected.add(question.id);
+    } else {
+      const members = groups.get(question.pool) ?? [];
+      members.push(question.id);
+      groups.set(question.pool, members);
+    }
+  }
+  for (const [pool, members] of groups) {
+    const pick = Math.max(1, Math.min(picks[pool] ?? 1, members.length));
+    const sample = shuffle(members, createRng(`${String(seed)}:pool:${pool}`)).slice(0, pick);
+    for (const id of sample) {
+      selected.add(id);
+    }
+  }
+  return questions.filter((question) => selected.has(question.id)).map((question) => question.id);
+}

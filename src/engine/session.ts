@@ -11,6 +11,7 @@ import {
   type GradeResult,
   type LongAnswerSelfAssessment,
 } from "./grading";
+import { selectPoolQuestionIds } from "./shuffle";
 
 export const SESSION_VERSION = 1 as const;
 
@@ -35,6 +36,12 @@ export interface SessionState {
   status: SessionStatus;
   answers: Record<string, Answer>;
   checkedQuestionIds: string[];
+  /** Seed used to draw pool questions for this attempt. */
+  seed: string;
+  /** Questions presented in this attempt (pool sampling applied). */
+  selectedQuestionIds: string[];
+  /** Epoch milliseconds when the exam countdown ends (exam mode). */
+  deadlineAt?: number;
   lastAttempt?: AttemptSummary;
   bestScore?: AttemptSummary;
 }
@@ -42,10 +49,13 @@ export interface SessionState {
 export interface CreateSessionOptions {
   contentHash: string;
   feedbackMode?: FeedbackMode;
+  /** Seed for pool sampling; pass a fresh value for each attempt. */
+  seed?: string;
 }
 
 /** Starts a fresh attempt for a quiz. */
 export function createSession(quiz: QuizDocument, options: CreateSessionOptions): SessionState {
+  const seed = options.seed ?? "";
   return {
     version: SESSION_VERSION,
     quizSlug: resolveQuizSlug(quiz),
@@ -55,7 +65,21 @@ export function createSession(quiz: QuizDocument, options: CreateSessionOptions)
     status: "in-progress",
     answers: {},
     checkedQuestionIds: [],
+    seed,
+    selectedQuestionIds: selectPoolQuestionIds(quiz.questions, quiz.settings.pools, seed),
   };
+}
+
+/** Questions presented in this attempt, in canonical document order. */
+export function sessionQuestions<T extends { id: string }>(
+  state: SessionState,
+  quiz: { questions: readonly T[] },
+): T[] {
+  if (state.selectedQuestionIds.length === 0) {
+    return [...quiz.questions];
+  }
+  const selected = new Set(state.selectedQuestionIds);
+  return quiz.questions.filter((question) => selected.has(question.id));
 }
 
 /** Switches feedback mode without touching draft answers or checked results. */
@@ -69,9 +93,26 @@ export function setCurrentQuestionIndex(
   index: number,
   quiz: QuizDocument,
 ): SessionState {
-  const maxIndex = Math.max(quiz.questions.length - 1, 0);
+  const maxIndex = Math.max(sessionQuestions(state, quiz).length - 1, 0);
   const clamped = Math.min(Math.max(Math.trunc(index), 0), maxIndex);
   return { ...state, currentQuestionIndex: clamped };
+}
+
+/** Starts (or clears) the exam countdown. `deadlineAt` is epoch milliseconds. */
+export function setDeadline(state: SessionState, deadlineAt: number | undefined): SessionState {
+  if (deadlineAt === undefined) {
+    const { deadlineAt: _removed, ...rest } = state;
+    return rest;
+  }
+  return { ...state, deadlineAt };
+}
+
+/** Whole seconds left on the countdown, or `undefined` when untimed. */
+export function remainingSeconds(state: SessionState, now: number): number | undefined {
+  if (state.deadlineAt === undefined) {
+    return undefined;
+  }
+  return Math.max(0, Math.ceil((state.deadlineAt - now) / 1000));
 }
 
 /** A checked question is locked; its answer can no longer change in this attempt. */
@@ -140,7 +181,7 @@ export interface SessionScore {
 
 /** Grades every question in the quiz and aggregates the attempt score. */
 export function gradeSession(state: SessionState, quiz: QuizDocument): SessionScore {
-  const results = quiz.questions.map((question) =>
+  const results = sessionQuestions(state, quiz).map((question) =>
     gradeQuestion(question, state.answers[question.id]),
   );
   const score = roundScore(results.reduce((sum, result) => sum + result.points, 0));
@@ -199,7 +240,11 @@ export function completeSession(
 }
 
 /** Clears the current draft for a retry while preserving the best score history. */
-export function restartSession(state: SessionState, quiz: QuizDocument): SessionState {
+export function restartSession(
+  state: SessionState,
+  quiz: QuizDocument,
+  seed: string = state.seed,
+): SessionState {
   return {
     version: SESSION_VERSION,
     quizSlug: resolveQuizSlug(quiz),
@@ -209,6 +254,8 @@ export function restartSession(state: SessionState, quiz: QuizDocument): Session
     status: "in-progress",
     answers: {},
     checkedQuestionIds: [],
+    seed,
+    selectedQuestionIds: selectPoolQuestionIds(quiz.questions, quiz.settings.pools, seed),
     ...(state.bestScore === undefined ? {} : { bestScore: state.bestScore }),
   };
 }
@@ -267,6 +314,14 @@ function isAnswer(value: unknown): value is Answer {
       const matches = value["matches"];
       return (
         isRecord(matches) && Object.values(matches).every((entry) => typeof entry === "string")
+      );
+    }
+    case "terminal-output":
+      return value["selectedOptionId"] === null || typeof value["selectedOptionId"] === "string";
+    case "cloze": {
+      const responses = value["responses"];
+      return (
+        isRecord(responses) && Object.values(responses).every((entry) => typeof entry === "string")
       );
     }
     default:
@@ -344,6 +399,14 @@ export function restoreSession(
   const checkedQuestionIds = isStringArray(snapshot["checkedQuestionIds"])
     ? snapshot["checkedQuestionIds"].filter((questionId) => questionTypes.has(questionId))
     : [];
+  const seed = typeof snapshot["seed"] === "string" ? snapshot["seed"] : "";
+  const restoredSelection = isStringArray(snapshot["selectedQuestionIds"])
+    ? snapshot["selectedQuestionIds"].filter((questionId) => questionTypes.has(questionId))
+    : [];
+  const selectedQuestionIds =
+    restoredSelection.length > 0
+      ? restoredSelection
+      : quiz.questions.map((question) => question.id);
   const requestedIndex =
     typeof snapshot["currentQuestionIndex"] === "number" &&
     Number.isInteger(snapshot["currentQuestionIndex"])
@@ -351,8 +414,12 @@ export function restoreSession(
       : 0;
   const currentQuestionIndex = Math.min(
     Math.max(requestedIndex, 0),
-    Math.max(quiz.questions.length - 1, 0),
+    Math.max(selectedQuestionIds.length - 1, 0),
   );
+  const deadlineAt =
+    typeof snapshot["deadlineAt"] === "number" && Number.isFinite(snapshot["deadlineAt"])
+      ? snapshot["deadlineAt"]
+      : undefined;
 
   return {
     ...base,
@@ -360,6 +427,9 @@ export function restoreSession(
     status: snapshot["status"] === "completed" ? "completed" : "in-progress",
     answers,
     checkedQuestionIds,
+    seed,
+    selectedQuestionIds,
+    ...(deadlineAt === undefined ? {} : { deadlineAt }),
     ...history,
   };
 }

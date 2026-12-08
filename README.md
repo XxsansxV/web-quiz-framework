@@ -9,7 +9,7 @@ A schema-driven static quiz site generator and client-side assessment framework.
 ## Core Capabilities (v1)
 
 - **Dual Authoring Formats**: Author quizzes in strict canonical `.json` (ideal for programmatic/LLM generation and IDE autocomplete via JSON Schema) or human-friendly `.md` (YAML frontmatter + CommonMark directives). Both compile to the exact same validated `QuizDocument` (`schemaVersion: "1.0"`).
-- **7 Graded Question Types**:
+- **9 Graded Question Types**:
   - `single-choice` — Variable number of options (`>= 2`; supports 3, 4, 5, or more per question).
   - `multi-select` — Multiple correct options with configurable `exact` or `partial` scoring.
   - `true-false` — Boolean question with optional custom localized labels.
@@ -17,6 +17,8 @@ A schema-driven static quiz site generator and client-side assessment framework.
   - `long-answer` — Client-side graded via interactive rubric `self-assessment` (with model answer) or weighted `keyword` matching, plus optional word-count bounds.
   - `ordering` — Sequence ordering with deterministic presentation shuffling and `exact` or `partial` scoring.
   - `matching` — Left-to-right pair matching with optional distractors and `exact` or `partial` scoring.
+  - `terminal-output` — Shell command transcript with multiple-choice output options.
+  - `cloze` — Fill-in-the-blank prompt with per-blank accepted answers and `exact` or `partial` scoring.
 - **Immediate & Deferred Feedback**: Configure a quiz default (`immediate` or `deferred`) and allow learners to toggle modes seamlessly mid-quiz without losing progress.
 - **Build-Time Rich Content**: Prompts, options, hints, sample answers, and explanations support GitHub Flavored Markdown, syntax-highlighted code blocks (Shiki), LaTeX math (KaTeX), and local relative images/audio/video—pre-compiled and sanitized at build time with zero client-side Markdown parser overhead.
 - **Multi-Quiz Index & Client Persistence**: Automatically generates a searchable, filterable catalog page with per-quiz progress and best-score badges stored in `localStorage`.
@@ -46,7 +48,7 @@ All contributors—human or AI agent—should read the documentation below befor
 - [**AGENTS.md**](./AGENTS.md) — Contributor & AI-agent guardrails, architectural invariants, module boundaries, and change checklists.
 - [**docs/GUIDE.md**](./docs/GUIDE.md) — Practical guide to authoring quizzes, configuring the site, theming, and deploying the generated pages.
 - [**docs/ARCHITECTURE.md**](./docs/ARCHITECTURE.md) — End-to-end build and runtime pipeline, module responsibilities, tech stack rationale, security model, and `localStorage` contract.
-- [**docs/SCHEMA.md**](./docs/SCHEMA.md) — Complete canonical JSON schema (`schemaVersion: "1.0"`), Markdown `.md` directive syntax, grading formulas, and validation rules for all 7 question types.
+- [**docs/SCHEMA.md**](./docs/SCHEMA.md) — Complete canonical JSON schema (`schemaVersion: "1.0"`), Markdown `.md` directive syntax, grading formulas, and validation rules for all question types.
 - [**docs/DESIGN.md**](./docs/DESIGN.md) — User journeys, immediate/deferred feedback rules, keyboard accessibility specs, CSS `@layer` cascade, `--wqf-*` tokens, and built-in themes.
 - [**docs/PLAN.md**](./docs/PLAN.md) — Phased implementation roadmap (Phases 0–6), verification gates, and explicit v1 non-goals.
 

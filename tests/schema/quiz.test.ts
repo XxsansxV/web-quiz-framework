@@ -70,6 +70,7 @@ describe("QuizDocumentSchema", () => {
       allowRetry: true,
       layout: "paginated",
       theme: "default",
+      pools: {},
     });
     expect(result.data.questions[0]?.points).toBe(1);
   });
@@ -119,6 +120,16 @@ describe("QuizDocumentSchema", () => {
       questions: [validSingleChoice(), validSingleChoice({ prompt: "Again" })],
     });
     expect(issueCodes(result)).toContain("E_DUPLICATE_QUESTION_ID");
+  });
+
+  it("validates pool picks against pool size", () => {
+    const questions = [
+      validSingleChoice({ id: "p1", pool: "security" }),
+      validSingleChoice({ id: "p2", pool: "security" }),
+    ];
+    expect(parseQuiz({ questions, settings: { pools: { security: 2 } } }).success).toBe(true);
+    const result = parseQuiz({ questions, settings: { pools: { security: 3 } } });
+    expect(issueCodes(result)).toContain("E_POOL_TOO_SMALL");
   });
 });
 
@@ -349,6 +360,92 @@ describe("ordering question", () => {
   it("rejects a correctOrder that is not a permutation", () => {
     const result = parseQuestion(validOrdering({ correctOrder: ["first", "missing"] }));
     expect(issueCodes(result)).toContain("E_INVALID_CORRECT_ORDER");
+  });
+});
+
+describe("terminal-output question", () => {
+  function validTerminal(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      id: "q8",
+      type: "terminal-output",
+      prompt: "What does this print?",
+      command: "echo hi",
+      options: [
+        { id: "a", text: "hi" },
+        { id: "b", text: "bye" },
+      ],
+      correctOptionId: "a",
+      ...overrides,
+    };
+  }
+
+  it("accepts a valid question", () => {
+    expect(parseQuestion(validTerminal()).success).toBe(true);
+  });
+
+  it("rejects an unknown correct option", () => {
+    expect(issueCodes(parseQuestion(validTerminal({ correctOptionId: "z" })))).toContain(
+      "E_UNKNOWN_OPTION_ID",
+    );
+  });
+
+  it("rejects duplicate option ids", () => {
+    const result = parseQuestion(
+      validTerminal({
+        options: [
+          { id: "a", text: "hi" },
+          { id: "a", text: "bye" },
+        ],
+      }),
+    );
+    expect(issueCodes(result)).toContain("E_DUPLICATE_OPTION_ID");
+  });
+});
+
+describe("cloze question", () => {
+  function validCloze(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      id: "q9",
+      type: "cloze",
+      prompt: "The port is {{port}}.",
+      points: 2,
+      blanks: [{ id: "port", acceptedAnswers: ["443"] }],
+      ...overrides,
+    };
+  }
+
+  it("accepts a valid question", () => {
+    expect(parseQuestion(validCloze()).success).toBe(true);
+  });
+
+  it("rejects a blank that is not referenced in the prompt", () => {
+    const result = parseQuestion(
+      validCloze({
+        blanks: [
+          { id: "port", acceptedAnswers: ["443"] },
+          { id: "unused", acceptedAnswers: ["x"] },
+        ],
+      }),
+    );
+    expect(issueCodes(result)).toContain("E_UNUSED_BLANK");
+  });
+
+  it("rejects a prompt marker without a blank definition", () => {
+    const result = parseQuestion(validCloze({ prompt: "{{missing}} and {{port}}" }));
+    expect(issueCodes(result)).toContain("E_UNKNOWN_BLANK");
+  });
+
+  it("rejects duplicate blank ids", () => {
+    const result = parseQuestion(
+      validCloze({
+        prompt: "{{port}} {{port}}",
+        blanks: [
+          { id: "port", acceptedAnswers: ["443"] },
+          { id: "port", acceptedAnswers: ["8443"] },
+        ],
+      }),
+    );
+    expect(issueCodes(result)).toContain("E_DUPLICATE_BLANK_ID");
   });
 });
 

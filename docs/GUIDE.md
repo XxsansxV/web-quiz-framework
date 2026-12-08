@@ -101,7 +101,7 @@ Compiling Markdown, math, and code at build time removes heavy parsers from the 
 
 - `#id` (required) sets the question id.
 - `type` (required): `single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, or `matching`.
-- Optional: `points`, `scoring=exact|partial`, `grading=self-assessment|keyword`, `caseSensitive`, `trim`, `normalizeWhitespace`, `minWords`, `maxWords`, `tags=a,b`, `answer=true|false`.
+- Optional: `points`, `scoring=exact|partial`, `grading=self-assessment|keyword`, `caseSensitive`, `trim`, `normalizeWhitespace`, `minWords`, `maxWords`, `pool`, `command`, `shell`, `tags=a,b`, `answer=true|false`.
 
 ### Directives
 
@@ -115,6 +115,7 @@ Compiling Markdown, math, and code at build time removes heavy parsers from the 
 | `:::order` | `ordering` | Numbered list in the correct order |
 | `:::pairs` | `matching` | `` - left :: right `` |
 | `:::distractors` | `matching` | Extra right-side values |
+| `:::blanks` | `cloze` | `- {#id} answer, alternative` per blank |
 | `:::hint` | any | Markdown hint |
 | `:::explanation` | any | Markdown explanation |
 
@@ -163,6 +164,26 @@ Prompts, options, hints, explanations, sample answers, and rubric criteria suppo
 
 Relative media paths resolve against the quiz file's directory. Files are content-hashed, copied into the output site, and rewritten automatically. Everything is compiled and sanitized at build time, so the browser ships no Markdown, math, or highlighting runtime.
 
+### Question pools, variants & exam mode
+
+Questions can belong to a pool. Each attempt draws `settings.pools[<pool>]` of its members (default `1`), so retakes show different variants while non-pool questions always appear:
+
+```markdown
+## Variant A {#q1a type=single-choice pool=security}
+...
+## Variant B {#q1b type=single-choice pool=security}
+...
+```
+
+```yaml
+settings:
+  pools:
+    security: 1
+  timeLimitSeconds: 600
+```
+
+The draw is deterministic per attempt seed and is persisted with the attempt. `timeLimitSeconds` enables exam mode: a countdown appears in the top bar and the attempt is submitted automatically when it reaches zero.
+
 ## 6. Generated Pages
 
 `wqf build` emits:
@@ -178,6 +199,17 @@ dist/
 
 Each quiz page contains its compiled quiz payload, so it runs from any static file server with no backend.
 
+### 6.1 Results, history & sharing
+
+The results screen also provides:
+
+- **Performance by tag**, computed from each question's `tags` (weakest tags first).
+- **Attempt history** (last 20 attempts per quiz) with **JSON** and **CSV** export.
+- **Copy share link**, which encodes the attempt summary in the URL fragment (`#wqf-result=...`); opening that link shows a read-only shared result.
+- A **missed-question queue** stored locally: non-correct questions are remembered, mastered ones are removed, and the catalog card shows how many are left to review.
+- A **flashcard study mode** with spaced repetition: rates Again/Hard/Good/Easy schedule each card, and due cards are reviewed first.
+- A **Print / handout** action in the settings menu (renders every question before printing) backed by a dedicated print stylesheet.
+
 ## 7. Site Configuration (`quiz.config.json`)
 
 | Field | Default | Purpose |
@@ -191,6 +223,11 @@ Each quiz page contains its compiled quiz payload, so it runs from any static fi
 | `colorScheme` | `"auto"` | `auto` (browser preference), `light`, or `dark` |
 | `customCss` | — | Stylesheet injected into `@layer wqf-overrides` |
 | `favicon` | built-in inline icon | Browser tab icon (path relative to the config file) |
+| `logo` | — | Image shown beside the catalog title (path relative to the config file) |
+| `footerLinks` | `[]` | `{ label, href }` links rendered in the page footer |
+| `analyticsSnippet` | — | Trusted HTML/JS injected before `</body>` (analytics hook) |
+| `locale` | `"en"` | BCP-47 tag for `<html lang>` and the UI language |
+| `messages` | `{}` | Overrides for framework UI strings (see below) |
 
 Paths are resolved relative to the config file, so `wqf build -c examples/quiz.config.json` works from any directory.
 
@@ -215,6 +252,31 @@ Core tokens include `--wqf-bg`, `--wqf-surface`, `--wqf-text`, `--wqf-accent`, `
 
 Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON) to load a stylesheet only on that quiz's page. It is appended to `@layer wqf-overrides` after the site-level custom CSS.
 
+### 8.1 Translating the UI
+
+The framework's own labels (buttons, statuses, settings, catalog controls) are English by default. Override any of them with `locale` + `messages`; question content is authored in whatever language you like.
+
+```json
+{
+  "locale": "de",
+  "messages": {
+    "quiz.check": "Antwort prüfen",
+    "quiz.next": "Nächste Frage",
+    "catalog.search": "Suche"
+  }
+}
+```
+
+Keys are listed in `src/client/i18n.tsx` (`EN_MESSAGES`). Unknown keys are ignored, missing ones fall back to English, and `{placeholder}` tokens are substituted.
+
+### 8.2 Static Fallbacks & Sharing
+
+Every page ships without extra configuration:
+
+- `<noscript>` content: the quiz title, description, and intro (or the full quiz list on the catalog page) plus an "enable JavaScript" note, so the page is still meaningful without the client runtime.
+- Open Graph and Twitter meta tags (`og:title`, `og:description`, `og:type`, `og:site_name`, `twitter:card`) for link previews.
+- A built-in inline favicon unless `favicon` is configured.
+
 ## 9. Building & Deploying
 
 ```bash
@@ -232,6 +294,11 @@ wqf validate quizzes/                  # Validate every quiz
 wqf validate quizzes/intro.md --format json
 wqf convert quizzes/intro.md --to json  # Markdown -> canonical JSON
 wqf convert quizzes/intro.json --to md -o quizzes/intro.md
+wqf import cards.csv -o quizzes/cards.json       # CSV Q/A -> quiz
+wqf import anki-export.txt --to md -o quizzes/anki.md # Anki text export
+wqf export quizzes/intro.json --format csv       # Question table
+wqf export quizzes/intro.json --format qti -o qti-package
+wqf export quizzes/intro.json --format scorm -o scorm-package
 ```
 
 `validate` exits `0` when everything is valid and `1` with file/line/column diagnostics otherwise.

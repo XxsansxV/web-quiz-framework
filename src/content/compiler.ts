@@ -127,6 +127,7 @@ async function compileQuestion(
     hint: await compiler.optionalHtml(question.hint),
     explanation: await compiler.optionalHtml(question.explanation),
     tags: question.tags,
+    pool: question.pool,
   };
 
   switch (question.type) {
@@ -210,6 +211,41 @@ async function compileQuestion(
         type: "matching",
         pairs,
         distractors,
+        scoring: question.scoring,
+      };
+    }
+    case "terminal-output":
+      return {
+        ...base,
+        type: "terminal-output",
+        shell: question.shell,
+        command: question.command,
+        options: await compileOptions(question.options, compiler),
+        correctOptionId: question.correctOptionId,
+      };
+    case "cloze": {
+      const segments: string[] = [];
+      const blankIds: string[] = [];
+      const parts = question.prompt.split(/\{\{([^{}]+)\}\}/);
+      for (let index = 0; index < parts.length; index += 1) {
+        const part = parts[index] ?? "";
+        if (index % 2 === 0) {
+          segments.push(await compiler.html(part));
+        } else {
+          blankIds.push(part);
+        }
+      }
+      return {
+        ...base,
+        type: "cloze",
+        segments,
+        blankIds,
+        blanks: question.blanks.map((blank) => ({
+          id: blank.id,
+          acceptedAnswers: blank.acceptedAnswers,
+          caseSensitive: blank.caseSensitive,
+          placeholder: blank.placeholder,
+        })),
         scoring: question.scoring,
       };
     }

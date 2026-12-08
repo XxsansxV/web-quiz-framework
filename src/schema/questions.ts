@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** The 7 graded question types supported in v1 (see docs/SCHEMA.md §4). */
+/** The graded question types supported in v1. */
 export const QUESTION_TYPES = [
   "single-choice",
   "multi-select",
@@ -9,6 +9,8 @@ export const QUESTION_TYPES = [
   "long-answer",
   "ordering",
   "matching",
+  "terminal-output",
+  "cloze",
 ] as const;
 
 export type QuestionType = (typeof QUESTION_TYPES)[number];
@@ -37,6 +39,8 @@ export const BaseQuestionSchema = z
     hint: z.string().min(1).optional(),
     explanation: z.string().min(1).optional(),
     tags: z.array(z.string().min(1)).default([]),
+    /** Optional pool name; each attempt shows `settings.pools[pool]` of its members. */
+    pool: z.string().min(1).optional(),
   })
   .strict();
 
@@ -339,7 +343,86 @@ export const MatchingQuestionSchema = BaseQuestionSchema.extend({
 
 export type MatchingQuestion = z.infer<typeof MatchingQuestionSchema>;
 
-/** Discriminated union of all 7 question types, keyed on `type`. */
+/** A command whose output the learner must identify. */
+export const TerminalOutputQuestionSchema = BaseQuestionSchema.extend({
+  type: z.literal("terminal-output"),
+  shell: z.string().min(1).default("bash"),
+  command: z.string().min(1),
+  options: z.array(TextChoiceSchema).min(2, '"terminal-output" requires at least 2 options'),
+  correctOptionId: z.string().min(1),
+}).superRefine((question, ctx) => {
+  addDuplicateIdIssues(
+    question.options.map((option) => option.id),
+    ["options"],
+    ctx,
+    "E_DUPLICATE_OPTION_ID",
+    "option",
+  );
+  if (!question.options.some((option) => option.id === question.correctOptionId)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["correctOptionId"],
+      message: `correctOptionId "${question.correctOptionId}" does not match any option id`,
+      params: { diagnosticCode: "E_UNKNOWN_OPTION_ID" },
+    });
+  }
+});
+
+export type TerminalOutputQuestion = z.infer<typeof TerminalOutputQuestionSchema>;
+
+export const ClozeBlankSchema = z
+  .object({
+    id: z.string().min(1),
+    acceptedAnswers: z.array(z.string().min(1)).min(1),
+    caseSensitive: z.boolean().default(false),
+    placeholder: z.string().min(1).optional(),
+  })
+  .strict();
+
+export type ClozeBlank = z.infer<typeof ClozeBlankSchema>;
+
+const CLOZE_MARKER = /\{\{([^{}]+)\}\}/g;
+
+/** Fill-in-the-blank question: `prompt` contains `{{blankId}}` markers. */
+export const ClozeQuestionSchema = BaseQuestionSchema.extend({
+  type: z.literal("cloze"),
+  blanks: z.array(ClozeBlankSchema).min(1),
+  scoring: z.enum(SCORING_MODES).default("partial"),
+}).superRefine((question, ctx) => {
+  addDuplicateIdIssues(
+    question.blanks.map((blank) => blank.id),
+    ["blanks"],
+    ctx,
+    "E_DUPLICATE_BLANK_ID",
+    "blank",
+  );
+  const markers = [...question.prompt.matchAll(CLOZE_MARKER)].map((match) => match[1]);
+  const blankIds = new Set(question.blanks.map((blank) => blank.id));
+  for (const blank of question.blanks) {
+    if (!markers.includes(blank.id)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["blanks", question.blanks.indexOf(blank), "id"],
+        message: `Blank "${blank.id}" is never referenced as {{${blank.id}}} in the prompt`,
+        params: { diagnosticCode: "E_UNUSED_BLANK" },
+      });
+    }
+  }
+  for (const marker of markers) {
+    if (marker !== undefined && !blankIds.has(marker)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["prompt"],
+        message: `Prompt marker {{${marker}}} has no matching blank definition`,
+        params: { diagnosticCode: "E_UNKNOWN_BLANK" },
+      });
+    }
+  }
+});
+
+export type ClozeQuestion = z.infer<typeof ClozeQuestionSchema>;
+
+/** Discriminated union of all question types, keyed on `type`. */
 export const QuestionSchema = z.discriminatedUnion("type", [
   SingleChoiceQuestionSchema,
   MultiSelectQuestionSchema,
@@ -348,6 +431,8 @@ export const QuestionSchema = z.discriminatedUnion("type", [
   LongAnswerQuestionSchema,
   OrderingQuestionSchema,
   MatchingQuestionSchema,
+  TerminalOutputQuestionSchema,
+  ClozeQuestionSchema,
 ]);
 
 export type Question = z.infer<typeof QuestionSchema>;

@@ -11,7 +11,7 @@ describe("schemas/quiz.schema.json", () => {
     expect(generateQuizJsonSchema()).toBe(committed);
   });
 
-  it("describes all 7 question variants", () => {
+  it("describes every question variant", () => {
     const schema = JSON.parse(generateQuizJsonSchema()) as {
       properties: {
         questions: { items: { oneOf: { properties: { type: { const: string } } }[] } };
@@ -21,12 +21,14 @@ describe("schemas/quiz.schema.json", () => {
       (variant) => variant.properties.type.const,
     );
     expect(types.sort()).toEqual([
+      "cloze",
       "long-answer",
       "matching",
       "multi-select",
       "ordering",
       "short-answer",
       "single-choice",
+      "terminal-output",
       "true-false",
     ]);
   });

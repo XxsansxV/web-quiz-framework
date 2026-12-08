@@ -207,6 +207,61 @@ describe("Markdown <-> JSON parity", () => {
     expect(markdownQuiz).toEqual(jsonQuiz);
   });
 
+  it("round-trips pool membership through heading attributes", () => {
+    const quiz = parseMarkdownOrThrow(sampleMarkdown);
+    const pooled = {
+      ...quiz,
+      questions: quiz.questions.map((question, index) =>
+        index === 0 ? { ...question, pool: "security" } : question,
+      ),
+    };
+    const reparsed = parseMarkdownOrThrow(serializeQuizToMarkdown(pooled));
+    expect(reparsed.questions[0]?.pool).toBe("security");
+    expect(reparsed).toEqual(pooled);
+  });
+
+  it("round-trips terminal-output and cloze questions", () => {
+    const source = [
+      "---",
+      'schemaVersion: "1.0"',
+      "id: new-types",
+      "title: New Types",
+      "---",
+      "",
+      '## Terminal {#q1 type=terminal-output command="echo hi" points=1}',
+      "",
+      "What does this print?",
+      "",
+      ":::options",
+      "- [x] hi",
+      "- [ ] bye",
+      ":::",
+      "",
+      "## Cloze {#q2 type=cloze points=2}",
+      "",
+      "The port is {{port}} and the protocol is {{proto}}.",
+      "",
+      ":::blanks",
+      "- {#port} 443",
+      "- {#proto} https, HTTP",
+      ":::",
+    ].join("\n");
+    const quiz = parseMarkdownOrThrow(source);
+    expect(quiz.questions[0]).toMatchObject({
+      type: "terminal-output",
+      command: "echo hi",
+      correctOptionId: "opt-1",
+    });
+    expect(quiz.questions[1]).toMatchObject({
+      type: "cloze",
+      blanks: [
+        { id: "port", acceptedAnswers: ["443"] },
+        { id: "proto", acceptedAnswers: ["https", "HTTP"] },
+      ],
+    });
+    expect(parseMarkdownOrThrow(serializeQuizToMarkdown(quiz))).toEqual(quiz);
+  });
+
   it("round-trips regex-based short answers (including slashes)", () => {
     const source = [
       "---",

@@ -22,6 +22,16 @@ export const SiteConfigSchema = z.object({
   colorScheme: z.enum(COLOR_SCHEMES).default("auto"),
   customCss: z.string().min(1).optional(),
   favicon: z.string().min(1).optional(),
+  logo: z.string().min(1).optional(),
+  footerLinks: z
+    .array(z.object({ label: z.string().min(1), href: z.string().min(1) }).strict())
+    .default([]),
+  /** Trusted owner-provided HTML/JS injected before `</body>` (analytics hook). */
+  analyticsSnippet: z.string().min(1).optional(),
+  /** BCP-47 language tag used for `<html lang>` and the UI. */
+  locale: z.string().min(1).default("en"),
+  /** Overrides for framework UI strings (see docs/GUIDE.md). */
+  messages: z.record(z.string(), z.string()).default({}),
 });
 
 /** Fully-resolved site configuration (all defaults applied). */

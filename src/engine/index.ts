@@ -7,10 +7,12 @@ export {
   shuffleOptions,
   shuffleOrderingItems,
   shuffleQuestions,
+  selectPoolQuestionIds,
 } from "./shuffle";
 export type { Rng } from "./shuffle";
 
 export {
+  gradeCloze,
   gradeLongAnswer,
   gradeMatching,
   gradeMultiSelect,
@@ -18,6 +20,7 @@ export {
   gradeQuestion,
   gradeShortAnswer,
   gradeSingleChoice,
+  gradeTerminalOutput,
   gradeTrueFalse,
   normalizeShortAnswer,
   resolveCorrectOrder,
@@ -25,6 +28,7 @@ export {
 export { countWords } from "./grading/long-answer";
 export type {
   Answer,
+  ClozeAnswer,
   GradeDetails,
   GradeResult,
   GradeStatus,
@@ -35,6 +39,7 @@ export type {
   OrderingAnswer,
   ShortAnswerAnswer,
   SingleChoiceAnswer,
+  TerminalOutputAnswer,
   TrueFalseAnswer,
 } from "./grading";
 
@@ -45,13 +50,16 @@ export {
   getQuestionResult,
   gradeSession,
   isQuestionLocked,
+  remainingSeconds,
   restartSession,
   restoreSession,
   restoreSessionFromJson,
   serializeSession,
   SESSION_VERSION,
+  sessionQuestions,
   setAnswer,
   setCurrentQuestionIndex,
+  setDeadline,
   setFeedbackMode,
 } from "./session";
 export type {

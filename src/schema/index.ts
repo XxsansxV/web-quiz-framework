@@ -9,6 +9,8 @@ export type { ColorScheme, SiteConfig, SiteConfigInput, ThemeName } from "./conf
 
 export type {
   CompiledBaseQuestion,
+  CompiledClozeBlank,
+  CompiledClozeQuestion,
   CompiledKeyword,
   CompiledLongAnswerQuestion,
   CompiledMatchingQuestion,
@@ -21,11 +23,14 @@ export type {
   CompiledRubricCriterion,
   CompiledShortAnswerQuestion,
   CompiledSingleChoiceQuestion,
+  CompiledTerminalOutputQuestion,
   CompiledTrueFalseQuestion,
 } from "./compiled";
 
 export {
   BaseQuestionSchema,
+  ClozeBlankSchema,
+  ClozeQuestionSchema,
   KeywordSchema,
   LongAnswerQuestionSchema,
   MatchingPairSchema,
@@ -38,11 +43,14 @@ export {
   RubricCriterionSchema,
   ShortAnswerQuestionSchema,
   SingleChoiceQuestionSchema,
+  TerminalOutputQuestionSchema,
   TrueFalseLabelsSchema,
   TrueFalseQuestionSchema,
 } from "./questions";
 export type {
   BaseQuestion,
+  ClozeBlank,
+  ClozeQuestion,
   Keyword,
   LongAnswerQuestion,
   MatchingQuestion,
@@ -53,6 +61,7 @@ export type {
   RubricCriterion,
   ShortAnswerQuestion,
   SingleChoiceQuestion,
+  TerminalOutputQuestion,
   TrueFalseQuestion,
 } from "./questions";
 

@@ -3,6 +3,8 @@ import { parseArgs } from "node:util";
 import { runBuild } from "./commands/build";
 import { runConvert } from "./commands/convert";
 import { runDev } from "./commands/dev";
+import { runExport } from "./commands/export";
+import { runImport } from "./commands/import";
 import { runInit } from "./commands/init";
 import { runValidate } from "./commands/validate";
 
@@ -16,6 +18,8 @@ Usage:
 Commands:
   validate <paths...>   Validate .json and .md quiz files (--format text|json)
   convert <input>       Convert between quiz formats (--to json|md)
+  import <file>         Import CSV/Anki Q&A into a quiz (--to json|md)
+  export <file>         Export a quiz (--format csv|qti|scorm)
   build                 Build the static quiz site
   dev                   Start the local development server
   init [dir]            Scaffold a starter quiz workspace
@@ -30,6 +34,8 @@ const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>]";
 const BUILD_USAGE = "Usage: wqf build [-c quiz.config.json] [-o dist] [--base /]";
 const DEV_USAGE = "Usage: wqf dev [-c quiz.config.json] [--port 4173]";
 const INIT_USAGE = "Usage: wqf init [dir]";
+const IMPORT_USAGE = "Usage: wqf import <file.csv|file.txt> [--to json|md] [-o <output>]";
+const EXPORT_USAGE = "Usage: wqf export <quiz.json|quiz.md> --format csv|qti|scorm [-o <path>]";
 
 function runValidateCommand(args: readonly string[]): number {
   let parsed;
@@ -200,6 +206,83 @@ function runInitCommand(args: readonly string[]): number {
   return runInit(positionals[0]);
 }
 
+function runImportCommand(args: readonly string[]): number {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: [...args],
+      allowPositionals: true,
+      options: {
+        to: { type: "string", short: "t" },
+        output: { type: "string", short: "o" },
+        title: { type: "string" },
+        id: { type: "string" },
+        help: { type: "boolean", short: "h", default: false },
+      },
+    });
+  } catch (error) {
+    process.stderr.write(`wqf import: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+
+  const { values, positionals } = parsed;
+  if (values.help) {
+    process.stdout.write(`${IMPORT_USAGE}\n`);
+    return 0;
+  }
+  const [input] = positionals;
+  if (input === undefined || positionals.length > 1) {
+    process.stderr.write(`${IMPORT_USAGE}\n`);
+    return 1;
+  }
+  const to = values.to;
+  if (to !== undefined && to !== "json" && to !== "md") {
+    process.stderr.write('wqf import: --to must be "json" or "md"\n');
+    return 1;
+  }
+  return runImport(input, {
+    to,
+    output: values.output,
+    title: values.title,
+    id: values.id,
+  });
+}
+
+function runExportCommand(args: readonly string[]): number {
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: [...args],
+      allowPositionals: true,
+      options: {
+        format: { type: "string", short: "f" },
+        output: { type: "string", short: "o" },
+        help: { type: "boolean", short: "h", default: false },
+      },
+    });
+  } catch (error) {
+    process.stderr.write(`wqf export: ${error instanceof Error ? error.message : String(error)}\n`);
+    return 1;
+  }
+
+  const { values, positionals } = parsed;
+  if (values.help) {
+    process.stdout.write(`${EXPORT_USAGE}\n`);
+    return 0;
+  }
+  const [input] = positionals;
+  if (input === undefined || positionals.length > 1) {
+    process.stderr.write(`${EXPORT_USAGE}\n`);
+    return 1;
+  }
+  const format = values.format;
+  if (format !== "csv" && format !== "qti" && format !== "scorm") {
+    process.stderr.write('wqf export: --format is required and must be "csv", "qti", or "scorm"\n');
+    return 1;
+  }
+  return runExport(input, { format, output: values.output });
+}
+
 /** Dispatches a CLI invocation and returns the process exit code. */
 async function main(argv: readonly string[]): Promise<number> {
   const [command] = argv;
@@ -219,6 +302,10 @@ async function main(argv: readonly string[]): Promise<number> {
       return runValidateCommand(argv.slice(1));
     case "convert":
       return runConvertCommand(argv.slice(1));
+    case "import":
+      return runImportCommand(argv.slice(1));
+    case "export":
+      return runExportCommand(argv.slice(1));
     case "build":
       return runBuildCommand(argv.slice(1));
     case "dev":

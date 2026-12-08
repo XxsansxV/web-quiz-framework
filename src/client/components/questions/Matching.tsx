@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { shuffleMatchingValues } from "../../../engine";
 import type { CompiledMatchingQuestion } from "../../../schema";
+import { useTranslate } from "../../i18n";
 import { htmlToText, RichContent } from "../RichContent";
 import type { QuestionComponentProps } from "./types";
 
@@ -18,6 +19,7 @@ export function Matching({
   showCorrectAnswer,
   seed,
 }: QuestionComponentProps<CompiledMatchingQuestion>): JSX.Element {
+  const t = useTranslate();
   const matches = answer?.type === "matching" ? answer.matches : {};
   const values = useMemo(
     () => shuffleMatchingValues(question.pairs, question.distractors, `${seed}:${question.id}`),
@@ -64,11 +66,9 @@ export function Matching({
       <legend class="wqf-question__prompt">
         <RichContent html={question.prompt} />
       </legend>
-      <p class="wqf-question__instruction">
-        Select an item on the left, then choose its match on the right.
-      </p>
+      <p class="wqf-question__instruction">{t("question.matchingInstruction")}</p>
       <div class="wqf-matching" ref={containerRef}>
-        <div class="wqf-matching__column" role="group" aria-label="Items to match">
+        <div class="wqf-matching__column" role="group" aria-label={t("question.itemsToMatch")}>
           {question.pairs.map((pair, index) => {
             const assigned = matches[pair.id];
             const selected = selectedPairId === pair.id;
@@ -105,14 +105,18 @@ export function Matching({
                   <span
                     class={`wqf-matching__assigned${assigned === undefined ? " wqf-matching__assigned--empty" : ""}`}
                   >
-                    {assigned === undefined ? "Not matched" : <RichContent html={assigned} />}
+                    {assigned === undefined ? (
+                      t("question.notMatched")
+                    ) : (
+                      <RichContent html={assigned} />
+                    )}
                   </span>
                 </button>
                 {assigned !== undefined && (
                   <button
                     type="button"
                     class="wqf-matching__clear"
-                    aria-label={`Clear match for item ${index + 1}`}
+                    aria-label={t("question.clearMatch", { number: index + 1 })}
                     onClick={() => {
                       clear(pair.id);
                     }}
@@ -125,7 +129,7 @@ export function Matching({
           })}
         </div>
 
-        <div class="wqf-matching__column" role="group" aria-label="Available matches">
+        <div class="wqf-matching__column" role="group" aria-label={t("question.availableMatches")}>
           {values.map((value) => {
             const assignedTo = Object.entries(matches).find(
               ([, matched]) => matched === value,
@@ -139,7 +143,10 @@ export function Matching({
                 data-wqf-nav="matching-right"
                 aria-label={
                   assignedIndex >= 0
-                    ? `Match ${assignedIndex + 1}: ${htmlToText(value)}`
+                    ? t("question.matchAssigned", {
+                        number: assignedIndex + 1,
+                        text: htmlToText(value),
+                      })
                     : htmlToText(value)
                 }
                 onClick={(event) => {

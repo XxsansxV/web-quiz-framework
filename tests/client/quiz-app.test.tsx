@@ -4,6 +4,7 @@ import { render } from "preact";
 import { act } from "preact/test-utils";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { QuizApp } from "../../src/client/components/QuizApp";
+import { FlashcardApp } from "../../src/client/components/FlashcardApp";
 import { QuestionView } from "../../src/client/components/questions";
 import type { Answer } from "../../src/engine";
 import { QuizSettingsSchema, type CompiledQuiz } from "../../src/schema";
@@ -332,5 +333,21 @@ describe("question component interactions", () => {
       );
     });
     expect(container.textContent).toContain("Question 1");
+  });
+
+  it("reviews a flashcard and persists the schedule", async () => {
+    await mount(<FlashcardApp quiz={quiz} onExit={() => {}} />);
+    const showAnswer = buttonByText("Show answer");
+    expect(showAnswer).toBeDefined();
+    if (showAnswer !== undefined) {
+      await click(showAnswer);
+    }
+    const good = buttonByText("Good");
+    expect(good).toBeDefined();
+    if (good !== undefined) {
+      await click(good);
+    }
+    expect(container.textContent).toContain("Card 2 of");
+    expect(localStorage.getItem("wqf:srs:v1:interaction-quiz")).toContain("q1");
   });
 });

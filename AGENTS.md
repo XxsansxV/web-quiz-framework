@@ -41,7 +41,7 @@ This file defines the non-negotiable architectural invariants, module boundaries
    - Do not introduce external CSS frameworks (Tailwind, Bootstrap, etc.) into the client UI or built-in themes.
 
 6. **Accessibility Is Non-Negotiable**
-   - All **7 question types** (`single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, `matching`) must be 100% operable with keyboard only—including reordering items in `ordering` (e.g., move-up/move-down controls, not drag-and-drop only) and pairing items in `matching`.
+   - All **question types** (`single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, `matching`, `terminal-output`, `cloze`) must be 100% operable with keyboard only—including reordering items in `ordering` (e.g., move-up/move-down controls, not drag-and-drop only) and pairing items in `matching`.
    - Use semantic HTML (`fieldset`, `legend`, `label`, `button`, `aria-live`, `aria-pressed`, `aria-describedby`) and preserve visible `:focus-visible` indicators.
 
 7. **Respect v1 Scope Boundaries**

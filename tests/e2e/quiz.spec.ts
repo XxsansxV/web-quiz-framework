@@ -10,7 +10,7 @@ async function next(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Next question" }).click();
 }
 
-test("completes a 7-type quiz in immediate mode", async ({ page }) => {
+test("completes the showcase quiz in immediate mode", async ({ page }) => {
   await openQuiz(page);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Showcase Quiz (JSON)");
 
@@ -135,6 +135,25 @@ test("reorders ordering items by dragging", async ({ page }) => {
   const firstText = await items.nth(0).locator(".wqf-ordering__text").textContent();
   await items.nth(0).dragTo(items.nth(2));
   await expect(items.nth(2).locator(".wqf-ordering__text")).toHaveText(firstText ?? "");
+});
+
+test("shares a result link that opens a read-only result", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+    origin: "http://127.0.0.1:4173",
+  });
+  await openQuiz(page);
+  await page.locator("#wqf-q1-b").check();
+  await page.getByRole("button", { name: "Finish & view results" }).click();
+  await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy share link" }).click();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  expect(url).toContain("#wqf-result=");
+
+  await page.goto("about:blank");
+  await page.goto(url);
+  await expect(page.getByRole("heading", { name: "Shared result" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Take this quiz" })).toBeVisible();
 });
 
 test("operates choice, hint, and ordering controls with the keyboard", async ({ page }) => {

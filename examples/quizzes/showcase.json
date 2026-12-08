@@ -100,6 +100,30 @@
         { "id": "p3", "left": "`wqf build`", "right": "Generates static HTML and assets" }
       ],
       "distractors": ["Starts a hosted database server"]
+    },
+    {
+      "id": "q8",
+      "type": "terminal-output",
+      "title": "Terminal Output",
+      "prompt": "What does this command print?",
+      "shell": "bash",
+      "command": "echo hello",
+      "options": [
+        { "id": "a", "text": "`hello`" },
+        { "id": "b", "text": "`world`" }
+      ],
+      "correctOptionId": "a"
+    },
+    {
+      "id": "q9",
+      "type": "cloze",
+      "title": "Cloze",
+      "prompt": "The default HTTPS port is {{port}} and the scheme is {{scheme}}.",
+      "points": 2,
+      "blanks": [
+        { "id": "port", "acceptedAnswers": ["443"] },
+        { "id": "scheme", "acceptedAnswers": ["https"] }
+      ]
     }
   ]
 }

@@ -1,20 +1,24 @@
 import type { Question } from "../../schema";
 import type { Answer, GradeResult } from "./common";
+import { gradeCloze } from "./cloze";
 import { gradeLongAnswer } from "./long-answer";
 import { gradeMatching } from "./matching";
 import { gradeMultiSelect } from "./multi-select";
 import { gradeOrdering } from "./ordering";
 import { gradeShortAnswer } from "./short-answer";
 import { gradeSingleChoice } from "./single-choice";
+import { gradeTerminalOutput } from "./terminal-output";
 import { gradeTrueFalse } from "./true-false";
 
 export * from "./common";
+export { gradeCloze } from "./cloze";
 export { gradeLongAnswer } from "./long-answer";
 export { gradeMatching } from "./matching";
 export { gradeMultiSelect } from "./multi-select";
 export { gradeOrdering, resolveCorrectOrder } from "./ordering";
 export { gradeShortAnswer, normalizeShortAnswer } from "./short-answer";
 export { gradeSingleChoice } from "./single-choice";
+export { gradeTerminalOutput } from "./terminal-output";
 export { gradeTrueFalse } from "./true-false";
 
 /** Grades any question type, treating mismatched or missing answers as unanswered. */
@@ -34,5 +38,9 @@ export function gradeQuestion(question: Question, answer: Answer | undefined): G
       return gradeOrdering(question, answer?.type === "ordering" ? answer : undefined);
     case "matching":
       return gradeMatching(question, answer?.type === "matching" ? answer : undefined);
+    case "terminal-output":
+      return gradeTerminalOutput(question, answer?.type === "terminal-output" ? answer : undefined);
+    case "cloze":
+      return gradeCloze(question, answer?.type === "cloze" ? answer : undefined);
   }
 }

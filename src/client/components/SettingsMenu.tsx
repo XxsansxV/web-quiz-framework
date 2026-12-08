@@ -1,30 +1,37 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ColorScheme, FeedbackMode } from "../../schema";
+import { useTranslate, type MessageKey } from "../i18n";
 import { resolveColorScheme, useColorScheme } from "../useColorScheme";
 
 export interface SettingsMenuProps {
   feedbackMode: FeedbackMode;
   onFeedbackModeChange: (mode: FeedbackMode) => void;
   allowFeedbackModeToggle: boolean;
+  /** Shows a print/handout action when provided. */
+  onPrint?: () => void;
 }
 
-const APPEARANCE_OPTIONS: { value: ColorScheme; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+const APPEARANCE_OPTIONS: { value: ColorScheme; labelKey: MessageKey }[] = [
+  { value: "auto", labelKey: "settings.auto" },
+  { value: "light", labelKey: "settings.light" },
+  { value: "dark", labelKey: "settings.dark" },
 ];
 
-const FEEDBACK_OPTIONS: { value: FeedbackMode; label: string; description: string }[] = [
+const FEEDBACK_OPTIONS: {
+  value: FeedbackMode;
+  labelKey: MessageKey;
+  descriptionKey: MessageKey;
+}[] = [
   {
     value: "immediate",
-    label: "Immediate",
-    description: "Check each answer as you go and see feedback right away.",
+    labelKey: "settings.immediate",
+    descriptionKey: "settings.immediateDescription",
   },
   {
     value: "deferred",
-    label: "Deferred",
-    description: "Answer everything first; all questions are graded when you submit.",
+    labelKey: "settings.deferred",
+    descriptionKey: "settings.deferredDescription",
   },
 ];
 
@@ -33,7 +40,9 @@ export function SettingsMenu({
   feedbackMode,
   onFeedbackModeChange,
   allowFeedbackModeToggle,
+  onPrint,
 }: SettingsMenuProps): JSX.Element {
+  const t = useTranslate();
   const [open, setOpen] = useState(false);
   const [scheme, setScheme] = useColorScheme();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -53,6 +62,8 @@ export function SettingsMenu({
     };
   }, [open]);
 
+  const systemScheme = resolveColorScheme("auto");
+
   return (
     <div
       ref={containerRef}
@@ -68,8 +79,8 @@ export function SettingsMenu({
         class="wqf-icon-button"
         aria-expanded={open}
         aria-controls="wqf-settings-panel"
-        aria-label="Settings"
-        title="Settings"
+        aria-label={t("common.settings")}
+        title={t("common.settings")}
         onClick={() => {
           setOpen(!open);
         }}
@@ -80,7 +91,7 @@ export function SettingsMenu({
       {open && (
         <div id="wqf-settings-panel" class="wqf-settings__panel">
           <fieldset class="wqf-settings__group">
-            <legend>Appearance</legend>
+            <legend>{t("settings.appearance")}</legend>
             {APPEARANCE_OPTIONS.map((option) => (
               <label key={option.value} class="wqf-settings__choice">
                 <input
@@ -91,11 +102,12 @@ export function SettingsMenu({
                     setScheme(option.value);
                   }}
                 />
-                <span class="wqf-settings__choice-title">{option.label}</span>
+                <span class="wqf-settings__choice-title">{t(option.labelKey)}</span>
                 {option.value === "auto" && (
                   <span class="wqf-settings__choice-description">
-                    Follow your browser or system preference (currently {resolveColorScheme("auto")}
-                    ).
+                    {t("settings.autoDescription", {
+                      scheme: t(systemScheme === "dark" ? "settings.dark" : "settings.light"),
+                    })}
                   </span>
                 )}
               </label>
@@ -104,7 +116,7 @@ export function SettingsMenu({
 
           {allowFeedbackModeToggle && (
             <fieldset class="wqf-settings__group">
-              <legend>Feedback</legend>
+              <legend>{t("settings.feedback")}</legend>
               {FEEDBACK_OPTIONS.map((option) => (
                 <label key={option.value} class="wqf-settings__choice">
                   <input
@@ -115,11 +127,26 @@ export function SettingsMenu({
                       onFeedbackModeChange(option.value);
                     }}
                   />
-                  <span class="wqf-settings__choice-title">{option.label}</span>
-                  <span class="wqf-settings__choice-description">{option.description}</span>
+                  <span class="wqf-settings__choice-title">{t(option.labelKey)}</span>
+                  <span class="wqf-settings__choice-description">{t(option.descriptionKey)}</span>
                 </label>
               ))}
             </fieldset>
+          )}
+
+          {onPrint !== undefined && (
+            <div class="wqf-settings__group">
+              <button
+                type="button"
+                class="wqf-button wqf-button--secondary"
+                onClick={() => {
+                  setOpen(false);
+                  onPrint();
+                }}
+              >
+                {t("settings.print")}
+              </button>
+            </div>
           )}
         </div>
       )}

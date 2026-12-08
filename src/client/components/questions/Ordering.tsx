@@ -2,6 +2,7 @@ import type { JSX, TargetedDragEvent } from "preact";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { resolveCorrectOrder, shuffleOrderingItems } from "../../../engine";
 import type { CompiledOrderingQuestion } from "../../../schema";
+import { useTranslate } from "../../i18n";
 import { htmlToText, RichContent } from "../RichContent";
 import type { QuestionComponentProps } from "./types";
 
@@ -17,6 +18,7 @@ export function Ordering({
   showCorrectAnswer,
   seed,
 }: QuestionComponentProps<CompiledOrderingQuestion>): JSX.Element {
+  const t = useTranslate();
   const [announcement, setAnnouncement] = useState("");
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dropIndex, setDropIndex] = useState<number | null>(null);
@@ -144,9 +146,7 @@ export function Ordering({
       <legend class="wqf-question__prompt">
         <RichContent html={question.prompt} />
       </legend>
-      <p class="wqf-question__instruction">
-        Use ↑/↓ to focus items and ←/→ to reorder them, or drag with the handle.
-      </p>
+      <p class="wqf-question__instruction">{t("question.orderingInstruction")}</p>
       <ol ref={listRef} class="wqf-ordering" aria-describedby={liveId}>
         {presented.map((item, index) => {
           const isCorrectPosition =
@@ -187,7 +187,11 @@ export function Ordering({
                 setDropIndex(null);
               }}
             >
-              <span class="wqf-ordering__handle" aria-hidden="true" title="Drag to reorder">
+              <span
+                class="wqf-ordering__handle"
+                aria-hidden="true"
+                title={t("question.dragHandle")}
+              >
                 ⠿
               </span>
               <span class="wqf-ordering__position" aria-hidden="true">
@@ -199,7 +203,10 @@ export function Ordering({
                   type="button"
                   class="wqf-ordering__button"
                   disabled={index === 0}
-                  aria-label={`Move "${htmlToText(item.text)}" up to position ${index}`}
+                  aria-label={t("question.moveUp", {
+                    item: htmlToText(item.text),
+                    position: index,
+                  })}
                   onClick={() => {
                     move(index, -1);
                   }}
@@ -210,7 +217,10 @@ export function Ordering({
                   type="button"
                   class="wqf-ordering__button"
                   disabled={index === presented.length - 1}
-                  aria-label={`Move "${htmlToText(item.text)}" down to position ${index + 2}`}
+                  aria-label={t("question.moveDown", {
+                    item: htmlToText(item.text),
+                    position: index + 2,
+                  })}
                   onClick={() => {
                     move(index, 1);
                   }}

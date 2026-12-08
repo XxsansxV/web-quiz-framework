@@ -111,3 +111,21 @@ Match each CLI command to its responsibility.
 :::distractors
 - Starts a hosted database server
 :::
+
+## Terminal Output {#q8 type=terminal-output command="echo hello" shell=bash}
+
+What does this command print?
+
+:::options
+- [x] `hello`
+- [ ] `world`
+:::
+
+## Cloze {#q9 type=cloze points=2}
+
+The default HTTPS port is {{port}} and the scheme is {{scheme}}.
+
+:::blanks
+- {#port} 443
+- {#scheme} https
+:::

@@ -1,8 +1,10 @@
 import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { FeedbackMode } from "../../schema";
+import { useTranslate } from "../i18n";
 import {
   loadFeedbackMode,
+  loadMissedQuestions,
   loadProgressSummary,
   saveFeedbackMode,
   type ProgressSummary,
@@ -23,6 +25,7 @@ export interface CatalogQuizEntry {
 export interface CatalogData {
   title: string;
   description: string;
+  logo?: string;
   quizzes: CatalogQuizEntry[];
 }
 
@@ -39,21 +42,22 @@ function ProgressBadge({
   summary: ProgressSummary | undefined;
   questionCount: number;
 }): JSX.Element {
+  const t = useTranslate();
   if (summary === undefined) {
-    return <span class="wqf-badge">Not started</span>;
+    return <span class="wqf-badge">{t("catalog.notStarted")}</span>;
   }
   if (summary.status === "completed" && summary.bestScore !== undefined) {
     return (
       <span
         class={`wqf-badge ${summary.bestScore.passed ? "wqf-badge--passed" : "wqf-badge--failed"}`}
       >
-        Best {summary.bestScore.percentage}%
+        {t("catalog.best", { percentage: summary.bestScore.percentage })}
       </span>
     );
   }
   return (
     <span class="wqf-badge wqf-badge--progress">
-      In progress · {summary.answered}/{questionCount}
+      {t("catalog.inProgress", { answered: summary.answered, total: questionCount })}
     </span>
   );
 }
@@ -66,6 +70,7 @@ interface ActiveFilter {
 
 /** Multi-quiz index with search, a combined filter menu, and progress badges. */
 export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
+  const t = useTranslate();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
@@ -74,13 +79,17 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
     () => loadFeedbackMode() ?? "immediate",
   );
   const [progress, setProgress] = useState<Record<string, ProgressSummary | undefined>>({});
+  const [missed, setMissed] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const next: Record<string, ProgressSummary | undefined> = {};
+    const nextMissed: Record<string, number> = {};
     for (const quiz of data.quizzes) {
       next[quiz.slug] = loadProgressSummary(quiz.slug);
+      nextMissed[quiz.slug] = loadMissedQuestions(quiz.slug).length;
     }
     setProgress(next);
+    setMissed(nextMissed);
   }, [data.quizzes]);
 
   const categories = useMemo(
@@ -125,17 +134,31 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
   const activeFilters: ActiveFilter[] = [
     ...(category === "all"
       ? []
-      : [{ key: "category", label: `Category: ${category}`, clear: () => setCategory("all") }]),
+      : [
+          {
+            key: "category",
+            label: t("catalog.filter.category", { value: category }),
+            clear: () => setCategory("all"),
+          },
+        ]),
     ...(difficulty === "all"
       ? []
       : [
           {
             key: "difficulty",
-            label: `Difficulty: ${difficulty}`,
+            label: t("catalog.filter.difficulty", { value: difficulty }),
             clear: () => setDifficulty("all"),
           },
         ]),
-    ...(tag === "all" ? [] : [{ key: "tag", label: `Tag: ${tag}`, clear: () => setTag("all") }]),
+    ...(tag === "all"
+      ? []
+      : [
+          {
+            key: "tag",
+            label: t("catalog.filter.tag", { value: tag }),
+            clear: () => setTag("all"),
+          },
+        ]),
   ];
   const hasFilters = activeFilters.length > 0 || search !== "";
   const clearFilters = (): void => {
@@ -148,11 +171,16 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
   return (
     <div class="wqf-root wqf-root--catalog">
       <header class="wqf-catalog-header">
-        <div>
-          <h1 class="wqf-catalog-header__title">{data.title}</h1>
-          {data.description !== "" && (
-            <p class="wqf-catalog-header__description">{data.description}</p>
+        <div class="wqf-catalog-header__brand">
+          {data.logo !== undefined && (
+            <img class="wqf-catalog-header__logo" src={data.logo} alt="" />
           )}
+          <div>
+            <h1 class="wqf-catalog-header__title">{data.title}</h1>
+            {data.description !== "" && (
+              <p class="wqf-catalog-header__description">{data.description}</p>
+            )}
+          </div>
         </div>
         <SettingsMenu
           feedbackMode={feedbackMode}
@@ -164,13 +192,13 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
         />
       </header>
 
-      <section class="wqf-filters" aria-label="Filter quizzes">
+      <section class="wqf-filters" aria-label={t("catalog.filters")}>
         <label class="wqf-search">
-          <span class="wqf-filter-group__label">Search</span>
+          <span class="wqf-filter-group__label">{t("catalog.search")}</span>
           <input
             type="search"
             value={search}
-            placeholder="Search by title, description, or tag"
+            placeholder={t("catalog.searchPlaceholder")}
             onInput={(event) => {
               setSearch(event.currentTarget.value);
             }}
@@ -179,18 +207,18 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
 
         <div class="wqf-filter-bar">
           <details class="wqf-filter-menu">
-            <summary class="wqf-button wqf-button--secondary">Filters</summary>
+            <summary class="wqf-button wqf-button--secondary">{t("catalog.filters")}</summary>
             <div class="wqf-filter-menu__panel">
               {categories.length > 0 && (
                 <label class="wqf-filter-field">
-                  <span>Category</span>
+                  <span>{t("catalog.category")}</span>
                   <select
                     value={category}
                     onChange={(event) => {
                       setCategory(event.currentTarget.value);
                     }}
                   >
-                    <option value="all">All categories</option>
+                    <option value="all">{t("catalog.allCategories")}</option>
                     {categories.map((value) => (
                       <option key={value} value={value}>
                         {value}
@@ -201,14 +229,14 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
               )}
               {difficulties.length > 0 && (
                 <label class="wqf-filter-field">
-                  <span>Difficulty</span>
+                  <span>{t("catalog.difficulty")}</span>
                   <select
                     value={difficulty}
                     onChange={(event) => {
                       setDifficulty(event.currentTarget.value);
                     }}
                   >
-                    <option value="all">All difficulties</option>
+                    <option value="all">{t("catalog.allDifficulties")}</option>
                     {difficulties.map((value) => (
                       <option key={value} value={value}>
                         {value}
@@ -219,14 +247,14 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
               )}
               {tags.length > 0 && (
                 <label class="wqf-filter-field">
-                  <span>Tag</span>
+                  <span>{t("catalog.tag")}</span>
                   <select
                     value={tag}
                     onChange={(event) => {
                       setTag(event.currentTarget.value);
                     }}
                   >
-                    <option value="all">All tags</option>
+                    <option value="all">{t("catalog.allTags")}</option>
                     {tags.map((value) => (
                       <option key={value} value={value}>
                         {value}
@@ -245,14 +273,14 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                   key={filter.key}
                   type="button"
                   class="wqf-filter-chip"
-                  aria-label={`Remove filter: ${filter.label}`}
+                  aria-label={t("catalog.removeFilter", { label: filter.label })}
                   onClick={filter.clear}
                 >
                   {filter.label} <span aria-hidden="true">✕</span>
                 </button>
               ))}
               <button type="button" class="wqf-button wqf-button--link" onClick={clearFilters}>
-                Clear all
+                {t("catalog.clearAll")}
               </button>
             </div>
           )}
@@ -260,20 +288,22 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
       </section>
 
       <p class="wqf-catalog-count" aria-live="polite">
-        {filtered.length} {filtered.length === 1 ? "quiz" : "quizzes"}
+        {t(filtered.length === 1 ? "catalog.count.one" : "catalog.count.other", {
+          count: filtered.length,
+        })}
       </p>
 
       {filtered.length === 0 ? (
         <p class="wqf-empty">
-          No quizzes match your filters.{" "}
+          {t("catalog.empty")}{" "}
           {hasFilters && (
             <button type="button" class="wqf-button wqf-button--link" onClick={clearFilters}>
-              Clear filters
+              {t("catalog.clearFilters")}
             </button>
           )}
         </p>
       ) : (
-        <ul class="wqf-quiz-grid" aria-label="Quizzes">
+        <ul class="wqf-quiz-grid" aria-label={t("catalog.quizzes")}>
           {filtered.map((quiz) => {
             const summary = progress[quiz.slug];
             const status =
@@ -284,10 +314,10 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                   : "in-progress";
             const callToAction =
               status === "not-started"
-                ? "Start quiz"
+                ? t("catalog.start")
                 : status === "in-progress"
-                  ? "Resume quiz"
-                  : "Review / retry";
+                  ? t("catalog.resume")
+                  : t("catalog.reviewRetry");
             return (
               <li key={quiz.slug}>
                 <article class="wqf-quiz-card">
@@ -301,9 +331,16 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                     {quiz.category !== undefined && <li>{quiz.category}</li>}
                     {quiz.difficulty !== undefined && <li>{quiz.difficulty}</li>}
                     <li>
-                      {quiz.questionCount} {quiz.questionCount === 1 ? "question" : "questions"}
+                      {t(
+                        quiz.questionCount === 1
+                          ? "catalog.question.one"
+                          : "catalog.question.other",
+                        { count: quiz.questionCount },
+                      )}
                     </li>
-                    {quiz.estimatedMinutes !== undefined && <li>~{quiz.estimatedMinutes} min</li>}
+                    {quiz.estimatedMinutes !== undefined && (
+                      <li>{t("catalog.minutes", { minutes: quiz.estimatedMinutes })}</li>
+                    )}
                   </ul>
                   {quiz.tags.length > 0 && (
                     <p class="wqf-quiz-card__tags">
@@ -315,7 +352,14 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                     </p>
                   )}
                   <div class="wqf-quiz-card__footer">
-                    <ProgressBadge summary={summary} questionCount={quiz.questionCount} />
+                    <div class="wqf-quiz-card__badges">
+                      <ProgressBadge summary={summary} questionCount={quiz.questionCount} />
+                      {(missed[quiz.slug] ?? 0) > 0 && (
+                        <span class="wqf-badge wqf-badge--partial">
+                          {t("catalog.missed", { count: missed[quiz.slug] ?? 0 })}
+                        </span>
+                      )}
+                    </div>
                     <a
                       class="wqf-button wqf-button--primary"
                       href={`quizzes/${quiz.slug}/index.html`}

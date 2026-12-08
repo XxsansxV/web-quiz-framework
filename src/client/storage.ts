@@ -3,9 +3,11 @@ import {
   restoreSessionFromJson,
   serializeSession,
   type AttemptSummary,
+  type GradeStatus,
   type SessionState,
 } from "../engine";
 import type { ColorScheme, FeedbackMode, QuizDocument } from "../schema";
+import { scheduleCard, type SrsCardState, type SrsRating } from "./srs";
 
 const PROGRESS_PREFIX = "wqf:progress:v1:";
 const COLOR_SCHEME_KEY = "wqf:color-scheme";
@@ -168,4 +170,192 @@ export function saveFeedbackMode(
   storage: StorageLike | undefined = defaultStorage(),
 ): void {
   storage?.setItem(FEEDBACK_MODE_KEY, mode);
+}
+
+const MISSED_PREFIX = "wqf:missed:v1:";
+const HISTORY_PREFIX = "wqf:history:v1:";
+const HISTORY_LIMIT = 20;
+
+/** localStorage key for a quiz's missed-question queue. */
+export function missedKey(quizSlug: string): string {
+  return `${MISSED_PREFIX}${quizSlug}`;
+}
+
+export function loadMissedQuestions(
+  quizSlug: string,
+  storage: StorageLike | undefined = defaultStorage(),
+): string[] {
+  const raw = storage?.getItem(missedKey(quizSlug));
+  if (raw === null || raw === undefined) {
+    return [];
+  }
+  try {
+    const data = JSON.parse(raw) as unknown;
+    return Array.isArray(data)
+      ? data.filter((entry): entry is string => typeof entry === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveMissedQuestions(
+  quizSlug: string,
+  questionIds: readonly string[],
+  storage: StorageLike | undefined = defaultStorage(),
+): void {
+  storage?.setItem(missedKey(quizSlug), JSON.stringify([...new Set(questionIds)]));
+}
+
+/** Adds non-correct questions to the queue and removes mastered ones. */
+export function updateMissedQuestions(
+  quizSlug: string,
+  results: readonly { questionId: string; status: GradeStatus }[],
+  storage: StorageLike | undefined = defaultStorage(),
+): string[] {
+  const queue = new Set(loadMissedQuestions(quizSlug, storage));
+  for (const result of results) {
+    if (result.status === "correct") {
+      queue.delete(result.questionId);
+    } else {
+      queue.add(result.questionId);
+    }
+  }
+  const updated = [...queue];
+  saveMissedQuestions(quizSlug, updated, storage);
+  return updated;
+}
+
+/** localStorage key for a quiz's attempt history. */
+export function historyKey(quizSlug: string): string {
+  return `${HISTORY_PREFIX}${quizSlug}`;
+}
+
+export function loadAttemptHistory(
+  quizSlug: string,
+  storage: StorageLike | undefined = defaultStorage(),
+): AttemptSummary[] {
+  const raw = storage?.getItem(historyKey(quizSlug));
+  if (raw === null || raw === undefined) {
+    return [];
+  }
+  try {
+    const data = JSON.parse(raw) as unknown;
+    if (!Array.isArray(data)) {
+      return [];
+    }
+    return data
+      .map((entry) => parseAttempt(entry))
+      .filter((entry): entry is AttemptSummary => entry !== undefined);
+  } catch {
+    return [];
+  }
+}
+
+/** Appends an attempt to the capped history and returns the updated list. */
+export function recordAttempt(
+  quizSlug: string,
+  attempt: AttemptSummary,
+  storage: StorageLike | undefined = defaultStorage(),
+): AttemptSummary[] {
+  const history = [...loadAttemptHistory(quizSlug, storage), attempt].slice(-HISTORY_LIMIT);
+  storage?.setItem(historyKey(quizSlug), JSON.stringify(history));
+  return history;
+}
+
+export function attemptHistoryToJson(attempts: readonly AttemptSummary[]): string {
+  return `${JSON.stringify(attempts, null, 2)}\n`;
+}
+
+function csvField(value: string | number | boolean | undefined): string {
+  if (value === undefined) {
+    return "";
+  }
+  const text = String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export function attemptHistoryToCsv(attempts: readonly AttemptSummary[]): string {
+  const rows = attempts.map((attempt) =>
+    [attempt.completedAt, attempt.score, attempt.maxScore, attempt.percentage, attempt.passed]
+      .map(csvField)
+      .join(","),
+  );
+  return ["completedAt,score,maxScore,percentage,passed", ...rows].join("\n") + "\n";
+}
+
+const SRS_PREFIX = "wqf:srs:v1:";
+
+/** localStorage key for a quiz's spaced-repetition state. */
+export function srsKey(quizSlug: string): string {
+  return `${SRS_PREFIX}${quizSlug}`;
+}
+
+function parseCardState(value: unknown): SrsCardState | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const record = value as Record<string, unknown>;
+  const { ease, intervalDays, dueAt, reviews, lastRating } = record;
+  if (
+    typeof ease !== "number" ||
+    typeof intervalDays !== "number" ||
+    typeof dueAt !== "number" ||
+    typeof reviews !== "number" ||
+    (lastRating !== "again" &&
+      lastRating !== "hard" &&
+      lastRating !== "good" &&
+      lastRating !== "easy")
+  ) {
+    return undefined;
+  }
+  return { ease, intervalDays, dueAt, reviews, lastRating };
+}
+
+export function loadSrsCards(
+  quizSlug: string,
+  storage: StorageLike | undefined = defaultStorage(),
+): Record<string, SrsCardState> {
+  const raw = storage?.getItem(srsKey(quizSlug));
+  if (raw === null || raw === undefined) {
+    return {};
+  }
+  try {
+    const data = JSON.parse(raw) as unknown;
+    if (typeof data !== "object" || data === null || Array.isArray(data)) {
+      return {};
+    }
+    const cards: Record<string, SrsCardState> = {};
+    for (const [questionId, value] of Object.entries(data)) {
+      const card = parseCardState(value);
+      if (card !== undefined) {
+        cards[questionId] = card;
+      }
+    }
+    return cards;
+  } catch {
+    return {};
+  }
+}
+
+export function saveSrsCards(
+  quizSlug: string,
+  cards: Readonly<Record<string, SrsCardState>>,
+  storage: StorageLike | undefined = defaultStorage(),
+): void {
+  storage?.setItem(srsKey(quizSlug), JSON.stringify(cards));
+}
+
+/** Schedules one flashcard review and persists the updated state. */
+export function recordSrsReview(
+  quizSlug: string,
+  questionId: string,
+  rating: SrsRating,
+  now: number,
+  storage: StorageLike | undefined = defaultStorage(),
+): Record<string, SrsCardState> {
+  const cards = loadSrsCards(quizSlug, storage);
+  cards[questionId] = scheduleCard(cards[questionId], rating, now);
+  saveSrsCards(quizSlug, cards, storage);
+  return cards;
 }

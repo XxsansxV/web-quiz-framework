@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import type { CompiledMultiSelectQuestion } from "../../../schema";
+import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
 import type { QuestionComponentProps } from "./types";
 
@@ -11,6 +12,7 @@ export function MultiSelect({
   disabled,
   showCorrectAnswer,
 }: QuestionComponentProps<CompiledMultiSelectQuestion>): JSX.Element {
+  const t = useTranslate();
   const selected = answer?.type === "multi-select" ? answer.selectedOptionIds : [];
   const name = `wqf-${question.id}`;
   const toggle = (optionId: string): void => {
@@ -26,7 +28,7 @@ export function MultiSelect({
         <RichContent html={question.prompt} />
       </legend>
       <p class="wqf-question__instruction" id={`${name}-instruction`}>
-        Select all that apply.
+        {t("question.selectAll")}
       </p>
       <div class="wqf-options" aria-describedby={`${name}-instruction`}>
         {question.options.map((option) => {

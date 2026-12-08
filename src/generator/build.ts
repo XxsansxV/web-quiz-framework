@@ -438,6 +438,30 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     }
   }
 
+  let logo: { content: Buffer; extension: string } | undefined;
+  if (config.logo !== undefined) {
+    const logoPath = resolve(configDir, config.logo);
+    if (!existsSync(logoPath)) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_LOGO_NOT_FOUND",
+        message: `logo file not found: ${logoPath}`,
+        file: logoPath,
+      });
+    } else {
+      try {
+        logo = { content: readFileSync(logoPath), extension: extname(logoPath) };
+      } catch (error) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_LOGO_READ",
+          message: `Could not read logo: ${error instanceof Error ? error.message : String(error)}`,
+          file: logoPath,
+        });
+      }
+    }
+  }
+
   const quizzesDir = resolve(configDir, config.quizzesDir);
   if (!existsSync(quizzesDir)) {
     diagnostics.push({
@@ -511,22 +535,28 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   }
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
 
-  let customStylesheet: string | undefined;
-  if (customCssContent !== undefined) {
-    const wrapped = `@layer wqf-overrides {\n${customCssContent.trimEnd()}\n}\n`;
-    const hash = createHash("sha256").update(wrapped).digest("hex").slice(0, 8);
-    const fileName = `wqf-custom-${hash}.css`;
-    writeFileSync(join(outDir, "assets", fileName), wrapped, "utf8");
-    customStylesheet = withBase(basePath, `assets/${fileName}`);
-  }
+  const emitAsset = (content: string | Buffer, name: string, extension: string): string => {
+    const hash = createHash("sha256").update(content).digest("hex").slice(0, 8);
+    const fileName = `${name}-${hash}${extension}`;
+    writeFileSync(join(outDir, "assets", fileName), content);
+    return withBase(basePath, `assets/${fileName}`);
+  };
 
-  let faviconHref = DEFAULT_FAVICON;
-  if (favicon !== undefined) {
-    const hash = createHash("sha256").update(favicon.content).digest("hex").slice(0, 8);
-    const fileName = `favicon-${hash}${favicon.extension}`;
-    writeFileSync(join(outDir, "assets", fileName), favicon.content);
-    faviconHref = withBase(basePath, `assets/${fileName}`);
-  }
+  const customStylesheet =
+    customCssContent === undefined
+      ? undefined
+      : emitAsset(
+          `@layer wqf-overrides {\n${customCssContent.trimEnd()}\n}\n`,
+          "wqf-custom",
+          ".css",
+        );
+
+  const faviconHref =
+    favicon === undefined
+      ? DEFAULT_FAVICON
+      : emitAsset(favicon.content, "favicon", favicon.extension);
+
+  const logoHref = logo === undefined ? undefined : emitAsset(logo.content, "logo", logo.extension);
 
   // Only ship KaTeX's CSS and fonts when a quiz actually compiled math.
   if (compiled.some((entry) => containsKatex(entry.compiled))) {
@@ -539,6 +569,7 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   const catalogData: CatalogData = {
     title: config.title,
     description: config.description,
+    ...(logoHref === undefined ? {} : { logo: logoHref }),
     quizzes: compiled.map(toCatalogEntry).sort((a, b) => a.title.localeCompare(b.title)),
   };
   mkdirSync(join(outDir, "data"), { recursive: true });
@@ -577,11 +608,13 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     }
     const quizCustom = quizCustomCss.get(entry.file);
     if (quizCustom !== undefined) {
-      const wrapped = `@layer wqf-overrides {\n${quizCustom.trimEnd()}\n}\n`;
-      const hash = createHash("sha256").update(wrapped).digest("hex").slice(0, 8);
-      const fileName = `wqf-quiz-custom-${hash}.css`;
-      writeFileSync(join(outDir, "assets", fileName), wrapped, "utf8");
-      quizStylesheets.push(withBase(basePath, `assets/${fileName}`));
+      quizStylesheets.push(
+        emitAsset(
+          `@layer wqf-overrides {\n${quizCustom.trimEnd()}\n}\n`,
+          "wqf-quiz-custom",
+          ".css",
+        ),
+      );
     }
 
     const quizDir = join(outDir, "quizzes", entry.slug);

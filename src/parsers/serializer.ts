@@ -76,6 +76,20 @@ function idPrefix(id: string, autoId: string): string {
   return id === autoId ? "" : `{#${id}} `;
 }
 
+/** Quotes heading attribute values that contain spaces or punctuation. */
+function attributeValue(value: string): string {
+  if (/^[A-Za-z0-9_.,-]+$/.test(value)) {
+    return value;
+  }
+  if (!value.includes('"')) {
+    return `"${value}"`;
+  }
+  if (!value.includes("'")) {
+    return `'${value}'`;
+  }
+  return `"${value.replace(/"/g, "")}"`;
+}
+
 function optionsBlock(
   options: readonly { id: string; text: string }[],
   correctIds: ReadonlySet<string>,
@@ -193,6 +207,15 @@ function questionHeading(question: Question): string {
   if (question.tags.length > 0) {
     attributes.push(`tags=${question.tags.join(",")}`);
   }
+  if (question.pool !== undefined) {
+    attributes.push(`pool=${attributeValue(question.pool)}`);
+  }
+  if (question.type === "terminal-output") {
+    attributes.push(`command=${attributeValue(question.command)}`);
+    if (question.shell !== "bash") {
+      attributes.push(`shell=${attributeValue(question.shell)}`);
+    }
+  }
   const title = question.title === undefined ? "" : `${question.title} `;
   return `## ${title}{${attributes.join(" ")}}`;
 }
@@ -238,6 +261,19 @@ export function serializeQuestionToMarkdown(question: Question): string {
           ),
         );
       }
+      break;
+    case "terminal-output":
+      blocks.push(optionsBlock(question.options, new Set([question.correctOptionId])));
+      break;
+    case "cloze":
+      blocks.push(
+        directive(
+          "blanks",
+          question.blanks
+            .map((blank) => listItem("- ", blank.acceptedAnswers.join(", "), `{#${blank.id}} `))
+            .join("\n"),
+        ),
+      );
       break;
   }
 

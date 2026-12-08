@@ -1,6 +1,9 @@
 import { render } from "preact";
 import type { CompiledQuiz } from "../../schema";
 import { QuizApp } from "../components/QuizApp";
+import { SharedResultView } from "../components/SharedResultView";
+import { createMessages, MessagesProvider, type UiMessagesConfig } from "../i18n";
+import { sharedResultFromHash } from "../share";
 import "../styles/index.css";
 
 function readEmbeddedJson<T>(id: string): T | undefined {
@@ -17,6 +20,17 @@ function readEmbeddedJson<T>(id: string): T | undefined {
 
 const root = document.getElementById("wqf-root");
 const quiz = readEmbeddedJson<CompiledQuiz>("wqf-quiz-data");
+const ui = readEmbeddedJson<UiMessagesConfig>("wqf-ui-data");
+const shared = sharedResultFromHash(location.hash);
 if (root !== null && quiz !== undefined) {
-  render(<QuizApp quiz={quiz} />, root);
+  render(
+    <MessagesProvider messages={createMessages(ui?.messages)}>
+      {shared !== undefined && shared.quiz === quiz.slug ? (
+        <SharedResultView quiz={quiz} result={shared} />
+      ) : (
+        <QuizApp quiz={quiz} />
+      )}
+    </MessagesProvider>,
+    root,
+  );
 }
