@@ -243,6 +243,28 @@ describe("buildSite", () => {
     expect(catalogData.logo).toMatch(/^\/assets\/logo-[0-9a-f]{8}\.svg$/);
   });
 
+  it("embeds quiz sources when includeSources is enabled", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quiz.config.json"),
+      JSON.stringify({
+        quizzesDir: "./quizzes",
+        outDir: "./dist",
+        includeSources: true,
+      }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+    const catalog = JSON.parse(readFileSync(join(dir, "dist", "data", "catalog.json"), "utf8")) as {
+      quizzes: { slug: string; source?: { format: string; text: string } }[];
+    };
+    const alpha = catalog.quizzes.find((entry) => entry.slug === "alpha-quiz");
+    expect(alpha?.source?.format).toBe("json");
+    expect(alpha?.source?.text).toContain("schemaVersion");
+    const beta = catalog.quizzes.find((entry) => entry.slug === "beta-quiz");
+    expect(beta?.source?.format).toBe("md");
+  });
+
   it("copies and links a configured favicon", async () => {
     writeWorkspace(dir);
     writeFileSync(join(dir, "favicon.svg"), "<svg xmlns='http://www.w3.org/2000/svg'></svg>");

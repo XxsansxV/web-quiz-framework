@@ -32,6 +32,8 @@ export const SiteConfigSchema = z.object({
   locale: z.string().min(1).default("en"),
   /** Overrides for framework UI strings (see docs/GUIDE.md). */
   messages: z.record(z.string(), z.string()).default({}),
+  /** Embed each quiz's source file in the catalog for an interactive source viewer. */
+  includeSources: z.boolean().default(false),
 });
 
 /** Fully-resolved site configuration (all defaults applied). */

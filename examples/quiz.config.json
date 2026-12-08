@@ -8,5 +8,12 @@
   "colorScheme": "auto",
   "customCss": "./styles/custom.css",
   "favicon": "./quizzes/assets/wqf-logo.svg",
-  "logo": "./quizzes/assets/wqf-logo.svg"
+  "logo": "./quizzes/assets/wqf-logo.svg",
+  "includeSources": true,
+  "footerLinks": [
+    {
+      "label": "Documentation",
+      "href": "./docs/index.html"
+    }
+  ]
 }

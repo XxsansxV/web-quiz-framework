@@ -186,6 +186,7 @@ describe("CatalogApp", () => {
               difficulty: "beginner",
               tags: ["x"],
               questionCount: 2,
+              source: { format: "json", text: '{"schemaVersion":"1.0"}' },
             },
           ],
         }}
@@ -197,6 +198,8 @@ describe("CatalogApp", () => {
     expect(html).toContain('href="quizzes/alpha/index.html"');
     expect(html).toContain("Not started");
     expect(html).toContain("Start quiz");
+    expect(html).toContain("View source (JSON)");
+    expect(html).toContain('{&quot;schemaVersion&quot;:&quot;1.0&quot;}');
   });
 });
 

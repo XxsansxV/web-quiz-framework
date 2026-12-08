@@ -32,6 +32,10 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(cards).toHaveCount(2);
 
+  const source = page.locator(".wqf-quiz-card__source").first();
+  await source.locator("summary").click();
+  await expect(source.locator("pre")).toContainText("schemaVersion");
+
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("radio", { name: "Dark", exact: true }).check();
   await expect(page.locator("html")).toHaveAttribute("data-wqf-color-scheme", "dark");

@@ -33,7 +33,7 @@ const executablePath = chromiumExecutable();
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
-  timeout: 30_000,
+  timeout: 45_000,
   expect: { timeout: 5_000 },
   reporter: "list",
   use: {

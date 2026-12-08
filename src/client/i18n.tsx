@@ -164,6 +164,7 @@ export const EN_MESSAGES = {
   "catalog.question.other": "{count} questions",
   "catalog.minutes": "~{minutes} min",
   "catalog.quizzes": "Quizzes",
+  "catalog.viewSource": "View source ({format})",
 
   "selfReview.title": "Self-assessment review",
   "selfReview.description":

@@ -62,6 +62,8 @@ interface LoadedQuiz {
   file: string;
   quiz: QuizDocument;
   slug: string;
+  source: string;
+  format: "json" | "md";
 }
 
 interface CompiledQuizEntry extends LoadedQuiz {
@@ -207,7 +209,13 @@ function loadQuizzes(
       diagnostics.push(...result.diagnostics);
       continue;
     }
-    loaded.push({ file, quiz: result.quiz, slug: resolveQuizSlug(result.quiz) });
+    loaded.push({
+      file,
+      quiz: result.quiz,
+      slug: resolveQuizSlug(result.quiz),
+      source,
+      format: extname(file).toLowerCase() === ".md" ? "md" : "json",
+    });
   }
   return loaded;
 }
@@ -339,7 +347,7 @@ function copyMediaAssets(outDir: string, assets: readonly MediaAsset[]): void {
   }
 }
 
-function toCatalogEntry(entry: CompiledQuizEntry): CatalogQuizEntry {
+function toCatalogEntry(entry: CompiledQuizEntry, includeSources: boolean): CatalogQuizEntry {
   return {
     slug: entry.slug,
     title: entry.compiled.title,
@@ -349,6 +357,7 @@ function toCatalogEntry(entry: CompiledQuizEntry): CatalogQuizEntry {
     tags: entry.compiled.tags,
     estimatedMinutes: entry.compiled.estimatedMinutes,
     questionCount: entry.compiled.questions.length,
+    ...(includeSources ? { source: { format: entry.format, text: entry.source } } : {}),
   };
 }
 
@@ -583,7 +592,9 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     title: config.title,
     description: config.description,
     ...(logoHref === undefined ? {} : { logo: logoHref }),
-    quizzes: compiled.map(toCatalogEntry).sort((a, b) => a.title.localeCompare(b.title)),
+    quizzes: compiled
+      .map((entry) => toCatalogEntry(entry, config.includeSources))
+      .sort((a, b) => a.title.localeCompare(b.title)),
   };
   mkdirSync(join(outDir, "data"), { recursive: true });
   writeFileSync(

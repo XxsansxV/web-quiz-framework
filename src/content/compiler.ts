@@ -252,6 +252,48 @@ async function compileQuestion(
   }
 }
 
+/** Languages loaded for general Markdown rendering (docs, handouts). */
+const GENERAL_CODE_LANGUAGES = [
+  "bash",
+  "css",
+  "diff",
+  "html",
+  "js",
+  "json",
+  "jsx",
+  "markdown",
+  "python",
+  "sh",
+  "sql",
+  "text",
+  "ts",
+  "tsx",
+  "xml",
+  "yaml",
+] as const;
+
+/**
+ * Compiles arbitrary Markdown into sanitized HTML with the same
+ * GFM + KaTeX + Shiki + sanitize pipeline used for quiz content.
+ */
+export async function compileRichText(markdown: string): Promise<string> {
+  const processor = unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkMath)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(rehypeRaw)
+    .use(rehypeKatex)
+    .use(rehypeShiki, {
+      themes: { light: "github-light", dark: "github-dark" },
+      defaultColor: false,
+      langs: [...GENERAL_CODE_LANGUAGES] as NonNullable<RehypeShikiOptions["langs"]>,
+    })
+    .use(rehypeSanitize, wqfSanitizeSchema)
+    .use(rehypeStringify);
+  return String(await processor.process(markdown)).trim();
+}
+
 /**
  * Compiles every rich-text field of a quiz into sanitized HTML at build time
  * (Markdown + GFM + KaTeX + Shiki), resolves local media assets, and returns the

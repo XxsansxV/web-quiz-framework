@@ -47,6 +47,7 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
     "build:examples": "tsx src/cli/index.ts build -c examples/quiz.config.json",
+    "build:docs": "tsx scripts/build-docs.ts",
     "test:e2e": "playwright test",
     "test:package": "node scripts/test-package.mjs",
     "format": "prettier --write .",

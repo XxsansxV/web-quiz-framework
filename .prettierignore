@@ -2,6 +2,7 @@ node_modules/
 dist/
 bin/
 client/
+docs-site/
 coverage/
 package-lock.json
 *.md

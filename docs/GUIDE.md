@@ -228,6 +228,7 @@ The results screen also provides:
 | `analyticsSnippet` | — | Trusted HTML/JS injected before `</body>` (analytics hook) |
 | `locale` | `"en"` | BCP-47 tag for `<html lang>` and the UI language |
 | `messages` | `{}` | Overrides for framework UI strings (see below) |
+| `includeSources` | `false` | Embed each quiz's source file in the catalog for an expandable source viewer |
 
 Paths are resolved relative to the config file, so `wqf build -c examples/quiz.config.json` works from any directory.
 

@@ -1214,6 +1214,33 @@
     gap: 0.35rem;
   }
 
+  .wqf-quiz-card__source {
+    font-size: 0.8125rem;
+  }
+
+  .wqf-quiz-card__source summary {
+    cursor: pointer;
+    color: var(--wqf-accent);
+    font-weight: 600;
+  }
+
+  .wqf-quiz-card__source pre {
+    max-height: 18rem;
+    margin: 0.5rem 0 0;
+    padding: 0.65rem 0.75rem;
+    overflow: auto;
+    background: var(--wqf-surface-muted);
+    border: 1px solid var(--wqf-border);
+    border-radius: var(--wqf-radius-md);
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
+  .wqf-quiz-card__source code {
+    font-family: var(--wqf-font-mono);
+    white-space: pre;
+  }
+
   .wqf-results__review {
     display: flex;
     flex-direction: column;

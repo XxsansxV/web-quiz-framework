@@ -132,6 +132,36 @@
     overflow-y: hidden;
   }
 
+  /* Shiki emits dual-theme CSS variables; map them to the active color scheme. */
+  .wqf-rich pre.shiki {
+    background-color: var(--shiki-light-bg, var(--wqf-surface-muted));
+  }
+
+  .wqf-rich pre.shiki,
+  .wqf-rich pre.shiki span {
+    color: var(--shiki-light);
+  }
+
+  [data-wqf-color-scheme="dark"] .wqf-rich pre.shiki {
+    background-color: var(--shiki-dark-bg, var(--wqf-surface-muted));
+  }
+
+  [data-wqf-color-scheme="dark"] .wqf-rich pre.shiki,
+  [data-wqf-color-scheme="dark"] .wqf-rich pre.shiki span {
+    color: var(--shiki-dark);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    [data-wqf-color-scheme="auto"] .wqf-rich pre.shiki {
+      background-color: var(--shiki-dark-bg, var(--wqf-surface-muted));
+    }
+
+    [data-wqf-color-scheme="auto"] .wqf-rich pre.shiki,
+    [data-wqf-color-scheme="auto"] .wqf-rich pre.shiki span {
+      color: var(--shiki-dark);
+    }
+  }
+
   .wqf-rich p {
     margin: 0 0 0.75em;
   }

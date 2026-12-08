@@ -15,6 +15,8 @@ export interface CatalogQuizEntry {
   tags: string[];
   estimatedMinutes?: number;
   questionCount: number;
+  /** Present when `includeSources` is enabled in the site config. */
+  source?: { format: "json" | "md"; text: string };
 }
 
 export interface CatalogData {

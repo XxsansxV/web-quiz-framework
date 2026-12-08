@@ -14,6 +14,7 @@ describe("SiteConfigSchema", () => {
       footerLinks: [],
       locale: "en",
       messages: {},
+      includeSources: false,
     });
   });
 

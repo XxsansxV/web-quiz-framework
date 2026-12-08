@@ -20,6 +20,8 @@ export interface CatalogQuizEntry {
   tags: string[];
   estimatedMinutes?: number;
   questionCount: number;
+  /** Present when the site config enables `includeSources`. */
+  source?: { format: "json" | "md"; text: string };
 }
 
 export interface CatalogData {
@@ -350,6 +352,18 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                         </span>
                       ))}
                     </p>
+                  )}
+                  {quiz.source !== undefined && (
+                    <details class="wqf-quiz-card__source">
+                      <summary>
+                        {t("catalog.viewSource", {
+                          format: quiz.source.format === "md" ? "Markdown" : "JSON",
+                        })}
+                      </summary>
+                      <pre>
+                        <code>{quiz.source.text}</code>
+                      </pre>
+                    </details>
                   )}
                   <div class="wqf-quiz-card__footer">
                     <div class="wqf-quiz-card__badges">
