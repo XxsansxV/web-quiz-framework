@@ -1,0 +1,102 @@
+# Contributing
+
+Thanks for helping improve `web-quiz-framework`! This project is a schema-driven static quiz generator with a pure grading engine and a Preact client, so contributions are expected to keep every layer in sync.
+
+## Before You Start
+
+Read these first (in this order):
+
+1. [AGENTS.md](./AGENTS.md) — non-negotiable architectural invariants and module boundaries.
+2. [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — pipeline, module responsibilities, output layout.
+3. [docs/SCHEMA.md](./docs/SCHEMA.md) — canonical quiz data, Markdown authoring, grading formulas.
+4. [docs/DESIGN.md](./docs/DESIGN.md) — UX, accessibility, theming and CSS conventions.
+5. [docs/GUIDE.md](./docs/GUIDE.md) and [docs/PLAN.md](./docs/PLAN.md) when touching authoring or scope.
+
+## Setup
+
+Requires Node.js `>= 20` and npm.
+
+```bash
+npm install
+npm run build          # bundles the CLI into bin/cli/index.js
+node bin/cli/index.js --help
+npm run build:examples # builds the examples/ workspace into examples/dist
+```
+
+## Scripts
+
+| Script | Purpose |
+| --- | --- |
+| `npm run build` | Bundle the CLI with tsup (`bin/cli/index.js`). |
+| `npm run dev -- <args>` | Run the CLI from source with tsx. |
+| `npm run typecheck` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`). |
+| `npm test` | Vitest unit/integration suite. |
+| `npm run test:watch` | Vitest in watch mode. |
+| `npm run test:coverage` | Vitest with V8 coverage. |
+| `npm run test:e2e` | Playwright suite against a built examples site. |
+| `npm run lint` | ESLint (flat config, typescript-eslint). |
+| `npm run format` / `format:check` | Prettier. |
+| `npm run schema:export` | Regenerate `schemas/quiz.schema.json`. |
+| `npm run build:examples` | Build the `examples/` workspace. |
+
+Run a single test file with `npx vitest run tests/engine/grading.test.ts`, or a single Playwright test with `npx playwright test tests/e2e/quiz.spec.ts -g "keyboard"`.
+
+## Architecture Rules (Summary)
+
+- **One canonical schema** in `src/schema/` (Zod). Both `.json` and `.md` inputs compile to the same `QuizDocument`.
+- **The engine is pure**: `src/engine/` has no DOM, no Preact, no Node built-ins. Keep it deterministic and headlessly testable.
+- **Rich content is compiled at build time** in `src/content/` and always passes through `rehype-sanitize` last. Never render unsanitized HTML.
+- **Strict module boundaries** (see the table in AGENTS.md). For example, `src/client/` may not import from `src/content/` or `src/generator/`; shared types live in `src/schema/`.
+- **CSS isolation**: `.wqf-` classes, `--wqf-` custom properties, and the ordered `@layer` cascade (`wqf-reset`, `wqf-tokens`, `wqf-base`, `wqf-components`, `wqf-theme`, `wqf-overrides`). No external CSS frameworks.
+- **Accessibility is non-negotiable**: every question type must be fully keyboard operable with semantic HTML and visible `:focus-visible` rings.
+
+## Making Changes
+
+### Adding or changing a question field or type
+
+Update all affected layers in one change:
+
+1. `src/schema/` (Zod) and regenerate `schemas/quiz.schema.json` with `npm run schema:export`.
+2. `src/parsers/markdown.ts` (directive/attribute parsing) and `src/parsers/serializer.ts`.
+3. `src/content/compiler.ts` (compile any rich-text field).
+4. `src/engine/` (grading, shuffling, answer validation).
+5. `src/client/components/questions/` (component, accessibility, review rendering).
+6. `docs/SCHEMA.md` and `docs/DESIGN.md` (and `README.md` if the type list changes).
+7. Tests: schema, Markdown/JSON parity, grading edge cases, UI behavior.
+
+### Changing CLI flags or commands
+
+Update `src/cli/`, `README.md`, `docs/ARCHITECTURE.md` and `docs/GUIDE.md`.
+
+### Changing tokens or themes
+
+Update the theme CSS files and `docs/DESIGN.md`.
+
+## Code Style
+
+- TypeScript strict mode, ESM only, explicit return types on public APIs.
+- Prefer small, pure functions; no speculative abstractions.
+- Comments explain *why*, not *what*.
+- Run `npm run format` before committing; CI-style checks are `npm run typecheck && npm test && npm run lint && npm run test:e2e`.
+
+## Tests
+
+- Use **Vitest** for schema, parser, content, engine, CLI, and client tests (`tests/` mirrors `src/`).
+- Use **Playwright** for browser flows (`tests/e2e/`).
+- Keep grading tests exhaustive: partial-credit bounds, normalization, deterministic shuffle invariants, session transitions.
+- Bug fixes should include a regression test.
+
+## Commits and Pull Requests
+
+- Keep commits focused and describe the behavior change (this repo's history prefixes AI-authored commits with `(ft. OpenCode)`).
+- Reference the phase or doc section when relevant.
+- Include docs and tests with the implementation, not as a follow-up.
+- Do not commit build output (`bin/`, `dist/`, `examples/dist/`, coverage or Playwright artifacts) — they are gitignored.
+
+## Reporting Issues
+
+Include the command you ran, the quiz file (or a minimal reproduction), expected vs. actual behavior, and the full diagnostic output. `wqf validate <path> --format json` is the most useful form for parse/schema errors.
+
+## License
+
+By contributing you agree that your contributions are licensed under the project's [MIT License](./LICENSE).

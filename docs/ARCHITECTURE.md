@@ -117,6 +117,7 @@ Commands:
 ```text
 web-quiz-framework/
 ├── AGENTS.md
+├── CONTRIBUTING.md
 ├── LICENSE
 ├── README.md
 ├── package.json

@@ -46,6 +46,7 @@ The framework ships a CLI (`wqf` / `web-quiz`) for authoring, validation, local 
 All contributors—human or AI agent—should read the documentation below before modifying or adding code so implementations remain aligned:
 
 - [**AGENTS.md**](./AGENTS.md) — Contributor & AI-agent guardrails, architectural invariants, module boundaries, and change checklists.
+- [**CONTRIBUTING.md**](./CONTRIBUTING.md) — Setup, scripts, architecture rules, and the change/test checklist for contributors.
 - [**docs/GUIDE.md**](./docs/GUIDE.md) — Practical guide to authoring quizzes, configuring the site, theming, and deploying the generated pages.
 - [**docs/ARCHITECTURE.md**](./docs/ARCHITECTURE.md) — End-to-end build and runtime pipeline, module responsibilities, tech stack rationale, security model, and `localStorage` contract.
 - [**docs/SCHEMA.md**](./docs/SCHEMA.md) — Complete canonical JSON schema (`schemaVersion: "1.0"`), Markdown `.md` directive syntax, grading formulas, and validation rules for all question types.
