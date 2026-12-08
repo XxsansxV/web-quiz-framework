@@ -8,7 +8,7 @@ describe("schemas/quiz.schema.json", () => {
       new URL("../../schemas/quiz.schema.json", import.meta.url),
       "utf8",
     );
-    expect(generateQuizJsonSchema()).toBe(committed);
+    expect(JSON.parse(generateQuizJsonSchema())).toEqual(JSON.parse(committed));
   });
 
   it("describes every question variant", () => {

@@ -4,6 +4,7 @@ bin/
 coverage/
 package-lock.json
 *.md
+schemas/quiz.schema.json
 test-results/
 playwright-report/
 blob-report/
