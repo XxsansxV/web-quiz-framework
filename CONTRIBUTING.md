@@ -34,6 +34,7 @@ npm run build:examples # builds the examples/ workspace into examples/dist
 | `npm run test:watch` | Vitest in watch mode. |
 | `npm run test:coverage` | Vitest with V8 coverage. |
 | `npm run test:e2e` | Playwright suite against a built examples site. |
+| `npm run test:package` | Packs the package, installs it in a temp consumer, and builds a scaffolded site. |
 | `npm run lint` | ESLint (flat config, typescript-eslint). |
 | `npm run format` / `format:check` | Prettier. |
 | `npm run schema:export` | Regenerate `schemas/quiz.schema.json`. |

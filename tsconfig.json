@@ -20,5 +20,12 @@
     "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "vitest.config.ts", "tsup.config.ts", "playwright.config.ts"]
+  "include": [
+    "src",
+    "tests",
+    "vitest.config.ts",
+    "tsup.config.ts",
+    "vite.client.config.ts",
+    "playwright.config.ts"
+  ]
 }

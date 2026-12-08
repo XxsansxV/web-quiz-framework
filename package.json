@@ -4,8 +4,14 @@
   "description": "Schema-driven static quiz site generator and client-side assessment framework.",
   "keywords": [
     "utility",
+    "web",
     "quiz",
+    "framework",
     "sdk",
+    "markdown",
+    "json",
+    "education",
+    "learning",
     "preact"
   ],
   "homepage": "https://github.com/XxsansxV/web-quiz-framework",
@@ -26,10 +32,12 @@
   },
   "files": [
     "bin",
+    "client",
     "schemas"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && npm run build:client",
+    "build:client": "vite build --config vite.client.config.ts",
     "prepublishOnly": "npm run build",
     "dev": "tsx src/cli/index.ts",
     "schema:export": "tsx src/schema/export-json-schema.ts",
@@ -40,6 +48,7 @@
     "lint": "eslint .",
     "build:examples": "tsx src/cli/index.ts build -c examples/quiz.config.json",
     "test:e2e": "playwright test",
+    "test:package": "node scripts/test-package.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

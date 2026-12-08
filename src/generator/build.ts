@@ -514,7 +514,20 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
 
   const frameworkRoot = fileURLToPath(new URL("../../", import.meta.url));
   try {
-    await buildClientBundles(frameworkRoot, outDir, basePath);
+    if (existsSync(join(frameworkRoot, "src", "client", "entries", "catalog.tsx"))) {
+      // Development checkout: build the client from source.
+      await buildClientBundles(frameworkRoot, outDir, basePath);
+    } else if (existsSync(join(frameworkRoot, "client", ".vite", "manifest.json"))) {
+      // Installed package: use the client assets shipped in the tarball.
+      cpSync(join(frameworkRoot, "client"), join(outDir, "assets"), { recursive: true });
+    } else {
+      diagnostics.push({
+        severity: "error",
+        code: "E_CLIENT_ASSETS_NOT_FOUND",
+        message: "No client source or prebuilt client assets were found in the package.",
+      });
+      return { ok: false, outDir, quizzes: compiled.length, diagnostics };
+    }
   } catch (error) {
     diagnostics.push({
       severity: "error",
