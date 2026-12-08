@@ -127,6 +127,7 @@ web-quiz-framework/
 │   ├── ARCHITECTURE.md
 │   ├── DESIGN.md
 │   ├── GUIDE.md
+│   ├── LLM.md
 │   ├── PLAN.md
 │   └── SCHEMA.md
 ├── schemas/

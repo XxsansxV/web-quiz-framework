@@ -7,8 +7,9 @@ import { runExport } from "./commands/export";
 import { runImport } from "./commands/import";
 import { runInit } from "./commands/init";
 import { runValidate } from "./commands/validate";
+import packageJson from "../../package.json";
 
-const VERSION = "0.1.0";
+const VERSION = packageJson.version;
 
 const USAGE = `wqf - web-quiz-framework CLI
 
