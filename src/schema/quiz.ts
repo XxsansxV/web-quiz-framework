@@ -52,6 +52,8 @@ export const QuizDocumentSchema = z
     title: z.string().min(1, "Quiz title must not be empty"),
     description: z.string().default(""),
     intro: z.string().min(1).optional(),
+    /** Extra stylesheet for this quiz only (path relative to the quiz file). */
+    customCss: z.string().min(1).optional(),
     category: z.string().min(1).optional(),
     difficulty: z.enum(DIFFICULTIES).optional(),
     tags: z.array(z.string().min(1)).default([]),

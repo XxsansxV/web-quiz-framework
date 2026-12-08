@@ -6,5 +6,6 @@
   "basePath": "/",
   "theme": "default",
   "colorScheme": "auto",
-  "customCss": "./styles/custom.css"
+  "customCss": "./styles/custom.css",
+  "favicon": "./quizzes/assets/wqf-logo.svg"
 }

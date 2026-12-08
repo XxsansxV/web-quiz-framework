@@ -93,8 +93,8 @@ describe("buildSite", () => {
     expect(existsSync(join(dist, "quizzes", "alpha-quiz", "index.html"))).toBe(true);
     expect(existsSync(join(dist, "quizzes", "beta-quiz", "index.html"))).toBe(true);
     expect(existsSync(join(dist, "data", "catalog.json"))).toBe(true);
-    expect(existsSync(join(dist, "assets", "katex", "katex.min.css"))).toBe(true);
-    expect(existsSync(join(dist, "assets", "katex", "fonts"))).toBe(true);
+    // No math in this workspace: KaTeX assets are not emitted.
+    expect(existsSync(join(dist, "assets", "katex", "katex.min.css"))).toBe(false);
     expect(existsSync(join(dist, "assets", ".vite", "manifest.json"))).toBe(true);
 
     const mediaDirectory = join(dist, "assets", "media", "alpha-quiz");
@@ -111,11 +111,13 @@ describe("buildSite", () => {
     expect(catalogHtml).toContain('id="wqf-catalog-data"');
     expect(catalogHtml).toContain("/repo/assets/catalog-");
     expect(catalogHtml).toContain('rel="stylesheet"');
+    expect(catalogHtml).toContain('rel="icon"');
+    expect(catalogHtml).toContain("data:image/svg+xml");
 
     const quizHtml = readFileSync(join(dist, "quizzes", "alpha-quiz", "index.html"), "utf8");
     expect(quizHtml).toContain('id="wqf-quiz-data"');
     expect(quizHtml).toContain("/repo/assets/quiz-");
-    expect(quizHtml).toContain("/repo/assets/katex/katex.min.css");
+    expect(quizHtml).not.toContain("katex.min.css");
     expect(quizHtml).toContain("../../assets/media/alpha-quiz/");
   });
 
@@ -204,6 +206,100 @@ describe("buildSite", () => {
     const result = await buildSite({ cwd: dir });
     expect(result.ok).toBe(false);
     expect(result.diagnostics.some((entry) => entry.code === "E_CUSTOM_CSS_NOT_FOUND")).toBe(true);
+  });
+
+  it("copies and links a configured favicon", async () => {
+    writeWorkspace(dir);
+    writeFileSync(join(dir, "favicon.svg"), "<svg xmlns='http://www.w3.org/2000/svg'></svg>");
+    writeFileSync(
+      join(dir, "quiz.config.json"),
+      JSON.stringify({
+        quizzesDir: "./quizzes",
+        outDir: "./dist",
+        favicon: "./favicon.svg",
+      }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+
+    const faviconFiles = readdirSync(join(dir, "dist", "assets")).filter((name) =>
+      name.startsWith("favicon-"),
+    );
+    expect(faviconFiles).toHaveLength(1);
+    expect(faviconFiles[0]).toMatch(/\.svg$/);
+    expect(readFileSync(join(dir, "dist", "index.html"), "utf8")).toContain(faviconFiles[0]!);
+  });
+
+  it("emits KaTeX assets only when a quiz contains math", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quizzes", "gamma.json"),
+      JSON.stringify({
+        schemaVersion: "1.0",
+        id: "gamma-quiz",
+        title: "Gamma Quiz",
+        questions: [
+          {
+            id: "q1",
+            type: "true-false",
+            prompt: "Is $x^2$ a square?",
+            correctAnswer: true,
+          },
+        ],
+      }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+
+    const dist = join(dir, "dist");
+    expect(existsSync(join(dist, "assets", "katex", "katex.min.css"))).toBe(true);
+    expect(readFileSync(join(dist, "quizzes", "gamma-quiz", "index.html"), "utf8")).toContain(
+      "katex.min.css",
+    );
+    expect(readFileSync(join(dist, "quizzes", "alpha-quiz", "index.html"), "utf8")).not.toContain(
+      "katex.min.css",
+    );
+  });
+
+  it("applies per-quiz customCss only to that quiz's page", async () => {
+    writeWorkspace(dir);
+    writeFileSync(join(dir, "quizzes", "alpha.css"), ".wqf-question-card { border-color: red; }");
+    writeFileSync(
+      join(dir, "quizzes", "alpha.json"),
+      JSON.stringify({ ...alphaQuiz, customCss: "./alpha.css" }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+
+    const dist = join(dir, "dist");
+    const quizCssFiles = readdirSync(join(dist, "assets")).filter((name) =>
+      name.startsWith("wqf-quiz-custom-"),
+    );
+    expect(quizCssFiles).toHaveLength(1);
+    const cssFile = quizCssFiles[0];
+    if (cssFile === undefined) {
+      throw new Error("expected a per-quiz CSS file");
+    }
+    expect(readFileSync(join(dist, "assets", cssFile), "utf8")).toContain("@layer wqf-overrides");
+    expect(readFileSync(join(dist, "quizzes", "alpha-quiz", "index.html"), "utf8")).toContain(
+      cssFile,
+    );
+    expect(readFileSync(join(dist, "quizzes", "beta-quiz", "index.html"), "utf8")).not.toContain(
+      cssFile,
+    );
+  });
+
+  it("fails when a per-quiz customCss file is missing", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quizzes", "alpha.json"),
+      JSON.stringify({ ...alphaQuiz, customCss: "./missing.css" }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.some((entry) => entry.code === "E_QUIZ_CUSTOM_CSS_NOT_FOUND")).toBe(
+      true,
+    );
   });
 
   it("fails on duplicate quiz slugs", async () => {

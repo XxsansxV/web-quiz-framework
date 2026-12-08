@@ -21,6 +21,7 @@ export const SiteConfigSchema = z.object({
   theme: z.enum(THEME_NAMES).default("default"),
   colorScheme: z.enum(COLOR_SCHEMES).default("auto"),
   customCss: z.string().min(1).optional(),
+  favicon: z.string().min(1).optional(),
 });
 
 /** Fully-resolved site configuration (all defaults applied). */

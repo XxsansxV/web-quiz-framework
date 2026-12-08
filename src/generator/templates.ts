@@ -27,6 +27,7 @@ export interface CatalogPageOptions {
   site: SiteConfig;
   data: CatalogData;
   assets: PageAssets;
+  faviconHref: string;
   liveReload?: boolean;
 }
 
@@ -34,6 +35,7 @@ export interface QuizPageOptions {
   site: SiteConfig;
   quiz: CompiledQuiz;
   assets: PageAssets;
+  faviconHref: string;
   liveReload?: boolean;
 }
 
@@ -67,6 +69,7 @@ interface DocumentOptions {
   theme: string;
   colorScheme: string;
   stylesheets: string[];
+  faviconHref: string;
   body: string[];
   liveReload?: boolean;
 }
@@ -83,6 +86,7 @@ function renderDocument(options: DocumentOptions): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(options.title)}</title>
+    <link rel="icon" href="${escapeHtml(options.faviconHref)}" />
 ${stylesheets}
   </head>
   <body>
@@ -104,6 +108,7 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
     theme: site.theme,
     colorScheme: site.colorScheme,
     stylesheets: assets.stylesheets,
+    faviconHref: options.faviconHref,
     body: [
       '<div id="wqf-root"></div>',
       `<script type="application/json" id="wqf-catalog-data">${embedJson(data)}</script>`,
@@ -122,6 +127,7 @@ export function renderQuizPage(options: QuizPageOptions): string {
     theme,
     colorScheme: site.colorScheme,
     stylesheets: assets.stylesheets,
+    faviconHref: options.faviconHref,
     body: [
       '<div id="wqf-root"></div>',
       `<script type="application/json" id="wqf-quiz-data">${embedJson(quiz)}</script>`,

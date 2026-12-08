@@ -2,6 +2,7 @@ import { defineConfig } from "tsup";
 
 export default defineConfig({
   entry: { "cli/index": "src/cli/index.ts" },
+  outDir: "bin",
   format: ["esm"],
   platform: "node",
   target: "node20",

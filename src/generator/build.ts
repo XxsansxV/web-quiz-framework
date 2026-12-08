@@ -82,6 +82,27 @@ function withBase(basePath: string, path: string): string {
   return `${normalizeBasePath(basePath)}${path.replace(/^\/+/, "")}`;
 }
 
+/** Inline fallback favicon so pages never 404 on /favicon.ico. */
+const DEFAULT_FAVICON =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2563eb"/><path d="M16 34l10 10 22-24" fill="none" stroke="#fff" stroke-width="8"/></svg>',
+  );
+
+/** Whether any compiled HTML string contains KaTeX output. */
+function containsKatex(value: unknown): boolean {
+  if (typeof value === "string") {
+    return value.includes('class="katex');
+  }
+  if (Array.isArray(value)) {
+    return value.some(containsKatex);
+  }
+  if (value !== null && typeof value === "object") {
+    return Object.values(value).some(containsKatex);
+  }
+  return false;
+}
+
 function loadConfig(
   configPath: string | undefined,
   cwd: string,
@@ -393,6 +414,30 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     }
   }
 
+  let favicon: { content: Buffer; extension: string } | undefined;
+  if (config.favicon !== undefined) {
+    const faviconPath = resolve(configDir, config.favicon);
+    if (!existsSync(faviconPath)) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_FAVICON_NOT_FOUND",
+        message: `favicon file not found: ${faviconPath}`,
+        file: faviconPath,
+      });
+    } else {
+      try {
+        favicon = { content: readFileSync(faviconPath), extension: extname(faviconPath) };
+      } catch (error) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_FAVICON_READ",
+          message: `Could not read favicon: ${error instanceof Error ? error.message : String(error)}`,
+          file: faviconPath,
+        });
+      }
+    }
+  }
+
   const quizzesDir = resolve(configDir, config.quizzesDir);
   if (!existsSync(quizzesDir)) {
     diagnostics.push({
@@ -406,6 +451,35 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
 
   const files = discoverQuizFiles(quizzesDir, diagnostics);
   const loaded = uniqueBySlug(loadQuizzes(files, cwd, diagnostics), cwd, diagnostics);
+
+  const quizCustomCss = new Map<string, string>();
+  for (const entry of loaded) {
+    if (entry.quiz.customCss === undefined) {
+      continue;
+    }
+    const displayPath = relative(cwd, entry.file) || entry.file;
+    const quizCssPath = resolve(dirname(entry.file), entry.quiz.customCss);
+    if (!existsSync(quizCssPath)) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_QUIZ_CUSTOM_CSS_NOT_FOUND",
+        message: `Per-quiz customCss file not found: ${quizCssPath}`,
+        file: displayPath,
+      });
+      continue;
+    }
+    try {
+      quizCustomCss.set(entry.file, readFileSync(quizCssPath, "utf8"));
+    } catch (error) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_QUIZ_CUSTOM_CSS_READ",
+        message: `Could not read per-quiz customCss: ${error instanceof Error ? error.message : String(error)}`,
+        file: displayPath,
+      });
+    }
+  }
+
   const compiled = await compileQuizzes(loaded, cwd, diagnostics);
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     return { ok: false, outDir, quizzes: compiled.length, diagnostics };
@@ -446,7 +520,18 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     customStylesheet = withBase(basePath, `assets/${fileName}`);
   }
 
-  copyKatexAssets(outDir);
+  let faviconHref = DEFAULT_FAVICON;
+  if (favicon !== undefined) {
+    const hash = createHash("sha256").update(favicon.content).digest("hex").slice(0, 8);
+    const fileName = `favicon-${hash}${favicon.extension}`;
+    writeFileSync(join(outDir, "assets", fileName), favicon.content);
+    faviconHref = withBase(basePath, `assets/${fileName}`);
+  }
+
+  // Only ship KaTeX's CSS and fonts when a quiz actually compiled math.
+  if (compiled.some((entry) => containsKatex(entry.compiled))) {
+    copyKatexAssets(outDir);
+  }
   for (const entry of compiled) {
     copyMediaAssets(outDir, entry.assets);
   }
@@ -470,24 +555,35 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     "catalog",
     customStylesheet === undefined ? [] : [customStylesheet],
   );
-  const quizAssets = pageAssets(
-    manifest,
-    basePath,
-    "quiz",
-    customStylesheet === undefined ? [katexStylesheet] : [katexStylesheet, customStylesheet],
-  );
   writeFileSync(
     join(outDir, "index.html"),
     renderCatalogPage({
       site: config,
       data: catalogData,
       assets: catalogAssets,
+      faviconHref,
       liveReload: options.liveReload,
     }),
     "utf8",
   );
 
   for (const entry of compiled) {
+    const quizStylesheets: string[] = [];
+    if (containsKatex(entry.compiled)) {
+      quizStylesheets.push(katexStylesheet);
+    }
+    if (customStylesheet !== undefined) {
+      quizStylesheets.push(customStylesheet);
+    }
+    const quizCustom = quizCustomCss.get(entry.file);
+    if (quizCustom !== undefined) {
+      const wrapped = `@layer wqf-overrides {\n${quizCustom.trimEnd()}\n}\n`;
+      const hash = createHash("sha256").update(wrapped).digest("hex").slice(0, 8);
+      const fileName = `wqf-quiz-custom-${hash}.css`;
+      writeFileSync(join(outDir, "assets", fileName), wrapped, "utf8");
+      quizStylesheets.push(withBase(basePath, `assets/${fileName}`));
+    }
+
     const quizDir = join(outDir, "quizzes", entry.slug);
     mkdirSync(quizDir, { recursive: true });
     writeFileSync(
@@ -495,7 +591,8 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
       renderQuizPage({
         site: config,
         quiz: entry.compiled,
-        assets: quizAssets,
+        assets: pageAssets(manifest, basePath, "quiz", quizStylesheets),
+        faviconHref,
         liveReload: options.liveReload,
       }),
       "utf8",

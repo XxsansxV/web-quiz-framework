@@ -190,6 +190,7 @@ Each quiz page contains its compiled quiz payload, so it runs from any static fi
 | `theme` | `"default"` | `default`, `minimal`, or `vibrant` |
 | `colorScheme` | `"auto"` | `auto` (browser preference), `light`, or `dark` |
 | `customCss` | — | Stylesheet injected into `@layer wqf-overrides` |
+| `favicon` | built-in inline icon | Browser tab icon (path relative to the config file) |
 
 Paths are resolved relative to the config file, so `wqf build -c examples/quiz.config.json` works from any directory.
 
@@ -211,6 +212,8 @@ Custom CSS wins without `!important` because it is appended to the last cascade 
 ```
 
 Core tokens include `--wqf-bg`, `--wqf-surface`, `--wqf-text`, `--wqf-accent`, `--wqf-correct`, `--wqf-partial`, `--wqf-incorrect`, `--wqf-radius-md`, and `--wqf-font-sans`.
+
+Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON) to load a stylesheet only on that quiz's page. It is appended to `@layer wqf-overrides` after the site-level custom CSS.
 
 ## 9. Building & Deploying
 

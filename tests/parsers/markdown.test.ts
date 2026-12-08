@@ -201,6 +201,12 @@ describe("Markdown <-> JSON parity", () => {
     expect(markdownQuiz).toEqual(jsonQuiz);
   });
 
+  it("round-trips a per-quiz customCss path through frontmatter", () => {
+    const jsonQuiz = { ...parseJsonOrThrow(allTypesJson), customCss: "./styles/alpha.css" };
+    const markdownQuiz = parseMarkdownOrThrow(serializeQuizToMarkdown(jsonQuiz));
+    expect(markdownQuiz).toEqual(jsonQuiz);
+  });
+
   it("round-trips regex-based short answers (including slashes)", () => {
     const source = [
       "---",

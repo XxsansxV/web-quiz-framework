@@ -8,14 +8,16 @@
     "node": ">=20"
   },
   "bin": {
-    "wqf": "./dist/cli/index.js",
-    "web-quiz": "./dist/cli/index.js"
+    "wqf": "./bin/cli/index.js",
+    "web-quiz": "./bin/cli/index.js"
   },
   "files": [
-    "dist"
+    "bin",
+    "schemas"
   ],
   "scripts": {
     "build": "tsup",
+    "prepublishOnly": "npm run build",
     "dev": "tsx src/cli/index.ts",
     "schema:export": "tsx src/schema/export-json-schema.ts",
     "typecheck": "tsc --noEmit",

@@ -46,6 +46,9 @@ function frontmatterFor(quiz: QuizDocument): Record<string, unknown> {
   if (quiz.author !== undefined) {
     frontmatter["author"] = quiz.author;
   }
+  if (quiz.customCss !== undefined) {
+    frontmatter["customCss"] = quiz.customCss;
+  }
   if (quiz.estimatedMinutes !== undefined) {
     frontmatter["estimatedMinutes"] = quiz.estimatedMinutes;
   }

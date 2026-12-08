@@ -24,12 +24,14 @@ describe("SiteConfigSchema", () => {
       theme: "vibrant",
       colorScheme: "dark",
       customCss: "./styles/brand.css",
+      favicon: "./favicon.svg",
     });
 
     expect(config.title).toBe("Engineering Assessments");
     expect(config.theme).toBe("vibrant");
     expect(config.colorScheme).toBe("dark");
     expect(config.customCss).toBe("./styles/brand.css");
+    expect(config.favicon).toBe("./favicon.svg");
   });
 
   it("exposes the same defaults through DEFAULT_SITE_CONFIG", () => {

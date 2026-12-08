@@ -30,6 +30,10 @@
       "type": "string",
       "minLength": 1
     },
+    "customCss": {
+      "type": "string",
+      "minLength": 1
+    },
     "category": {
       "type": "string",
       "minLength": 1

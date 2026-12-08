@@ -15,6 +15,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `title` | `string` | **Yes** | — | Non-empty display title. |
 | `description` | `string` | No | `""` | Short summary shown on catalog cards and quiz header. |
 | `intro` | `string` | No | `undefined` | Optional rich Markdown introductory passage shown before starting/above questions. |
+| `customCss` | `string` | No | `undefined` | Optional extra stylesheet for this quiz only (path relative to the quiz file). |
 | `category` | `string` | No | `undefined` | Grouping label for catalog filtering (e.g., `"Programming"`). |
 | `difficulty` | `"beginner" \| "intermediate" \| "advanced"` | No | `undefined` | Optional catalog badge and filter value. |
 | `tags` | `string[]` | No | `[]` | Lowercase/display tags for catalog search and filtering. |
