@@ -26,6 +26,7 @@
     "scripts",
     "vitest.config.ts",
     "tsup.config.ts",
+    "tsup.lib.config.ts",
     "vite.client.config.ts",
     "playwright.config.ts"
   ]

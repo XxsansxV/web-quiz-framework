@@ -199,7 +199,7 @@ describe("CatalogApp", () => {
     expect(html).toContain("Not started");
     expect(html).toContain("Start quiz");
     expect(html).toContain("View source (JSON)");
-    expect(html).toContain('{&quot;schemaVersion&quot;:&quot;1.0&quot;}');
+    expect(html).toContain("{&quot;schemaVersion&quot;:&quot;1.0&quot;}");
   });
 });
 

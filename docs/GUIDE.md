@@ -278,6 +278,52 @@ Every page ships without extra configuration:
 - Open Graph and Twitter meta tags (`og:title`, `og:description`, `og:type`, `og:site_name`, `twitter:card`) for link previews.
 - A built-in inline favicon unless `favicon` is configured.
 
+### 8.3 Embedding the Client
+
+The same components and state layer can be used inside your own Preact site (React apps via `preact/compat`):
+
+```tsx
+import { QuizProvider, QuestionView, useQuizContext } from "web-quiz-framework";
+import "web-quiz-framework/styles.css";
+
+function CurrentQuestion() {
+  const quiz = useQuizContext();
+  const question = quiz.currentQuestion;
+  if (question === undefined) return null;
+  return (
+    <QuestionView
+      question={question}
+      answer={quiz.answers[question.id]}
+      onChange={(answer) => quiz.setAnswer(question.id, answer)}
+      result={quiz.getResult(question.id)}
+      showCorrectAnswer
+      seed={quiz.quiz.slug}
+    />
+  );
+}
+
+export function App({ quiz }) {
+  return (
+    <QuizProvider quiz={quiz}>
+      <CurrentQuestion />
+    </QuizProvider>
+  );
+}
+```
+
+Or call `useQuiz({ quiz })` directly and skip the provider. It returns the session, the presented questions (pools applied), the current index, answers, aggregate score, and the actions `setAnswer`, `check`, `next`, `previous`, `goTo`, `finish`, `retry`, `setFeedbackMode`, and `setDeadline`.
+
+Available entry points:
+
+| Import | Contents |
+| --- | --- |
+| `web-quiz-framework` / `web-quiz-framework/client` | Components, `useQuiz`, `QuizProvider`, `useQuizContext`, i18n helpers |
+| `web-quiz-framework/engine` | Pure grading, session, and shuffle functions |
+| `web-quiz-framework/schema` | Zod schemas and TypeScript types |
+| `web-quiz-framework/styles.css` | Framework styles (including the theme presets) |
+
+`useQuiz` and the components expect a `CompiledQuiz` payload - the same JSON embedded in a generated page as `wqf-quiz-data`.
+
 ## 9. Building & Deploying
 
 ```bash

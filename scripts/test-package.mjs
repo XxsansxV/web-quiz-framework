@@ -53,6 +53,32 @@ try {
     throw new Error(`Expected "${expected}", got "${version}"`);
   }
 
+  // The embeddable library entries must resolve and expose their public API.
+  writeFileSync(
+    join(consumer, "library-check.mjs"),
+    `import { existsSync } from "node:fs";
+const [root, client, engine, schema] = await Promise.all([
+  import("web-quiz-framework"),
+  import("web-quiz-framework/client"),
+  import("web-quiz-framework/engine"),
+  import("web-quiz-framework/schema"),
+]);
+if (
+  typeof root.useQuiz !== "function" ||
+  typeof client.QuizProvider !== "function" ||
+  typeof engine.gradeQuestion !== "function" ||
+  typeof schema.QuizDocumentSchema?.parse !== "function"
+) {
+  throw new Error("library exports are incomplete");
+}
+if (!existsSync("node_modules/web-quiz-framework/lib/styles.css")) {
+  throw new Error("styles.css was not shipped");
+}
+console.log("library exports ok");
+`,
+  );
+  run(process.execPath, ["library-check.mjs"], { cwd: consumer });
+
   run(bin, ["init", "site"], { cwd: consumer, ...shellOptions });
   run(bin, ["build"], { cwd: join(consumer, "site"), ...shellOptions });
   if (!existsSync(join(consumer, "site", "dist", "index.html"))) {

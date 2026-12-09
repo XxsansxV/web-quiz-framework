@@ -90,6 +90,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
   - **Quiz Runner App**: Header, progress bar, immediate/deferred feedback toggle, paginated or single-page layout (`layout: "paginated" | "scroll"`), hint drawer, per-question check/submit flow, and final results/review screen.
   - **Question Components**: Dedicated, keyboard-accessible components for `single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer` (including interactive self-assessment rubric checklist), `ordering`, `matching`, `terminal-output`, and `cloze`.
 - Reads pre-compiled `CompiledQuiz` JSON embedded in `<script type="application/json" id="wqf-quiz-data">` (or fetched from sibling JSON) so each quiz page loads instantaneously with no runtime Markdown/KaTeX/Shiki compilation.
+- Also ships an embeddable API: `useQuiz`, `QuizProvider`, `useQuizContext`, and the UI components are exported from the package (`web-quiz-framework`, plus `./engine` and `./schema` subpaths) so other Preact/React sites can reuse the client and pure engine.
 
 ### `src/generator/` — Static Site Generator & Dev Server
 - Loads `quiz.config.json` (defaults applied if omitted).

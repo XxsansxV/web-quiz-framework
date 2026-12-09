@@ -22,6 +22,28 @@
   "bugs": "https://github.com/XxsansxV/web-quiz-framework/issues",
   "type": "module",
   "license": "MIT",
+  "types": "./lib/index.d.ts",
+  "module": "./lib/index.js",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./engine": {
+      "types": "./lib/engine/index.d.ts",
+      "import": "./lib/engine/index.js"
+    },
+    "./schema": {
+      "types": "./lib/schema/index.d.ts",
+      "import": "./lib/schema/index.js"
+    },
+    "./styles.css": "./lib/styles.css",
+    "./package.json": "./package.json"
+  },
   "engines": {
     "node": ">=20"
   },
@@ -33,11 +55,15 @@
   "files": [
     "bin",
     "client",
+    "lib",
     "schemas"
   ],
   "scripts": {
-    "build": "tsup && npm run build:client",
+    "build": "npm run build:cli && npm run build:lib && npm run build:client && npm run build:styles",
+    "build:cli": "tsup",
+    "build:lib": "tsup --config tsup.lib.config.ts",
     "build:client": "vite build --config vite.client.config.ts",
+    "build:styles": "node scripts/copy-lib-styles.mjs",
     "prepublishOnly": "npm run build",
     "dev": "tsx src/cli/index.ts",
     "schema:export": "tsx src/schema/export-json-schema.ts",
@@ -53,11 +79,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
+  "peerDependencies": {
+    "preact": "^10.0.0 || ^11.0.0"
+  },
   "dependencies": {
     "@shikijs/rehype": "^4.6.1",
     "hast-util-sanitize": "^5.0.2",
     "katex": "^0.16.47",
-    "preact": "^11.3.0",
     "rehype-katex": "^7.0.1",
     "rehype-raw": "^7.0.0",
     "rehype-sanitize": "^6.0.0",
@@ -84,6 +112,7 @@
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "happy-dom": "^21.0.4",
+    "preact": "^11.3.0",
     "preact-render-to-string": "^6.8.3",
     "prettier": "^3.10.2",
     "tsup": "^9.0.0",
