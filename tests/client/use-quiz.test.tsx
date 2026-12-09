@@ -80,6 +80,7 @@ describe("useQuiz", () => {
     });
     expect(api?.answers["q1"]).toEqual({ type: "single-choice", selectedOptionId: "a" });
     expect(api?.getResult("q1")).toBeUndefined();
+    expect(api?.hasResult("q1")).toBe(false);
 
     let result: GradeResult | undefined;
     await act(async () => {
@@ -87,6 +88,7 @@ describe("useQuiz", () => {
     });
     expect(result?.status).toBe("correct");
     expect(api?.getResult("q1")?.status).toBe("correct");
+    expect(api?.hasResult("q1")).toBe(true);
     expect(api?.isLocked("q1")).toBe(true);
 
     await act(async () => {

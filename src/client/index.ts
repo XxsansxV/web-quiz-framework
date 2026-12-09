@@ -16,6 +16,8 @@ export { QuestionView } from "./components/questions";
 export type { QuestionComponentProps } from "./components/questions";
 export { QuizApp } from "./components/QuizApp";
 export type { QuizAppProps } from "./components/QuizApp";
+export { QuizPlayer } from "./components/QuizPlayer";
+export type { QuizPlayerProps } from "./components/QuizPlayer";
 export { ResultsView } from "./components/ResultsView";
 export type { ResultsViewProps } from "./components/ResultsView";
 export { RichContent, htmlToText } from "./components/RichContent";

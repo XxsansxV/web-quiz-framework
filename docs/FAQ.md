@@ -68,7 +68,7 @@ Set `locale` and override any UI key with `messages` in `quiz.config.json`. Ques
 The client is Preact; React apps can use `preact/compat` aliasing. The pure engine and schema subpath exports are framework-agnostic.
 
 **In an embedded quiz, how do I know a question has been checked?**
-Use `isLocked(id)` from `useQuiz`, or check `getResult(id) !== undefined`. `score.results` always contains an entry for every presented question, even before checking, so it is not a "checked" signal.
+Use `isLocked(id)` or `hasResult(id)` from `useQuiz`. `getResult(id)` is `undefined` until checked, while `score.results` always contains an entry for every presented question.
 
 ## Building and deploying
 

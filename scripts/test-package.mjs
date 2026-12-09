@@ -79,6 +79,91 @@ console.log("library exports ok");
   );
   run(process.execPath, ["library-check.mjs"], { cwd: consumer });
 
+  // Mount the embed API (QuizProvider + QuestionView) from the packed tarball.
+  run("npm", ["install", "--no-audit", "--no-fund", "--no-save", "preact-render-to-string"], {
+    cwd: consumer,
+  });
+  writeFileSync(
+    join(consumer, "embed-check.mjs"),
+    `import { h } from "preact";
+import { render } from "preact-render-to-string";
+import {
+  createMessages,
+  MessagesProvider,
+  QuestionView,
+  QuizProvider,
+  useQuizContext,
+} from "web-quiz-framework";
+
+const quiz = {
+  schemaVersion: "1.0",
+  id: "embed-quiz",
+  slug: "embed-quiz",
+  title: "Embed Quiz",
+  description: "",
+  tags: [],
+  settings: {
+    defaultFeedbackMode: "immediate",
+    allowFeedbackModeToggle: true,
+    shuffleQuestions: false,
+    shuffleOptions: false,
+    passingScore: 70,
+    showCorrectAnswer: true,
+    allowRetry: true,
+    layout: "paginated",
+    theme: "default",
+    pools: {},
+  },
+  questions: [
+    {
+      id: "q1",
+      type: "true-false",
+      prompt: "<p>Pick one</p>",
+      points: 1,
+      tags: [],
+      correctAnswer: true,
+      labels: { true: "True", false: "False" },
+    },
+  ],
+};
+
+let snapshot;
+function Probe() {
+  const state = useQuizContext();
+  const question = state.questions[0];
+  snapshot = {
+    count: state.questions.length,
+    locked: state.isLocked(question.id),
+    result: state.getResult(question.id),
+    hasResult: state.hasResult(question.id),
+  };
+  return h(QuestionView, {
+    question,
+    answer: state.answers[question.id],
+    onChange: () => {},
+    showCorrectAnswer: false,
+    seed: "embed",
+  });
+}
+
+const html = render(
+  h(
+    MessagesProvider,
+    { messages: createMessages() },
+    h(QuizProvider, { quiz, persist: false }, h(Probe)),
+  ),
+);
+
+if (!html.includes("Pick one")) throw new Error("QuestionView did not render");
+if (snapshot.count !== 1) throw new Error("unexpected question count");
+if (snapshot.locked !== false) throw new Error("isLocked should be false before checking");
+if (snapshot.result !== undefined) throw new Error("getResult should be undefined before checking");
+if (snapshot.hasResult !== false) throw new Error("hasResult should be false before checking");
+console.log("embed fixture ok");
+`,
+  );
+  run(process.execPath, ["embed-check.mjs"], { cwd: consumer });
+
   run(bin, ["init", "site"], { cwd: consumer, ...shellOptions });
   run(bin, ["build"], { cwd: join(consumer, "site"), ...shellOptions });
   if (!existsSync(join(consumer, "site", "dist", "index.html"))) {

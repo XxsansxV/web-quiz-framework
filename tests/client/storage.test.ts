@@ -74,6 +74,15 @@ describe("client storage", () => {
     expect(loadProgress("storage-quiz", quiz, "hash-1", storage)).toEqual(state);
   });
 
+  it("supports per-instance storage keys", () => {
+    const storage = new MemoryStorage();
+    const state = createSession(quiz, { contentHash: "hash-1" });
+    saveProgress(state, storage, "custom-key");
+    expect(storage.getItem("custom-key")).not.toBeNull();
+    expect(loadProgress("storage-quiz", quiz, "hash-1", storage, "custom-key")).toEqual(state);
+    expect(loadProgress("storage-quiz", quiz, "hash-1", storage)).toBeUndefined();
+  });
+
   it("resets a stale draft but keeps score history on hash mismatch", () => {
     const storage = new MemoryStorage();
     let state = createSession(quiz, { contentHash: "old-hash" });

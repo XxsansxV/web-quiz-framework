@@ -328,8 +328,9 @@ Available entry points:
 
 Embedding notes:
 
-- `persist` defaults to `true` (attempt progress is saved to `localStorage`); pass `persist: false` for stateless embeds.
-- `getResult(id)` returns `undefined` until that question is checked. Use `isLocked(id)` (or `getResult(id) !== undefined`) for that decision - `score.results` always has an entry per presented question, including unchecked ones.
+- For a one-line embed use `<QuizPlayer quiz={quiz} />`; it renders a compact one-question-at-a-time player with feedback, navigation, and a result summary. The lower-level pieces remain available for fully custom interfaces.
+- `persist` defaults to `true` (attempt progress is saved to `localStorage`); pass `persist: false` for stateless embeds. When several players for the same quiz share a page, give each a distinct `storageKey`.
+- `getResult(id)` returns `undefined` until that question is checked. Use `isLocked(id)` or `hasResult(id)` for that decision - `score.results` always has an entry per presented question, including unchecked ones.
 - `QuestionView` renders only the question body. Feedback, progress, navigation, and results are separate exports you compose (`QuestionFeedback`, `ResultsView`, …).
 - Import `web-quiz-framework/styles.css` for the default look, then override `--wqf-*` tokens (or use your own markup) for a custom theme.
 

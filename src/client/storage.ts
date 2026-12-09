@@ -50,11 +50,12 @@ export function loadProgress(
   quiz: QuizDocument,
   contentHash: string,
   storage: StorageLike | undefined = defaultStorage(),
+  key: string = progressKey(quizSlug),
 ): SessionState | undefined {
   if (storage === undefined) {
     return undefined;
   }
-  const raw = storage.getItem(progressKey(quizSlug));
+  const raw = storage.getItem(key);
   if (raw === null) {
     return undefined;
   }
@@ -65,8 +66,9 @@ export function loadProgress(
 export function saveProgress(
   state: SessionState,
   storage: StorageLike | undefined = defaultStorage(),
+  key: string = progressKey(state.quizSlug),
 ): void {
-  storage?.setItem(progressKey(state.quizSlug), serializeSession(state));
+  storage?.setItem(key, serializeSession(state));
 }
 
 export function clearProgress(

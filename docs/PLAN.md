@@ -167,10 +167,10 @@ Tracked after the v1 phases completed; nothing here is committed to a release.
 
 ### Embedding API
 
-1. **`getResult()` semantics** - the tester reports (twice) that `getResult(id)` returns a zero-point grade before a question is checked, while `isLocked(id)` is the real "checked" signal. Verify against the published build and either guarantee `undefined` until checked or expose an explicit `hasResult(id)`, and document the distinction loudly in `UseQuizResult`.
-2. **Per-instance storage** - two `useQuiz` instances of the same quiz share the `wqf:progress:v1:<slug>` key because `persist` defaults to `true`. Add a `storageKey`/instance option, or default embedded use to `persist: false`.
-3. **Batteries-included player export** - `QuestionView` is only the question body; embedders must compose progress, `QuestionFeedback`, navigation, and results. Export the full player (e.g. `<QuizPlayer>`) while keeping the pieces available.
-4. **Embed coverage in `test:package`** - mount `QuizProvider` + `QuestionView` in a small fixture from the packed tarball, confirm `styles.css` resolves, and assert `isLocked`/`getResult` semantics.
+1. **`getResult()` / `hasResult()`** (implemented): `getResult(id)` is `undefined` until a question is checked; `hasResult(id)` and `isLocked(id)` expose that state explicitly. `score.results` is the aggregate that always includes every presented question. Covered by unit tests and the packed-package fixture.
+2. **Per-instance storage** (implemented): `useQuiz` accepts a `storageKey` so multiple instances of the same quiz can persist independently. `persist` still defaults to `true`; pass `false` for stateless embeds.
+3. **Batteries-included player** (implemented): `QuizPlayer` renders a compact one-question-at-a-time player with feedback, navigation, retry, and `onComplete`; `QuestionView` and the rest remain exported for custom UIs.
+4. **Embed coverage in `test:package`** (implemented): the packed tarball is installed in a consumer, `QuizProvider` + `QuestionView` are server-rendered, `styles.css` is checked, and `isLocked`/`getResult`/`hasResult` semantics are asserted.
 
 ### Accessibility
 

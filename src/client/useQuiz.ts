@@ -22,6 +22,7 @@ import {
   computeContentHash,
   loadFeedbackMode,
   loadProgress,
+  progressKey,
   saveProgress,
   type StorageLike,
 } from "./storage";
@@ -33,6 +34,8 @@ export interface UseQuizOptions {
   storage?: StorageLike;
   /** Set to false for stateless/embedded use. Defaults to true. */
   persist?: boolean;
+  /** Overrides the localStorage key (use distinct keys for multiple instances). */
+  storageKey?: string;
   /** Pool-selection seed; a random one is generated per attempt by default. */
   seed?: string;
   /** Feedback mode for a fresh attempt (defaults to the saved preference). */
@@ -55,6 +58,8 @@ export interface UseQuizResult {
   isComplete: boolean;
   /** Per-question grade, or `undefined` until that question is checked. */
   getResult: (questionId: string) => GradeResult | undefined;
+  /** Whether a grade exists yet (`getResult(id) !== undefined`). */
+  hasResult: (questionId: string) => boolean;
   /** Whether a question has been checked (and is therefore locked). */
   isLocked: (questionId: string) => boolean;
   setAnswer: (questionId: string, answer: Answer) => void;
@@ -83,12 +88,16 @@ export function useQuiz({
   quiz,
   storage,
   persist = true,
+  storageKey,
   seed,
   initialFeedbackMode,
 }: UseQuizOptions): UseQuizResult {
   const contentHash = useMemo(() => computeContentHash(quiz), [quiz]);
+  const progressStorageKey = storageKey ?? progressKey(quiz.slug);
   const [session, setSession] = useState<SessionState>(() => {
-    const restored = persist ? loadProgress(quiz.slug, quiz, contentHash, storage) : undefined;
+    const restored = persist
+      ? loadProgress(quiz.slug, quiz, contentHash, storage, progressStorageKey)
+      : undefined;
     return (
       restored ??
       createSession(quiz, {
@@ -101,9 +110,9 @@ export function useQuiz({
 
   useEffect(() => {
     if (persist) {
-      saveProgress(session, storage);
+      saveProgress(session, storage, progressStorageKey);
     }
-  }, [session, persist, storage]);
+  }, [session, persist, storage, progressStorageKey]);
 
   const questions = useMemo(() => sessionQuestions(session, quiz), [session, quiz]);
   const score = useMemo(() => gradeSession(session, quiz), [session, quiz]);
@@ -166,6 +175,11 @@ export function useQuiz({
     [session, quiz],
   );
 
+  const hasResult = useCallback(
+    (questionId: string): boolean => getQuestionResult(session, quiz, questionId) !== undefined,
+    [session, quiz],
+  );
+
   const isLocked = useCallback(
     (questionId: string): boolean => session.checkedQuestionIds.includes(questionId),
     [session.checkedQuestionIds],
@@ -184,6 +198,7 @@ export function useQuiz({
     score,
     isComplete: session.status === "completed",
     getResult,
+    hasResult,
     isLocked,
     setAnswer: answer,
     check,

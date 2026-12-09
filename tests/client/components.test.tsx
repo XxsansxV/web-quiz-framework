@@ -4,6 +4,7 @@ import { render } from "preact-render-to-string";
 import { beforeAll, describe, expect, it } from "vitest";
 import { CatalogApp } from "../../src/client/components/CatalogApp";
 import { QuizApp } from "../../src/client/components/QuizApp";
+import { QuizPlayer } from "../../src/client/components/QuizPlayer";
 import { ResultsView } from "../../src/client/components/ResultsView";
 import { SharedResultView } from "../../src/client/components/SharedResultView";
 import { QuestionView } from "../../src/client/components/questions";
@@ -250,5 +251,15 @@ describe("SharedResultView", () => {
     expect(html).toContain("Shared result");
     expect(html).toContain("Take this quiz");
     expect(html).toContain("Incorrect");
+  });
+});
+
+describe("QuizPlayer", () => {
+  it("renders a compact one-question-at-a-time player", () => {
+    const html = render(<QuizPlayer quiz={quiz} persist={false} />);
+    expect(html).toContain("Question 1");
+    expect(html).toContain("Check answer");
+    expect(html).toContain("Next question");
+    expect(html).not.toContain("Question navigator");
   });
 });
