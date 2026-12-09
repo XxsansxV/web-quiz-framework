@@ -199,6 +199,20 @@ describe("client storage", () => {
     expect(csv).toContain("2026-12-07T12:00:00.000Z,3,4,75,true");
   });
 
+  it("does not record the same attempt twice", () => {
+    const storage = new MemoryStorage();
+    const attempt = {
+      score: 3,
+      maxScore: 4,
+      percentage: 75,
+      passed: true,
+      completedAt: "2026-12-07T12:00:00.000Z",
+    };
+    recordAttempt("storage-quiz", attempt, storage);
+    recordAttempt("storage-quiz", attempt, storage);
+    expect(loadAttemptHistory("storage-quiz", storage)).toHaveLength(1);
+  });
+
   it("caps attempt history at 20 entries", () => {
     const storage = new MemoryStorage();
     for (let index = 0; index < 25; index += 1) {

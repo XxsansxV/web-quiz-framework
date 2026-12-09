@@ -8,8 +8,9 @@ import { FlashcardApp } from "../../src/client/components/FlashcardApp";
 import { QuestionView } from "../../src/client/components/questions";
 import type { Answer } from "../../src/engine";
 import { QuizSettingsSchema, type CompiledQuiz } from "../../src/schema";
-import { createSession } from "../../src/engine";
-import { computeContentHash, saveProgress } from "../../src/client/storage";
+import { completeSession, createSession, setAnswer } from "../../src/engine";
+import { computeContentHash, loadAttemptHistory, saveProgress } from "../../src/client/storage";
+import { ResultsView } from "../../src/client/components/ResultsView";
 
 const quiz: CompiledQuiz = {
   schemaVersion: "1.0",
@@ -380,5 +381,25 @@ describe("question component interactions", () => {
     }
     expect(container.textContent).toContain("Card 2 of");
     expect(localStorage.getItem("wqf:srs:v1:interaction-quiz")).toContain("q1");
+  });
+});
+
+describe("ResultsView history", () => {
+  it("does not double-count an attempt when the view remounts", async () => {
+    const contentHash = computeContentHash(quiz);
+    let session = createSession(quiz, { contentHash, seed: "history" });
+    session = setAnswer(session, "q1", { type: "single-choice", selectedOptionId: "a" });
+    const completed = completeSession(session, quiz, {
+      completedAt: "2026-12-09T10:00:00.000Z",
+    }).state;
+
+    await mount(<ResultsView quiz={quiz} session={completed} onRetry={() => {}} />);
+    expect(loadAttemptHistory("interaction-quiz")).toHaveLength(1);
+
+    await act(async () => {
+      render(null, container);
+    });
+    await mount(<ResultsView quiz={quiz} session={completed} onRetry={() => {}} />);
+    expect(loadAttemptHistory("interaction-quiz")).toHaveLength(1);
   });
 });

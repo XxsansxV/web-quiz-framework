@@ -265,9 +265,22 @@ export function recordAttempt(
   attempt: AttemptSummary,
   storage: StorageLike | undefined = defaultStorage(),
 ): AttemptSummary[] {
-  const history = [...loadAttemptHistory(quizSlug, storage), attempt].slice(-HISTORY_LIMIT);
-  storage?.setItem(historyKey(quizSlug), JSON.stringify(history));
-  return history;
+  const history = loadAttemptHistory(quizSlug, storage);
+  // Re-rendering or refreshing a completed results page must not count again.
+  const duplicate =
+    attempt.completedAt !== undefined &&
+    history.some(
+      (entry) =>
+        entry.completedAt === attempt.completedAt &&
+        entry.score === attempt.score &&
+        entry.maxScore === attempt.maxScore,
+    );
+  if (duplicate) {
+    return history;
+  }
+  const updated = [...history, attempt].slice(-HISTORY_LIMIT);
+  storage?.setItem(historyKey(quizSlug), JSON.stringify(updated));
+  return updated;
 }
 
 export function attemptHistoryToJson(attempts: readonly AttemptSummary[]): string {
