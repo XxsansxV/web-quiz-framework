@@ -12,11 +12,18 @@ const outputDir = resolve(process.argv[2] ?? join(root, "docs-site"));
 /** Preferred reading order for the docs folder. */
 const DOC_ORDER = ["GUIDE.md", "LLM.md", "SCHEMA.md", "DESIGN.md", "ARCHITECTURE.md", "PLAN.md"];
 
+interface Heading {
+  level: number;
+  id: string;
+  text: string;
+}
+
 interface Page {
   file: string;
   output: string;
   title: string;
   html: string;
+  headings: Heading[];
 }
 
 function escapeHtml(value: string): string {
@@ -25,6 +32,44 @@ function escapeHtml(value: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function stripHtml(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function slugify(text: string): string {
+  return stripHtml(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .trim()
+    .replace(/\s+/g, "-");
+}
+
+/** Adds stable ids and `#` anchor links to h2–h4, returning the headings found. */
+function addHeadingAnchors(html: string): { html: string; headings: Heading[] } {
+  const used = new Map<string, number>();
+  const headings: Heading[] = [];
+  const result = html.replace(
+    /<h([2-4])>([\s\S]*?)<\/h\1>/g,
+    (_match, level: string, content: string) => {
+      const base = slugify(content) || "section";
+      const count = used.get(base) ?? 0;
+      used.set(base, count + 1);
+      const id = count === 0 ? base : `${base}-${count}`;
+      headings.push({ level: Number(level), id, text: stripHtml(content) });
+      return `<h${level} id="${id}">${content} <a class="wqf-docs-anchor" href="#${id}" aria-label="Link to this section">#</a></h${level}>`;
+    },
+  );
+  return { html: result, headings };
 }
 
 function titleOf(markdown: string, fallback: string): string {
@@ -62,10 +107,52 @@ function renderNav(pages: readonly Page[], active: string): string {
       (page) =>
         `<a class="wqf-docs-nav__link${page.output === active ? " wqf-docs-nav__link--active" : ""}" href="${page.output}">${escapeHtml(page.title)}</a>`,
     )
-    .join("\n      ");
+    .join("\n        ");
 }
 
-function renderLayout(page: Page, content: string, nav: string): string {
+function renderToc(headings: readonly Heading[]): string {
+  const entries = headings.filter((heading) => heading.level <= 3);
+  if (entries.length === 0) {
+    return "";
+  }
+  return `<aside class="wqf-docs-toc" aria-label="On this page">
+        <p class="wqf-docs-toc__title">On this page</p>
+        ${entries
+          .map(
+            (heading) =>
+              `<a class="wqf-docs-toc__link wqf-docs-toc__link--h${heading.level}" href="#${heading.id}">${escapeHtml(heading.text)}</a>`,
+          )
+          .join("\n        ")}
+      </aside>`;
+}
+
+function renderPager(pages: readonly Page[], index: number): string {
+  const previous = pages[index - 1];
+  const next = pages[index + 1];
+  if (previous === undefined && next === undefined) {
+    return "";
+  }
+  return `<nav class="wqf-docs-pager" aria-label="Page navigation">
+        ${
+          previous === undefined
+            ? "<span></span>"
+            : `<a class="wqf-docs-pager__link wqf-docs-pager__link--prev" href="${previous.output}"><span>← Previous</span>${escapeHtml(previous.title)}</a>`
+        }
+        ${
+          next === undefined
+            ? ""
+            : `<a class="wqf-docs-pager__link wqf-docs-pager__link--next" href="${next.output}"><span>Next →</span>${escapeHtml(next.title)}</a>`
+        }
+      </nav>`;
+}
+
+function renderLayout(
+  page: Page,
+  content: string,
+  nav: string,
+  toc: string,
+  pager: string,
+): string {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -83,12 +170,23 @@ function renderLayout(page: Page, content: string, nav: string): string {
     <div class="wqf-docs-layout">
       <nav class="wqf-docs-nav" aria-label="Documentation">
         <p class="wqf-docs-nav__title">Documentation</p>
+        <label class="wqf-docs-search">
+          <span class="wqf-docs-search__label">Search</span>
+          <input id="wqf-docs-search" type="search" placeholder="Search docs…" autocomplete="off" />
+        </label>
+        <ul id="wqf-docs-search-results" class="wqf-docs-search__results" hidden></ul>
+        <div class="wqf-docs-nav__links">
         ${nav}
+        </div>
       </nav>
       <main class="wqf-docs-content">
 ${content}
+${pager}
       </main>
+      ${toc}
     </div>
+    <script src="search-index.js" defer></script>
+    <script src="docs.js" defer></script>
   </body>
 </html>
 `;
@@ -140,29 +238,20 @@ body {
   border-bottom: 1px solid var(--wqf-docs-border);
 }
 
-.wqf-docs-header__brand {
-  font-weight: 700;
-  color: var(--wqf-docs-text);
-  text-decoration: none;
-}
-
-.wqf-docs-header__demo {
-  color: var(--wqf-docs-accent);
-  font-size: 0.875rem;
-  text-decoration: none;
-}
+.wqf-docs-header__brand { font-weight: 700; color: var(--wqf-docs-text); text-decoration: none; }
+.wqf-docs-header__demo { color: var(--wqf-docs-accent); font-size: 0.875rem; text-decoration: none; }
 
 .wqf-docs-layout {
   display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr);
+  grid-template-columns: 15rem minmax(0, 1fr) 13rem;
   gap: 2rem;
-  max-width: 78rem;
+  max-width: 88rem;
   margin: 0 auto;
   padding: 1.5rem;
 }
 
-@media (max-width: 820px) {
-  .wqf-docs-layout { grid-template-columns: 1fr; }
+@media (max-width: 1100px) {
+  .wqf-docs-layout { grid-template-columns: 1fr; gap: 1rem; }
 }
 
 .wqf-docs-nav {
@@ -177,6 +266,10 @@ body {
   overflow-y: auto;
 }
 
+@media (max-width: 1100px) {
+  .wqf-docs-nav { position: static; max-height: none; }
+}
+
 .wqf-docs-nav__title {
   margin: 0 0 0.4rem;
   font-size: 0.75rem;
@@ -185,9 +278,10 @@ body {
   color: var(--wqf-docs-muted);
 }
 
+.wqf-docs-nav__links { display: flex; flex-direction: column; }
+
 .wqf-docs-nav__link {
   padding: 0.25rem 0.6rem;
-  border-radius: 0;
   color: var(--wqf-docs-muted);
   text-decoration: none;
   border-left: 2px solid transparent;
@@ -201,6 +295,72 @@ body {
   font-weight: 600;
 }
 
+.wqf-docs-search { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.5rem; }
+.wqf-docs-search__label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--wqf-docs-muted); }
+
+.wqf-docs-search input {
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--wqf-docs-text);
+  background: var(--wqf-docs-surface);
+  border: 1px solid var(--wqf-docs-border);
+  padding: 0.35rem 0.5rem;
+}
+
+.wqf-docs-search__results {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.wqf-docs-search__results a { color: var(--wqf-docs-accent); font-weight: 600; text-decoration: none; }
+.wqf-docs-search__results p { margin: 0.1rem 0 0; color: var(--wqf-docs-muted); }
+.wqf-docs-search__empty { color: var(--wqf-docs-muted); }
+
+.wqf-docs-toc {
+  position: sticky;
+  top: 4.5rem;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.8125rem;
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+}
+
+@media (max-width: 1100px) {
+  .wqf-docs-toc { position: static; max-height: none; order: -1; border: 1px solid var(--wqf-docs-border); padding: 0.75rem; }
+}
+
+.wqf-docs-toc__title {
+  margin: 0 0 0.35rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--wqf-docs-muted);
+}
+
+.wqf-docs-toc__link { color: var(--wqf-docs-muted); text-decoration: none; padding: 0.1rem 0; }
+.wqf-docs-toc__link:hover { color: var(--wqf-docs-accent); }
+.wqf-docs-toc__link--h3 { padding-left: 0.85rem; font-size: 0.95em; }
+
+.wqf-docs-anchor {
+  margin-left: 0.25rem;
+  color: var(--wqf-docs-muted);
+  text-decoration: none;
+  opacity: 0;
+}
+
+.wqf-docs-content h2:hover .wqf-docs-anchor,
+.wqf-docs-content h3:hover .wqf-docs-anchor,
+.wqf-docs-content h4:hover .wqf-docs-anchor,
+.wqf-docs-anchor:focus-visible { opacity: 1; }
+
 .wqf-docs-content {
   min-width: 0;
   background: var(--wqf-docs-surface);
@@ -208,21 +368,20 @@ body {
   padding: 2rem 2.5rem;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 1100px) {
   .wqf-docs-content { padding: 1.25rem; }
 }
 
 .wqf-docs-content h1, .wqf-docs-content h2, .wqf-docs-content h3, .wqf-docs-content h4 {
   line-height: 1.25;
   margin: 1.6em 0 0.5em;
+  scroll-margin-top: 5rem;
 }
 
 .wqf-docs-content h1 { margin-top: 0; font-size: 2rem; }
 .wqf-docs-content h2 { font-size: 1.45rem; border-bottom: 1px solid var(--wqf-docs-border); padding-bottom: 0.25rem; }
 .wqf-docs-content h3 { font-size: 1.15rem; }
-
 .wqf-docs-content a { color: var(--wqf-docs-accent); }
-
 .wqf-docs-content code { font-family: var(--wqf-docs-mono); font-size: 0.9em; }
 
 .wqf-docs-content :not(pre) > code {
@@ -231,6 +390,7 @@ body {
 }
 
 .wqf-docs-content pre {
+  position: relative;
   overflow-x: auto;
   padding: 0.85rem 1rem;
   border: 1px solid var(--wqf-docs-border);
@@ -248,18 +408,21 @@ body {
   .wqf-docs-content pre.shiki span { color: var(--shiki-dark); }
 }
 
-.wqf-docs-content table {
-  display: block;
-  width: 100%;
-  overflow-x: auto;
-  border-collapse: collapse;
+.wqf-docs-copy {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  font: inherit;
+  font-size: 0.7rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--wqf-docs-border);
+  background: var(--wqf-docs-surface);
+  color: var(--wqf-docs-muted);
+  cursor: pointer;
 }
 
-.wqf-docs-content th, .wqf-docs-content td {
-  border: 1px solid var(--wqf-docs-border);
-  padding: 0.35rem 0.6rem;
-  text-align: left;
-}
+.wqf-docs-content table { display: block; width: 100%; overflow-x: auto; border-collapse: collapse; }
+.wqf-docs-content th, .wqf-docs-content td { border: 1px solid var(--wqf-docs-border); padding: 0.35rem 0.6rem; text-align: left; }
 
 .wqf-docs-content blockquote {
   margin: 1rem 0;
@@ -270,6 +433,94 @@ body {
 
 .wqf-docs-content img { max-width: 100%; height: auto; }
 .wqf-docs-content .katex-display { overflow-x: auto; overflow-y: hidden; }
+
+.wqf-docs-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--wqf-docs-border);
+}
+
+.wqf-docs-pager__link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  max-width: 48%;
+  color: var(--wqf-docs-text);
+  text-decoration: none;
+  border: 1px solid var(--wqf-docs-border);
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+}
+
+.wqf-docs-pager__link span { font-size: 0.75rem; font-weight: 400; color: var(--wqf-docs-muted); }
+.wqf-docs-pager__link:hover { border-color: var(--wqf-docs-accent); color: var(--wqf-docs-accent); }
+.wqf-docs-pager__link--next { margin-left: auto; text-align: right; }
+`;
+
+const DOCS_JS = `(() => {
+  const index = window.__WQF_DOCS_INDEX__ || [];
+  const input = document.getElementById("wqf-docs-search");
+  const results = document.getElementById("wqf-docs-search-results");
+
+  if (input && results) {
+    input.addEventListener("input", () => {
+      const query = input.value.trim().toLowerCase();
+      results.replaceChildren();
+      if (query.length < 2) {
+        results.hidden = true;
+        return;
+      }
+      results.hidden = false;
+      let shown = 0;
+      for (const entry of index) {
+        const at = (entry.title + " " + entry.text).toLowerCase().indexOf(query);
+        if (at < 0) continue;
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = entry.page;
+        link.textContent = entry.title;
+        const snippet = document.createElement("p");
+        const start = Math.max(0, at - 50);
+        snippet.textContent =
+          (start > 0 ? "…" : "") +
+          entry.text.slice(start, start + 140) +
+          (start + 140 < entry.text.length ? "…" : "");
+        item.append(link, snippet);
+        results.append(item);
+        shown += 1;
+        if (shown >= 8) break;
+      }
+      if (shown === 0) {
+        const empty = document.createElement("li");
+        empty.className = "wqf-docs-search__empty";
+        empty.textContent = "No matches";
+        results.append(empty);
+      }
+    });
+  }
+
+  for (const pre of document.querySelectorAll(".wqf-docs-content pre")) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "wqf-docs-copy";
+    button.textContent = "Copy";
+    button.setAttribute("aria-label", "Copy code");
+    button.addEventListener("click", () => {
+      const code = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(code).then(() => {
+        button.textContent = "Copied";
+        setTimeout(() => {
+          button.textContent = "Copy";
+        }, 1500);
+      });
+    });
+    pre.append(button);
+  }
+})();
 `;
 
 async function main(): Promise<void> {
@@ -294,24 +545,45 @@ async function main(): Promise<void> {
   const pages: Page[] = [];
   for (const file of sources) {
     const markdown = readFileSync(file, "utf8");
+    const compiled = await compileRichText(markdown);
+    const anchored = addHeadingAnchors(compiled);
     pages.push({
       file,
       output: outputNameFor(file),
       title: titleOf(markdown, basename(file, ".md")),
-      html: await compileRichText(markdown),
+      html: anchored.html,
+      headings: anchored.headings,
     });
   }
 
+  const searchIndex = pages.map((page) => ({
+    page: page.output,
+    title: page.title,
+    text: stripHtml(page.html).slice(0, 12_000),
+  }));
+
   mkdirSync(outputDir, { recursive: true });
-  for (const page of pages) {
+  pages.forEach((page, index) => {
     const content = rewriteLinks(page.html, page.file, pageMap);
     writeFileSync(
       join(outputDir, page.output),
-      renderLayout(page, content, renderNav(pages, page.output)),
+      renderLayout(
+        page,
+        content,
+        renderNav(pages, page.output),
+        renderToc(page.headings),
+        renderPager(pages, index),
+      ),
       "utf8",
     );
-  }
+  });
   writeFileSync(join(outputDir, "docs.css"), DOCS_CSS, "utf8");
+  writeFileSync(join(outputDir, "docs.js"), DOCS_JS, "utf8");
+  writeFileSync(
+    join(outputDir, "search-index.js"),
+    `window.__WQF_DOCS_INDEX__ = ${JSON.stringify(searchIndex)};\n`,
+    "utf8",
+  );
 
   const katexDist = dirname(createRequire(import.meta.url).resolve("katex"));
   mkdirSync(join(outputDir, "katex"), { recursive: true });

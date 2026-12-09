@@ -18,6 +18,8 @@ This document specifies the learner experience, accessibility requirements, feed
     - **Not started**
     - **In progress** (`X / N` answered)
     - **Completed** (Best score percentage + Pass/Fail badge)
+  - Show a review badge when the missed-question queue has entries.
+  - When `includeSources` is enabled, an expandable **View source** panel shows the quiz's original JSON/Markdown file.
   - Primary CTA: **Start Quiz**, **Resume Quiz**, or **Review / Retry**.
 
 ### 1.2 Quiz Runner (`quizzes/<slug>/index.html`)
@@ -31,6 +33,8 @@ This document specifies the learner experience, accessibility requirements, feed
   - `"paginated"` (default): focused single-question card with `Previous` / `Next question` buttons.
   - `"scroll"`: all questions displayed vertically on one page; navigator entries scroll to the chosen question.
 - **Whole-card options**: Every option card is a real `<label>`, so the entire visible card area activates its radio/checkbox.
+- **Question pools**: questions sharing a `pool` are alternates; each attempt presents `settings.pools[pool]` of them (default `1`). The seeded draw is persisted with the attempt so reloads keep the same questions and retries rotate them.
+- **Exam timer**: when `settings.timeLimitSeconds` is set, the countdown starts when answering begins, is shown in the top bar (red under a minute), survives reloads, and auto-submits at zero.
 - **Hints**: Questions with a `hint` display a **Show Hint** toggle button. Opening a hint never deducts points in v1.
 - **Study & print**: The intro and sidebar offer a spaced-repetition **flashcard** mode, and the settings menu has a **Print / handout** action that renders every question before opening the print dialog (with a dedicated print stylesheet).
 
@@ -72,6 +76,7 @@ The mode is chosen from the **Settings** popover, which explains each option. Th
 - **Performance by tag**: earned/max points per question tag, weakest first.
 - **Attempt history** (last 20) with JSON/CSV export, and a **Copy share link** action that encodes the attempt summary into the URL fragment (`#wqf-result=...`) for a read-only shared view.
 - **Missed-question queue**: non-correct questions are persisted in `localStorage`, removed once answered correctly, and surfaced as a badge on the catalog card.
+- **Shared results**: a share link encodes the attempt summary (scores plus per-question status, never answers) in the URL fragment; opening it renders a read-only shared result with a link to take the quiz.
 
 ---
 

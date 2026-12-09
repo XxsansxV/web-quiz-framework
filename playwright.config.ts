@@ -41,7 +41,8 @@ export default defineConfig({
     launchOptions: executablePath === undefined ? {} : { executablePath, args: ["--no-sandbox"] },
   },
   webServer: {
-    command: "npm run build:examples && node scripts/serve-static.mjs examples/dist 4173",
+    command:
+      "npm run build:examples && npm run build:docs -- examples/dist/docs && node scripts/serve-static.mjs examples/dist 4173",
     url: "http://127.0.0.1:4173",
     reuseExistingServer: process.env["CI"] === undefined,
     timeout: 120_000,

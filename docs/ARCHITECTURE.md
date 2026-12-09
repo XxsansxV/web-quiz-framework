@@ -60,48 +60,55 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - `json.ts`: Parses `.json` files, tracks source location on syntax/schema errors, and validates via `src/schema/`.
 - `markdown.ts`: Uses `unified`, `remark-parse`, `remark-frontmatter`, `remark-gfm`, and `remark-directive` to parse `.md` quiz files into the exact same `QuizDocument` shape. Never uses brittle regex splitting across the document body.
 - `serializer.ts`: Supports `wqf convert` (`.md` -> `.json` and `.json` -> `.md`).
+- `import.ts`: Imports CSV or Anki text-export Q/A rows as `short-answer` questions.
 - `diagnostics.ts`: Standardized `Diagnostic` structure (`severity`, `code`, `message`, `file`, `line`, `column`, `path`) shared across `validate`, `convert`, `build`, and `dev`.
+- `schema-diagnostics.ts`: Maps Zod issues (including custom refinement codes) onto `Diagnostic`s for every parser.
 
 ### `src/content/` — Build-Time Rich Content Compiler
-- Compiles rich-text fields (`intro`, `prompt`, `options[].text`, `items[].text`, `pairs[].left/right`, `distractors[]`, `sampleAnswer`, `hint`, `explanation`, `rubric[].criterion`) from Markdown to safe HTML fragments at build time.
+- Compiles rich-text fields (`intro`, `prompt`, `options[].text`, `items[].text`, `pairs[].left/right`, `distractors[]`, `blank` segments, `sampleAnswer`, `hint`, `explanation`, `rubric[].criterion`) from Markdown to safe HTML fragments at build time.
 - Pipeline:
   1. `remark-parse` + `remark-gfm` (tables, strikethrough, task lists, autolinks)
   2. `remark-math` -> `rehype-katex` (inline `$...$` and block `$$...$$` LaTeX math)
   3. `@shikijs/rehype` (syntax-highlighted code blocks using CSS-variable dual light/dark themes—zero runtime JS required)
-  4. Relative asset pass: locates local `./...` or `../...` references in `<img>`, `<audio>`, `<video>`, `<source>`, copies files into `dist/assets/media/<quizSlug>/`, and rewrites URLs to hashed/relative paths. Missing local assets fail the build with a clear diagnostic.
+  4. Relative asset pass: locates local media references in `<img>`, `<audio>`, `<video>`, `<source>`, validates that files exist, records copies for the generator, and rewrites URLs to hashed/relative paths. Missing local assets fail the build with a clear diagnostic.
   5. `rehype-sanitize`: Enforces a strict HTML allowlist (preserving KaTeX spans/MathML, Shiki `pre`/`code`/`span` style/class attributes, GFM tables, and safe media elements while stripping `<script>`, event handlers, `javascript:` URIs, `<iframe>`, etc.).
 - Outputs `CompiledQuiz` objects ready for static serialization.
+- Also exports `compileRichText()` for rendering arbitrary Markdown (the docs site) through the same sanitized pipeline.
 
 ### `src/engine/` — Pure Quiz State & Grading Engine
 - **Zero DOM, zero Preact, zero Node `fs` imports.**
 - Deterministic seeded PRNG (`mulberry32` / FNV-1a seed) for reproducible question/option/item/pair shuffling (`shuffleQuestions`, `shuffleOptions`).
   - For `ordering`, shuffling guarantees the initial presented sequence differs from `correctOrder` whenever `items.length >= 2`.
+  - `selectPoolQuestionIds` draws `k of n` from named question pools per attempt.
 - Pure grading functions for each question type (formulas specified in [SCHEMA.md](./SCHEMA.md)).
 - Session state machine supporting:
   - `immediate` mode (per-question check/grade + instant explanation)
   - `deferred` mode (answer collection + full grading upon final submit)
   - Non-destructive mid-quiz mode toggling (preserves user draft answers and already-checked results)
-  - Score aggregation, percentage calculation, and pass/fail evaluation (`passingScore`).
+  - Attempt-scoped question sets (pools), exam deadlines (`setDeadline` / `remainingSeconds`), score aggregation, percentage calculation, and pass/fail evaluation (`passingScore`).
 - Serializable session snapshot interface so `src/client/` can persist and restore progress cleanly in `localStorage`.
 
 ### `src/client/` — Preact Runtime UI
 - Lightweight Preact + TSX UI compiled via Vite into static browser bundles:
-  - **Catalog / Index App**: Search input, tag/category/difficulty filters, theme toggle, quiz cards with progress & best-score badges read from `localStorage`.
-  - **Quiz Runner App**: Header, progress bar, immediate/deferred feedback toggle, paginated or single-page layout (`layout: "paginated" | "scroll"`), hint drawer, per-question check/submit flow, and final results/review screen.
-  - **Question Components**: Dedicated, keyboard-accessible components for `single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer` (including interactive self-assessment rubric checklist), `ordering`, `matching`, `terminal-output`, and `cloze`.
+  - **Catalog / Index App**: Search, a combined filter menu with removable chips, settings menu (appearance + default feedback mode), logo/footer support, and quiz cards with progress, best-score, review badges, and an expandable source viewer.
+  - **Quiz Runner App**: Focused workspace with intro page, sticky side navigator, top-bar exit/settings, exam countdown, immediate/deferred feedback, paginated or scroll layouts, hints, print mode, per-question checking, self-assessment review, and results/review.
+  - **Question Components**: Dedicated, keyboard-accessible components for every type.
+  - **Flashcard App**: Spaced-repetition study mode backed by `src/client/srs.ts`.
 - Reads pre-compiled `CompiledQuiz` JSON embedded in `<script type="application/json" id="wqf-quiz-data">` (or fetched from sibling JSON) so each quiz page loads instantaneously with no runtime Markdown/KaTeX/Shiki compilation.
+- Supporting client modules: `i18n.tsx` (message catalogue + overrides), `storage.ts` (`localStorage` contracts), `srs.ts`, `share.ts`, and `useColorScheme.ts`.
 - Also ships an embeddable API: `useQuiz`, `QuizProvider`, `useQuizContext`, and the UI components are exported from the package (`web-quiz-framework`, plus `./engine` and `./schema` subpaths) so other Preact/React sites can reuse the client and pure engine.
 
-### `src/generator/` — Static Site Generator & Dev Server
-- Loads `quiz.config.json` (defaults applied if omitted).
+### `src/generator/` — Static Site Generator, Exporters & Dev Server
+- Loads `quiz.config.json` (defaults applied if omitted; paths resolve relative to the config file).
 - Discovers all `.json` and `.md` quiz files in the configured `quizzesDir` (ignoring files prefixed with `_` or inside `assets/`).
 - Runs `parsers` -> `schema` -> `content` pipeline for every quiz and generates unique `slug` routes (failing on duplicate slugs).
-- Bundles `src/client/` and theme CSS via Vite (including KaTeX stylesheet + fonts and optional user `customCss`).
-- Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`), media assets, and manifest data into `outDir` (`dist/`).
-- Supports `basePath` (e.g., `/my-repo/` for GitHub Pages project sites).
-- Provides `dev` mode backed by Vite's dev server with file watchers on quiz files and custom CSS.
+- Uses the prebuilt client assets shipped in the package (or builds `src/client/` with Vite in a source checkout), including KaTeX CSS/fonts only when math was compiled, plus site-level and per-quiz `customCss`.
+- Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`), media assets, favicon/logo, and manifest data into `outDir` (`dist/`).
+- Supports `basePath` (e.g., `/my-repo/` for GitHub Pages project sites), `includeSources`, and analytics/footer configuration.
+- `export.ts` writes CSV question tables, QTI 2.1 packages, and SCORM 1.2 content packages.
+- Provides `dev` mode backed by a Vite preview server with file watching, rebuilds, and SSE live reload.
 
-### `src/cli/` — Command-Line Interface (`wqf` / `web-quiz`)
+### `src/cli/` — Command-Line Interface (`wqf` / `web-quiz` / `web-quiz-framework`)
 Commands:
 - `wqf validate <paths...> [--format text|json]`: Validates files/directories and exits `0` on success, `1` on validation errors.
 - `wqf convert <input> --to <json|md> [-o <output>]`: Converts between `.md` and canonical `.json`, validating before and after conversion.
@@ -113,7 +120,7 @@ Commands:
 
 ---
 
-## 3. Planned Repository Layout
+## 3. Repository Layout
 
 ```text
 web-quiz-framework/
@@ -124,6 +131,17 @@ web-quiz-framework/
 ├── package.json
 ├── tsconfig.json
 ├── vitest.config.ts
+├── playwright.config.ts
+├── vite.client.config.ts
+├── tsup.config.ts
+├── tsup.lib.config.ts
+├── eslint.config.js
+├── .github/
+│   ├── dependabot.yml
+│   └── workflows/
+│       ├── ci.yml
+│       ├── pages.yml
+│       └── release.yml
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── DESIGN.md
@@ -132,10 +150,16 @@ web-quiz-framework/
 │   ├── PLAN.md
 │   └── SCHEMA.md
 ├── schemas/
-│   └── quiz.schema.json          # Generated from Zod schema
+│   └── quiz.schema.json          # Generated from the Zod schema
 ├── examples/
-│   ├── sample-quiz.json
-│   └── sample-quiz.md
+│   ├── quiz.config.json
+│   ├── quizzes/                 # Showcase quizzes (.json + .md) and media
+│   └── styles/custom.css
+├── scripts/
+│   ├── build-docs.ts            # Renders the docs site from Markdown
+│   ├── copy-lib-styles.mjs
+│   ├── serve-static.mjs
+│   └── test-package.mjs
 ├── src/
 │   ├── cli/
 │   │   ├── index.ts
@@ -143,19 +167,24 @@ web-quiz-framework/
 │   │       ├── build.ts
 │   │       ├── convert.ts
 │   │       ├── dev.ts
+│   │       ├── export.ts
+│   │       ├── import.ts
 │   │       ├── init.ts
 │   │       └── validate.ts
 │   ├── schema/
 │   │   ├── index.ts
 │   │   ├── config.ts
+│   │   ├── compiled.ts
 │   │   ├── quiz.ts
 │   │   ├── questions.ts
 │   │   └── export-json-schema.ts
 │   ├── parsers/
 │   │   ├── index.ts
 │   │   ├── diagnostics.ts
+│   │   ├── schema-diagnostics.ts
 │   │   ├── json.ts
 │   │   ├── markdown.ts
+│   │   ├── import.ts
 │   │   └── serializer.ts
 │   ├── content/
 │   │   ├── index.ts
@@ -168,6 +197,7 @@ web-quiz-framework/
 │   │   ├── session.ts
 │   │   └── grading/
 │   │       ├── index.ts
+│   │       ├── common.ts
 │   │       ├── single-choice.ts
 │   │       ├── multi-select.ts
 │   │       ├── true-false.ts
@@ -178,6 +208,14 @@ web-quiz-framework/
 │   │       ├── terminal-output.ts
 │   │       └── cloze.ts
 │   ├── client/
+│   │   ├── index.ts             # Embeddable library entry
+│   │   ├── useQuiz.ts
+│   │   ├── QuizProvider.tsx
+│   │   ├── i18n.tsx
+│   │   ├── srs.ts
+│   │   ├── share.ts
+│   │   ├── storage.ts
+│   │   ├── useColorScheme.ts
 │   │   ├── entries/
 │   │   │   ├── catalog.tsx
 │   │   │   └── quiz.tsx
@@ -185,13 +223,19 @@ web-quiz-framework/
 │   │   │   ├── CatalogApp.tsx
 │   │   │   ├── QuizApp.tsx
 │   │   │   ├── ResultsView.tsx
+│   │   │   ├── SharedResultView.tsx
+│   │   │   ├── FlashcardApp.tsx
+│   │   │   ├── SettingsMenu.tsx
+│   │   │   ├── QuestionFeedback.tsx
+│   │   │   ├── HintToggle.tsx
 │   │   │   ├── RichContent.tsx
 │   │   │   └── questions/
-│   │   ├── storage.ts
 │   │   └── styles/
 │   │       ├── layers.css
+│   │       ├── tokens.css
 │   │       ├── base.css
 │   │       ├── components.css
+│   │       ├── print.css
 │   │       └── themes/
 │   │           ├── default.css
 │   │           ├── minimal.css
@@ -200,17 +244,21 @@ web-quiz-framework/
 │       ├── index.ts
 │       ├── build.ts
 │       ├── dev.ts
-│       └── templates.ts
+│       ├── templates.ts
+│       └── export.ts
 └── tests/
-    ├── schema/
-    ├── parsers/
+    ├── cli/
+    ├── client/
     ├── content/
     ├── engine/
+    ├── e2e/
+    ├── fixtures/
     ├── generator/
-    └── e2e/
+    ├── parsers/
+    └── schema/
 ```
 
----
+Build artifacts (`bin/`, `client/`, `lib/`, `dist/`, `docs-site/`, coverage and Playwright reports) are generated and gitignored.
 
 ## 4. Build Output Layout (`dist/`)
 
@@ -269,6 +317,9 @@ Progress is stored locally per quiz under `wqf:progress:v1:<quizSlug>`:
     "q1": { "type": "single-choice", "selectedOptionId": "b" }
   },
   "checkedQuestionIds": ["q1"],
+  "seed": "attempt-seed",
+  "selectedQuestionIds": ["q1", "q2", "q5"],
+  "deadlineAt": 1791393600000,
   "lastAttempt": {
     "score": 8,
     "maxScore": 10,
@@ -287,4 +338,10 @@ Progress is stored locally per quiz under `wqf:progress:v1:<quizSlug>`:
 ```
 
 - `contentHash` allows detecting when a quiz author significantly altered question IDs/types and gracefully resetting incompatible stale drafts while keeping `bestScore` history intact when appropriate.
+- `seed` / `selectedQuestionIds` keep the same pool draw for the whole attempt; `deadlineAt` preserves the exam countdown across reloads.
+- Other client-side keys:
+  - `wqf:color-scheme` and `wqf:feedback-mode` — appearance and default feedback preference.
+  - `wqf:missed:v1:<quizSlug>` — missed-question review queue.
+  - `wqf:history:v1:<quizSlug>` — capped attempt history (JSON/CSV export).
+  - `wqf:srs:v1:<quizSlug>` — flashcard spaced-repetition state.
 - Because grading is 100% client-side, answer keys are included in the compiled quiz payload; this is an explicit v1 design choice (no server-side anti-cheat).
