@@ -23,8 +23,20 @@ export const SiteConfigSchema = z.object({
   customCss: z.string().min(1).optional(),
   favicon: z.string().min(1).optional(),
   logo: z.string().min(1).optional(),
+  /** Custom footer sentence; defaults to the framework attribution. */
+  footerText: z.string().min(1).optional(),
+  /** Link the default attribution to the framework repository. */
+  footerLink: z.boolean().default(true),
   footerLinks: z
-    .array(z.object({ label: z.string().min(1), href: z.string().min(1) }).strict())
+    .array(
+      z
+        .object({
+          label: z.string().min(1),
+          href: z.string().min(1),
+          icon: z.enum(["github", "npm", "link"]).optional(),
+        })
+        .strict(),
+    )
     .default([]),
   /** Trusted owner-provided HTML/JS injected before `</body>` (analytics hook). */
   analyticsSnippet: z.string().min(1).optional(),

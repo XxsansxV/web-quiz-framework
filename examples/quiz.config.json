@@ -13,7 +13,13 @@
   "footerLinks": [
     {
       "label": "Documentation",
-      "href": "./docs/index.html"
+      "href": "./docs/index.html",
+      "icon": "link"
+    },
+    {
+      "label": "GitHub",
+      "href": "https://github.com/XxsansxV/web-quiz-framework",
+      "icon": "github"
     }
   ]
 }

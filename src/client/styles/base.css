@@ -20,11 +20,17 @@
   body {
     margin: 0;
     min-height: 100vh;
+    display: flex;
+    flex-direction: column;
     background: var(--wqf-bg);
     color: var(--wqf-text);
     font-family: var(--wqf-font-sans);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+  }
+
+  .wqf-root-mount {
+    flex: 1 0 auto;
   }
 
   .wqf-root {

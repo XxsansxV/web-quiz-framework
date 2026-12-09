@@ -113,6 +113,9 @@ describe("buildSite", () => {
     expect(catalogHtml).toContain('rel="stylesheet"');
     expect(catalogHtml).toContain('rel="icon"');
     expect(catalogHtml).toContain("data:image/svg+xml");
+    expect(catalogHtml).toContain('class="wqf-footer"');
+    expect(catalogHtml).toContain("Built with");
+    expect(catalogHtml).toContain("https://github.com/XxsansxV/web-quiz-framework");
 
     const quizHtml = readFileSync(join(dist, "quizzes", "alpha-quiz", "index.html"), "utf8");
     expect(quizHtml).toContain('id="wqf-quiz-data"');
@@ -218,7 +221,13 @@ describe("buildSite", () => {
         quizzesDir: "./quizzes",
         outDir: "./dist",
         logo: "./logo.svg",
-        footerLinks: [{ label: "Docs", href: "https://example.com/docs" }],
+        footerLinks: [
+          {
+            label: "GitHub",
+            href: "https://github.com/XxsansxV/web-quiz-framework",
+            icon: "github",
+          },
+        ],
         analyticsSnippet: "<script>window.analytics = true;</script>",
         locale: "de",
         messages: { "catalog.search": "Suche" },
@@ -231,7 +240,10 @@ describe("buildSite", () => {
     const catalogHtml = readFileSync(join(dist, "index.html"), "utf8");
     expect(catalogHtml).toContain('lang="de"');
     expect(catalogHtml).toContain("Suche");
-    expect(catalogHtml).toContain('href="https://example.com/docs"');
+    expect(catalogHtml).toContain('href="https://github.com/XxsansxV/web-quiz-framework"');
+    expect(catalogHtml).toContain('class="wqf-footer__link"');
+    expect(catalogHtml).toContain("<svg");
+    expect(catalogHtml).toContain("GitHub");
     expect(catalogHtml).toContain("window.analytics = true;");
     expect(catalogHtml).toContain('id="wqf-ui-data"');
     expect(catalogHtml).toContain('property="og:title"');

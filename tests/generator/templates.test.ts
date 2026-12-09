@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { embedJson, escapeHtml } from "../../src/generator";
+import { embedJson, escapeHtml, renderCatalogPage } from "../../src/generator";
 import { wqfSanitizeSchema } from "../../src/content";
+import { SiteConfigSchema } from "../../src/schema";
 
 describe("embedJson", () => {
   it("escapes script-breaking characters", () => {
@@ -29,5 +30,38 @@ describe("sanitize schema", () => {
     for (const tag of ["img", "audio", "video", "source", "figure", "math"]) {
       expect(wqfSanitizeSchema.tagNames).toContain(tag);
     }
+  });
+});
+
+describe("footer", () => {
+  const renderFooter = (config: Record<string, unknown>): string =>
+    renderCatalogPage({
+      site: SiteConfigSchema.parse(config),
+      data: { title: "Site", description: "", quizzes: [] },
+      assets: { scripts: [], stylesheets: [] },
+      faviconHref: "data:,",
+    });
+
+  it("attributes the framework and links the repository by default", () => {
+    const html = renderFooter({});
+    expect(html).toContain("Built with");
+    expect(html).toContain('href="https://github.com/XxsansxV/web-quiz-framework"');
+  });
+
+  it("can disable the attribution link", () => {
+    const html = renderFooter({ footerLink: false });
+    expect(html).toContain("Built with web-quiz-framework");
+    expect(html).not.toContain("https://github.com/XxsansxV/web-quiz-framework");
+  });
+
+  it("accepts custom footer text and icon links", () => {
+    const html = renderFooter({
+      footerText: "Made by Example Team",
+      footerLinks: [{ label: "GitHub", href: "https://example.com", icon: "github" }],
+    });
+    expect(html).toContain("Made by Example Team");
+    expect(html).not.toContain("Built with");
+    expect(html).toContain('class="wqf-footer__link"');
+    expect(html).toContain("<svg");
   });
 });

@@ -156,3 +156,7 @@ Tracked after the v1 phases completed; nothing here is committed to a release.
 2. **Docs site UX** - heading anchors, a per-page table of contents, previous/next links, search, and copy buttons on code blocks.
 3. **Authoring/tutorial content** - a from-zero tutorial, an FAQ, and more worked examples.
 4. **API reference** - a generated reference for the client, engine, and schema exports.
+
+### Site Polish
+
+- **Footer customization** (implemented): the default footer reads `Built with web-quiz-framework <version>` and links to the repository. `footerLink: false` drops the link, `footerText` replaces the sentence, and `footerLinks` adds text/icon links (`icon`: `github`, `npm`, or `link`). The footer is pinned to the bottom of the viewport on short pages.

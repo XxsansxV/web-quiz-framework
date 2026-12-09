@@ -1,4 +1,17 @@
+import { createRequire } from "node:module";
 import type { CompiledQuiz, SiteConfig } from "../schema";
+
+const FRAMEWORK_REPOSITORY = "https://github.com/XxsansxV/web-quiz-framework";
+const PACKAGE_VERSION = (
+  createRequire(import.meta.url)("../../package.json") as { version: string }
+).version;
+
+const FOOTER_ICONS: Record<string, string> = {
+  github:
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>',
+  npm: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor"><path d="M0 0v16h16V0H0Zm13 13H8V5H5v8H3V3h10v10Z"/></svg>',
+  link: '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 9.5 9.5 6.5M5 11l-1 1a2.5 2.5 0 0 1-3.5-3.5l2-2A2.5 2.5 0 0 1 6 6m4 4a2.5 2.5 0 0 0 3.5-.5l2-2A2.5 2.5 0 0 0 12 4l-1 1"/></svg>',
+};
 
 /** Hashed bundle URLs (already prefixed with the site base path). */
 export interface PageAssets {
@@ -154,13 +167,20 @@ function uiDataScript(site: SiteConfig): string {
 }
 
 function footer(site: SiteConfig): string {
-  if (site.footerLinks.length === 0) {
-    return "";
-  }
+  const attribution =
+    site.footerText ??
+    (site.footerLink
+      ? `Built with <a href="${FRAMEWORK_REPOSITORY}">web-quiz-framework</a> ${escapeHtml(PACKAGE_VERSION)}`
+      : `Built with web-quiz-framework ${escapeHtml(PACKAGE_VERSION)}`);
   const links = site.footerLinks
-    .map((link) => `<a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a>`)
+    .map(
+      (link) =>
+        `<a class="wqf-footer__link" href="${escapeHtml(link.href)}">${link.icon === undefined ? "" : (FOOTER_ICONS[link.icon] ?? "")}<span>${escapeHtml(link.label)}</span></a>`,
+    )
     .join("");
-  return `<footer class="wqf-footer">${links}</footer>`;
+  return `<footer class="wqf-footer"><p class="wqf-footer__text">${attribution}</p>${
+    links === "" ? "" : `<nav class="wqf-footer__links" aria-label="Footer">${links}</nav>`
+  }</footer>`;
 }
 
 /** Catalog page shell with embedded quiz metadata for the client app. */
@@ -187,7 +207,7 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
     analyticsSnippet: site.analyticsSnippet,
     liveReload: options.liveReload,
     body: [
-      '<div id="wqf-root"></div>',
+      '<div id="wqf-root" class="wqf-root-mount"></div>',
       uiDataScript(site),
       `<script type="application/json" id="wqf-catalog-data">${embedJson(data)}</script>`,
       ...scriptTags(assets.scripts),
@@ -222,7 +242,7 @@ export function renderQuizPage(options: QuizPageOptions): string {
     analyticsSnippet: site.analyticsSnippet,
     liveReload: options.liveReload,
     body: [
-      '<div id="wqf-root"></div>',
+      '<div id="wqf-root" class="wqf-root-mount"></div>',
       uiDataScript(site),
       `<script type="application/json" id="wqf-quiz-data">${embedJson(quiz)}</script>`,
       ...scriptTags(assets.scripts),
