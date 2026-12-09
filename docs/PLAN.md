@@ -156,6 +156,10 @@ Tracked after the v1 phases completed; nothing here is committed to a release.
 2. **Docs site UX** - heading anchors, a per-page table of contents, previous/next links, search, and copy buttons on code blocks.
 3. **Authoring/tutorial content** - a from-zero tutorial, an FAQ, and more worked examples.
 4. **API reference** - a generated reference for the client, engine, and schema exports.
+5. **Docs navigation cleanup**:
+   - The sidebar uses short explicit labels via a `NAV_LABELS` map in `scripts/build-docs.ts` (`Home`, `Tutorial`, `Guide`, `LLM prompting`, `FAQ`, `Schema`, `Design`, `Architecture`, `Plan`, `Agents`, `Contributing`); the full H1 stays on the page and as a link tooltip.
+   - Pages are grouped under curated, non-collapsible category headings: *Getting started* (Home, Tutorial), *Authoring* (Guide, LLM prompting, FAQ, Schema), *Internals* (Architecture, Design), *Project* (Plan, Agents, Contributing). Unlisted docs fall into an *Other* group.
+   - Active-page highlighting, global search, and the mobile layout are unchanged.
 
 ### Site Polish
 

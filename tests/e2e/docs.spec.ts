@@ -24,5 +24,5 @@ test("docs site renders, searches, links, and copies code", async ({ page, conte
 
   // Previous/next pager follows the nav order.
   await page.locator(".wqf-docs-pager__link--next").click();
-  await expect(page).toHaveURL(/design\.html$/);
+  await expect(page).toHaveURL(/architecture\.html$/);
 });

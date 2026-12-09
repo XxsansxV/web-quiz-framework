@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileRichText } from "../src/content";
 
@@ -17,16 +17,32 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const docsDir = join(root, "docs");
 const outputDir = resolve(process.argv[2] ?? join(root, "docs-site"));
 
-/** Preferred reading order for the docs folder. */
-const DOC_ORDER = [
-  "GUIDE.md",
-  "TUTORIAL.md",
-  "LLM.md",
-  "FAQ.md",
-  "SCHEMA.md",
-  "DESIGN.md",
-  "ARCHITECTURE.md",
-  "PLAN.md",
+/** Sidebar labels (full page H1s stay as tooltips/titles). */
+const NAV_LABELS: Record<string, string> = {
+  "README.md": "Home",
+  "docs/TUTORIAL.md": "Tutorial",
+  "docs/GUIDE.md": "Guide",
+  "docs/LLM.md": "LLM prompting",
+  "docs/FAQ.md": "FAQ",
+  "docs/SCHEMA.md": "Schema",
+  "docs/ARCHITECTURE.md": "Architecture",
+  "docs/DESIGN.md": "Design",
+  "docs/PLAN.md": "Plan",
+  "AGENTS.md": "Agents",
+  "CONTRIBUTING.md": "Contributing",
+};
+
+interface NavGroup {
+  title: string;
+  files: string[];
+}
+
+/** Curated sidebar sections, in reading order. */
+const NAV_GROUPS: NavGroup[] = [
+  { title: "Getting started", files: ["README.md", "docs/TUTORIAL.md"] },
+  { title: "Authoring", files: ["docs/GUIDE.md", "docs/LLM.md", "docs/FAQ.md", "docs/SCHEMA.md"] },
+  { title: "Internals", files: ["docs/ARCHITECTURE.md", "docs/DESIGN.md"] },
+  { title: "Project", files: ["docs/PLAN.md", "AGENTS.md", "CONTRIBUTING.md"] },
 ];
 
 interface Heading {
@@ -37,8 +53,11 @@ interface Heading {
 
 interface Page {
   file: string;
+  /** Path relative to the repository root (nav key). */
+  key: string;
   output: string;
   title: string;
+  label: string;
   html: string;
   headings: Heading[];
 }
@@ -118,12 +137,28 @@ function rewriteLinks(html: string, sourceFile: string, pages: Map<string, strin
   });
 }
 
-function renderNav(pages: readonly Page[], active: string): string {
-  return pages
-    .map(
-      (page) =>
-        `<a class="wqf-docs-nav__link${page.output === active ? " wqf-docs-nav__link--active" : ""}" href="${page.output}">${escapeHtml(page.title)}</a>`,
-    )
+function renderNav(pages: readonly Page[], groups: readonly NavGroup[], active: string): string {
+  const byKey = new Map(pages.map((page) => [page.key, page]));
+  return groups
+    .map((group) => {
+      const items = group.files
+        .map((key) => byKey.get(key))
+        .filter((page): page is Page => page !== undefined);
+      if (items.length === 0) {
+        return "";
+      }
+      const links = items
+        .map(
+          (page) =>
+            `<a class="wqf-docs-nav__link${page.output === active ? " wqf-docs-nav__link--active" : ""}" href="${page.output}"${page.output === active ? ' aria-current="page"' : ""}${page.title === page.label ? "" : ` title="${escapeHtml(page.title)}"`}>${escapeHtml(page.label)}</a>`,
+        )
+        .join("\n          ");
+      return `<div class="wqf-docs-nav__group">
+          <p class="wqf-docs-nav__group-title">${escapeHtml(group.title)}</p>
+          ${links}
+        </div>`;
+    })
+    .filter(Boolean)
     .join("\n        ");
 }
 
@@ -299,6 +334,18 @@ body {
 }
 
 .wqf-docs-nav__links { display: flex; flex-direction: column; }
+
+.wqf-docs-nav__group { display: flex; flex-direction: column; margin-bottom: 0.75rem; }
+
+.wqf-docs-nav__group-title {
+  margin: 0 0 0.2rem;
+  padding-left: 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--wqf-docs-muted);
+}
 
 .wqf-docs-nav__link {
   padding: 0.25rem 0.6rem;
@@ -544,22 +591,21 @@ const DOCS_JS = `(() => {
 `;
 
 async function main(): Promise<void> {
-  const docNames = readdirSync(docsDir).filter((name) => name.endsWith(".md"));
-  const orderedDocs = [...docNames].sort((a, b) => {
-    const aIndex = DOC_ORDER.indexOf(a);
-    const bIndex = DOC_ORDER.indexOf(b);
-    return (
-      (aIndex < 0 ? Number.MAX_SAFE_INTEGER : aIndex) -
-        (bIndex < 0 ? Number.MAX_SAFE_INTEGER : bIndex) || a.localeCompare(b)
-    );
-  });
+  const groups: NavGroup[] = NAV_GROUPS.map((group) => ({
+    title: group.title,
+    files: group.files.filter((key) => existsSync(join(root, key))),
+  }));
+  const grouped = new Set(groups.flatMap((group) => group.files));
+  const ungrouped = readdirSync(docsDir)
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => `docs/${name}`)
+    .filter((key) => !grouped.has(key))
+    .sort();
+  if (ungrouped.length > 0) {
+    groups.push({ title: "Other", files: ungrouped });
+  }
 
-  const sources = [
-    join(root, "README.md"),
-    ...orderedDocs.map((name) => join(docsDir, name)),
-    join(root, "AGENTS.md"),
-    join(root, "CONTRIBUTING.md"),
-  ];
+  const sources = groups.flatMap((group) => group.files.map((key) => join(root, key)));
 
   const pageMap = new Map(sources.map((file) => [file, outputNameFor(file)]));
   const pages: Page[] = [];
@@ -567,10 +613,14 @@ async function main(): Promise<void> {
     const markdown = readFileSync(file, "utf8");
     const compiled = await compileRichText(markdown);
     const anchored = addHeadingAnchors(compiled);
+    const key = relative(root, file);
+    const title = titleOf(markdown, basename(file, ".md"));
     pages.push({
       file,
+      key,
       output: outputNameFor(file),
-      title: titleOf(markdown, basename(file, ".md")),
+      title,
+      label: NAV_LABELS[key] ?? title,
       html: anchored.html,
       headings: anchored.headings,
     });
@@ -590,7 +640,7 @@ async function main(): Promise<void> {
       renderLayout(
         page,
         content,
-        renderNav(pages, page.output),
+        renderNav(pages, groups, page.output),
         renderToc(page.headings),
         renderPager(pages, index),
       ),
