@@ -8,6 +8,8 @@ import { FlashcardApp } from "../../src/client/components/FlashcardApp";
 import { QuestionView } from "../../src/client/components/questions";
 import type { Answer } from "../../src/engine";
 import { QuizSettingsSchema, type CompiledQuiz } from "../../src/schema";
+import { createSession } from "../../src/engine";
+import { computeContentHash, saveProgress } from "../../src/client/storage";
 
 const quiz: CompiledQuiz = {
   schemaVersion: "1.0",
@@ -188,6 +190,25 @@ describe("QuizApp interactions", () => {
     });
     await mount(<QuizApp quiz={quiz} />);
     expect(container.querySelector<HTMLInputElement>("#wqf-q1-a")?.checked).toBe(true);
+  });
+
+  it("labels the intro action as Resume when an attempt is saved", async () => {
+    const introQuiz: CompiledQuiz = { ...quiz, intro: "<p>Welcome</p>" };
+    const contentHash = computeContentHash(introQuiz);
+    const state = {
+      ...createSession(introQuiz, { contentHash, seed: "resume" }),
+      currentQuestionIndex: 1,
+    };
+    saveProgress(state);
+
+    await mount(<QuizApp quiz={introQuiz} />);
+    expect(buttonByText("Resume test")).toBeDefined();
+    const startOver = buttonByText("Start over");
+    expect(startOver).toBeDefined();
+    if (startOver !== undefined) {
+      await click(startOver);
+    }
+    expect(container.textContent).toContain("Question 1");
   });
 });
 

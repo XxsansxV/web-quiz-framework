@@ -168,6 +168,8 @@ describe("question components", () => {
     );
     expect(clozeHtml.match(/wqf-cloze__input/g)).toHaveLength(2);
     expect(clozeHtml).toContain("Fill in the blanks");
+    expect(clozeHtml).toContain('aria-label="Blank 1: port"');
+    expect(clozeHtml).toContain('aria-label="Blank 2: proto"');
   });
 });
 

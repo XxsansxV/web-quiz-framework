@@ -37,7 +37,7 @@ export function Cloze({
                 type="text"
                 value={responses[blankId] ?? ""}
                 placeholder={blank?.placeholder ?? ""}
-                aria-label={t("question.blank", { number: blankNumber })}
+                aria-label={t("question.blank", { number: blankNumber, name: blankId })}
                 data-wqf-nav="options"
                 autoComplete="off"
                 onInput={(event) => {

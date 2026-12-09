@@ -39,6 +39,8 @@ export const EN_MESSAGES = {
   "flashcards.restart": "Start over",
 
   "intro.start": "Start test",
+  "intro.resume": "Resume test",
+  "intro.startOver": "Start over",
   "intro.minutes": "~{minutes} min",
   "intro.questionCount.one": "{count} question",
   "intro.questionCount.other": "{count} questions",
@@ -105,7 +107,7 @@ export const EN_MESSAGES = {
   "question.matchAssigned": "Match {number}: {text}",
   "question.rubricPoints": "+{points} pts",
   "question.fillBlanks": "Fill in the blanks",
-  "question.blank": "Blank {number}",
+  "question.blank": "Blank {number}: {name}",
   "question.commandLabel": "{shell} command",
 
   "results.title": "Results",

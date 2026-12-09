@@ -378,7 +378,7 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
 
 > **True/False Shorthand**: A `true-false` question may either use `:::options` (`- [x] True` / `- [ ] False`, allowing custom labels like `- [x] Yes` / `- [ ] No`) or set `answer=true|false` directly on the heading attribute block (`## {#q3 type=true-false answer=false}`). When using `:::options`, the first item maps to `labels.true`, the second to `labels.false`, and the checked item determines `correctAnswer`.
 
-> **List item ids**: Inside `:::options`, `:::order`, `:::pairs`, `:::rubric`, and `:::blanks`, a list item may start with an optional `{#id}` prefix to control the generated element id (e.g. `- [x] {#opt-a} Answer`, `1. {#step-1} First`, `- {#p1} left :: right`, `- [2] {#r1} Criterion`, `- {#port} 443`). Ids are auto-assigned (`opt-1`, `item-1`, `pair-1`, `r1`, `blank-1`) when omitted. For `cloze`, the id must match a `{{id}}` marker in the prompt.
+> **List item ids**: Inside `:::options`, `:::order`, `:::pairs`, `:::rubric`, and `:::blanks`, a list item may start with an optional `{#id}` prefix to control the generated element id (e.g. `- [x] {#opt-a} Answer`, `1. {#step-1} First`, `- {#p1} left :: right`, `- [2] {#r1} Criterion`, `- {#port} 443`). Ids are auto-assigned (`opt-1`, `item-1`, `pair-1`, `r1`, `blank-1`) when omitted. For `cloze`, the id must match a `{{id}}` marker in the prompt and is used in the input's accessible name.
 
 ### 5.3 Complete End-to-End Markdown Example
 

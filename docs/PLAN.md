@@ -174,8 +174,8 @@ Tracked after the v1 phases completed; nothing here is committed to a release.
 
 ### Accessibility
 
-5. **Cloze accessible names** - blanks are announced as "Blank 1", "Blank 2"; use the blank id or placeholder in the accessible name (e.g. "stdout blank").
-6. **Resume labeling** - reloading silently resumes an attempt while the intro button still says "Start test"; show "Resume" and/or a "Start over" affordance.
+5. **Cloze accessible names** (implemented): each blank input is labelled `Blank N: <blank id>` (e.g. "Blank 1: stdout"), so screen-reader users hear the semantic id rather than just a number.
+6. **Resume labeling** (implemented): when saved progress exists, the intro offers **Resume test** plus a **Start over** action instead of silently resuming behind a "Start test" button.
 
 ### Authoring / DX
 

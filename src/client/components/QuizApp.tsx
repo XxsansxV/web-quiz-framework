@@ -1,6 +1,6 @@
 import type { JSX, TargetedKeyboardEvent } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { remainingSeconds, type Answer } from "../../engine";
+import { remainingSeconds, type Answer, type SessionState } from "../../engine";
 import type { CompiledQuiz, FeedbackMode } from "../../schema";
 import { useTranslate, type MessageKey } from "../i18n";
 import type { StorageLike } from "../storage";
@@ -19,6 +19,15 @@ function formatDuration(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function hasAttemptProgress(session: SessionState): boolean {
+  return (
+    Object.keys(session.answers).length > 0 ||
+    session.checkedQuestionIds.length > 0 ||
+    session.currentQuestionIndex > 0 ||
+    session.deadlineAt !== undefined
+  );
 }
 
 export interface QuizAppProps {
@@ -65,10 +74,9 @@ export function QuizApp({
     if (session.status === "completed") {
       return "results";
     }
-    const hasProgress =
-      Object.keys(session.answers).length > 0 || session.checkedQuestionIds.length > 0;
-    return quiz.intro !== undefined && showIntro && !hasProgress ? "intro" : "answering";
+    return quiz.intro !== undefined && showIntro ? "intro" : "answering";
   });
+  const canResume = hasAttemptProgress(session);
   const [reviewQuestionIds, setReviewQuestionIds] = useState<string[]>([]);
   const [printMode, setPrintMode] = useState(false);
   const contentRef = useRef<HTMLElement>(null);
@@ -374,8 +382,20 @@ export function QuizApp({
               setStage("answering");
             }}
           >
-            {t("intro.start")}
+            {canResume ? t("intro.resume") : t("intro.start")}
           </button>
+          {canResume && (
+            <button
+              type="button"
+              class="wqf-button wqf-button--secondary wqf-button--large"
+              onClick={() => {
+                retry();
+                setStage("answering");
+              }}
+            >
+              {t("intro.startOver")}
+            </button>
+          )}
           <button
             type="button"
             class="wqf-button wqf-button--secondary wqf-button--large"
