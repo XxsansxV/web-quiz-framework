@@ -40,8 +40,8 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   await page.getByRole("radio", { name: "Dark", exact: true }).check();
   await expect(page.locator("html")).toHaveAttribute("data-wqf-color-scheme", "dark");
 
-  // Clicking outside the panel closes it.
-  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  // Escape closes the settings dialog.
+  await page.keyboard.press("Escape");
   await expect(page.locator("#wqf-settings-panel")).toHaveCount(0);
 });
 

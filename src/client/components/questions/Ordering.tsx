@@ -1,12 +1,10 @@
-import type { JSX, TargetedDragEvent } from "preact";
+import type { JSX, TargetedPointerEvent } from "preact";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { resolveCorrectOrder, shuffleOrderingItems } from "../../../engine";
 import type { CompiledOrderingQuestion } from "../../../schema";
 import { useTranslate } from "../../i18n";
 import { htmlToText, RichContent } from "../RichContent";
 import type { QuestionComponentProps } from "./types";
-
-type DragEvent = TargetedDragEvent<HTMLLIElement>;
 
 /** Keyboard-operable ordering list with move buttons plus pointer drag-and-drop. */
 export function Ordering({
@@ -72,31 +70,44 @@ export function Ordering({
     );
   };
 
-  const handleDragStart = (event: DragEvent, index: number): void => {
-    setDragIndex(index);
-    if (event.dataTransfer !== null) {
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", String(index));
-    }
-  };
-
-  const handleDragOver = (event: DragEvent, index: number): void => {
-    if (dragIndex === null) {
+  const handlePointerDown = (event: TargetedPointerEvent<HTMLSpanElement>, index: number): void => {
+    if (disabled || event.button !== 0) {
       return;
     }
     event.preventDefault();
-    if (event.dataTransfer !== null) {
-      event.dataTransfer.dropEffect = "move";
-    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragIndex(index);
     setDropIndex(index);
   };
 
-  const handleDrop = (event: DragEvent, index: number): void => {
-    event.preventDefault();
-    const from = dragIndex;
+  const handlePointerMove = (event: TargetedPointerEvent<HTMLSpanElement>): void => {
+    if (dragIndex === null) {
+      return;
+    }
+    const list = listRef.current;
+    if (list === null) {
+      return;
+    }
+    let target = dragIndex;
+    [...list.children].forEach((child, index) => {
+      const rect = child.getBoundingClientRect();
+      if (event.clientY >= rect.top && event.clientY <= rect.bottom) {
+        target = index;
+      }
+    });
+    setDropIndex(target);
+  };
+
+  const resetDrag = (): void => {
     setDragIndex(null);
     setDropIndex(null);
-    if (from === null || from === index) {
+  };
+
+  const handlePointerUp = (): void => {
+    const from = dragIndex;
+    const to = dropIndex;
+    resetDrag();
+    if (from === null || to === null || from === to) {
       return;
     }
     const next = [...presented];
@@ -104,11 +115,8 @@ export function Ordering({
     if (moved === undefined) {
       return;
     }
-    next.splice(index, 0, moved);
-    commitOrder(
-      next,
-      `Moved "${htmlToText(moved.text)}" to position ${index + 1} of ${next.length}`,
-    );
+    next.splice(to, 0, moved);
+    commitOrder(next, `Moved "${htmlToText(moved.text)}" to position ${to + 1} of ${next.length}`);
   };
 
   // FLIP animation: items slide from their old position to the new one.
@@ -169,7 +177,6 @@ export function Ordering({
               data-wqf-nav="ordering"
               tabIndex={disabled ? -1 : 0}
               class={classes}
-              draggable={!disabled}
               onKeyDown={(event) => {
                 if (event.key === "ArrowLeft") {
                   event.preventDefault();
@@ -179,18 +186,15 @@ export function Ordering({
                   move(index, 1);
                 }
               }}
-              onDragStart={(event) => handleDragStart(event, index)}
-              onDragOver={(event) => handleDragOver(event, index)}
-              onDrop={(event) => handleDrop(event, index)}
-              onDragEnd={() => {
-                setDragIndex(null);
-                setDropIndex(null);
-              }}
             >
               <span
                 class="wqf-ordering__handle"
                 aria-hidden="true"
                 title={t("question.dragHandle")}
+                onPointerDown={(event) => handlePointerDown(event, index)}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={resetDrag}
               >
                 ⠿
               </span>

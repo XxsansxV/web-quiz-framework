@@ -133,8 +133,31 @@ test("reorders ordering items by dragging", async ({ page }) => {
 
   const items = page.locator(".wqf-ordering__item");
   const firstText = await items.nth(0).locator(".wqf-ordering__text").textContent();
-  await items.nth(0).dragTo(items.nth(2));
+  const handleBox = await items.nth(0).locator(".wqf-ordering__handle").boundingBox();
+  const targetBox = await items.nth(2).boundingBox();
+  expect(handleBox).not.toBeNull();
+  expect(targetBox).not.toBeNull();
+  if (handleBox === null || targetBox === null) {
+    return;
+  }
+
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+
   await expect(items.nth(2).locator(".wqf-ordering__text")).toHaveText(firstText ?? "");
+});
+
+test("uses the matching accordion on narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openQuiz(page);
+  const navigator = page.getByRole("navigation", { name: "Question navigator" });
+  await navigator.getByRole("button").nth(6).click();
+  await expect(page.locator(".wqf-matching--accordion")).toBeVisible();
+  await expect(page.locator(".wqf-matching__progress")).toContainText("Item 1");
 });
 
 test("shares a result link that opens a read-only result", async ({ page, context }) => {

@@ -221,10 +221,6 @@
     text-underline-offset: 2px;
   }
 
-  .wqf-rich a:hover {
-    text-decoration-thickness: 2px;
-  }
-
   .wqf-rich hr {
     border: 0;
     border-top: 1px solid var(--wqf-border);
@@ -313,5 +309,11 @@
   .wqf-root h3,
   .wqf-root h4 {
     line-height: 1.25;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .wqf-rich a:hover {
+      text-decoration-thickness: 2px;
+    }
   }
 }

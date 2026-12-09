@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   attemptHistoryToCsv,
   attemptHistoryToJson,
+  clearAllData,
   clearProgress,
+  clearQuizData,
   computeContentHash,
   loadAttemptHistory,
   loadColorScheme,
@@ -34,6 +36,14 @@ class MemoryStorage implements StorageLike {
 
   removeItem(key: string): void {
     this.data.delete(key);
+  }
+
+  key(index: number): string | null {
+    return [...this.data.keys()][index] ?? null;
+  }
+
+  get length(): number {
+    return this.data.size;
   }
 }
 
@@ -199,5 +209,24 @@ describe("client storage", () => {
       );
     }
     expect(loadAttemptHistory("storage-quiz", storage)).toHaveLength(20);
+  });
+
+  it("clears per-quiz and all local data", () => {
+    const storage = new MemoryStorage();
+    storage.setItem("wqf:progress:v1:a", "{}");
+    storage.setItem("wqf:missed:v1:a", "[]");
+    storage.setItem("wqf:history:v1:a", "[]");
+    storage.setItem("wqf:srs:v1:a", "{}");
+    storage.setItem("other", "keep");
+
+    clearQuizData("a", storage);
+    expect(storage.getItem("wqf:progress:v1:a")).toBeNull();
+    expect(storage.getItem("wqf:srs:v1:a")).toBeNull();
+    expect(storage.getItem("other")).toBe("keep");
+
+    storage.setItem("wqf:color-scheme", "dark");
+    clearAllData(storage);
+    expect(storage.getItem("wqf:color-scheme")).toBeNull();
+    expect(storage.getItem("other")).toBe("keep");
   });
 });

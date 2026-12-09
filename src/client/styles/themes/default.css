@@ -29,16 +29,6 @@
     border-radius: 0;
   }
 
-  [data-wqf-theme="default"] .wqf-button:hover:not(:disabled) {
-    background: var(--wqf-accent);
-    border-color: var(--wqf-accent);
-    color: var(--wqf-accent-contrast);
-  }
-
-  [data-wqf-theme="default"] .wqf-button--primary:hover:not(:disabled) {
-    filter: brightness(1.1);
-  }
-
   [data-wqf-theme="default"] .wqf-button:active:not(:disabled),
   [data-wqf-theme="default"] .wqf-option:active,
   [data-wqf-theme="default"] .wqf-navigator__item:active,
@@ -47,44 +37,56 @@
     filter: brightness(0.9);
   }
 
-  [data-wqf-theme="default"]
-    .wqf-option:not(.wqf-option--correct):not(.wqf-option--incorrect):hover {
-    background: var(--wqf-accent);
-    border-color: var(--wqf-accent);
-    color: var(--wqf-accent-contrast);
-  }
-
-  [data-wqf-theme="default"]
-    .wqf-option:not(.wqf-option--correct):not(.wqf-option--incorrect):hover
-    a {
-    color: inherit;
-  }
-
-  /* Keep inline code readable on the filled hover background. */
-  [data-wqf-theme="default"]
-    .wqf-option:not(.wqf-option--correct):not(.wqf-option--incorrect):hover
-    :not(pre)
-    > code {
-    background: var(--wqf-accent-contrast);
-    color: var(--wqf-accent);
-  }
-
   [data-wqf-theme="default"] .wqf-option:has(input:checked) {
     border-color: var(--wqf-accent);
     box-shadow: inset 0 0 0 1px var(--wqf-accent);
   }
 
-  [data-wqf-theme="default"] .wqf-navigator__item:hover,
-  [data-wqf-theme="default"] .wqf-icon-button:hover {
-    background: var(--wqf-accent);
-    border-color: var(--wqf-accent);
-    color: var(--wqf-accent-contrast);
-  }
+  @media (hover: hover) and (pointer: fine) {
+    [data-wqf-theme="default"] .wqf-button:hover:not(:disabled) {
+      background: var(--wqf-accent);
+      border-color: var(--wqf-accent);
+      color: var(--wqf-accent-contrast);
+    }
 
-  /* The exit control gets a red hover accent instead of the brand color. */
-  [data-wqf-theme="default"] .wqf-icon-button--exit:hover {
-    background: var(--wqf-incorrect);
-    border-color: var(--wqf-incorrect);
-    color: var(--wqf-incorrect-bg);
+    [data-wqf-theme="default"] .wqf-button--primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    [data-wqf-theme="default"]
+      .wqf-option:not(.wqf-option--correct):not(.wqf-option--incorrect):hover {
+      background: var(--wqf-accent);
+      border-color: var(--wqf-accent);
+      color: var(--wqf-accent-contrast);
+    }
+
+    [data-wqf-theme="default"]
+      .wqf-option:not(.wqf-option--correct):not(.wqf-option--incorrect):hover
+      a {
+      color: inherit;
+    }
+
+    /* Keep inline code readable on the filled hover background. */
+    [data-wqf-theme="default"]
+      .wqf-option:not(.wqf-option--correct):not(.wqf-option--incorrect):hover
+      :not(pre)
+      > code {
+      background: var(--wqf-accent-contrast);
+      color: var(--wqf-accent);
+    }
+
+    [data-wqf-theme="default"] .wqf-navigator__item:hover,
+    [data-wqf-theme="default"] .wqf-icon-button:hover {
+      background: var(--wqf-accent);
+      border-color: var(--wqf-accent);
+      color: var(--wqf-accent-contrast);
+    }
+
+    /* The exit control gets a red hover accent instead of the brand color. */
+    [data-wqf-theme="default"] .wqf-icon-button--exit:hover {
+      background: var(--wqf-incorrect);
+      border-color: var(--wqf-incorrect);
+      color: var(--wqf-incorrect-bg);
+    }
   }
 }

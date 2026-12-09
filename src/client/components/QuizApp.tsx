@@ -78,6 +78,7 @@ export function QuizApp({
   });
   const canResume = hasAttemptProgress(session);
   const [reviewQuestionIds, setReviewQuestionIds] = useState<string[]>([]);
+  const [flashcardOrigin, setFlashcardOrigin] = useState<Stage>("intro");
   const [printMode, setPrintMode] = useState(false);
   const contentRef = useRef<HTMLElement>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -108,12 +109,15 @@ export function QuizApp({
     if (root === null) {
       return;
     }
+    if (layout === "paginated" && !printMode) {
+      root.querySelector<HTMLElement>(".wqf-question-card")?.scrollIntoView({ block: "start" });
+    }
     root
       .querySelector<HTMLElement>(
         "[data-wqf-nav]:not([disabled]), .wqf-text-input, .wqf-textarea, .wqf-select, .wqf-ordering__button:not([disabled])",
       )
       ?.focus({ preventScroll: true });
-  }, [stage, session.currentQuestionIndex]);
+  }, [stage, session.currentQuestionIndex, layout, printMode]);
 
   // After checking, focus the feedback so keyboard flow continues from there.
   const checkedCount = session.checkedQuestionIds.length;
@@ -292,6 +296,7 @@ export function QuizApp({
         }}
         allowFeedbackModeToggle={quiz.settings.allowFeedbackModeToggle}
         defaultColorScheme={quiz.settings.colorScheme}
+        quizSlug={quiz.slug}
         onPrint={() => {
           setPrintMode(true);
         }}
@@ -401,6 +406,7 @@ export function QuizApp({
             type="button"
             class="wqf-button wqf-button--secondary wqf-button--large"
             onClick={() => {
+              setFlashcardOrigin("intro");
               setStage("flashcards");
             }}
           >
@@ -415,7 +421,7 @@ export function QuizApp({
     return (
       <div class="wqf-root wqf-root--quiz">
         {topbar}
-        <FlashcardApp quiz={quiz} onExit={() => setStage("intro")} />
+        <FlashcardApp quiz={quiz} onExit={() => setStage(flashcardOrigin)} />
       </div>
     );
   }
@@ -424,7 +430,15 @@ export function QuizApp({
     return (
       <div class="wqf-root wqf-root--quiz">
         {topbar}
-        <ResultsView quiz={quiz} session={session} onRetry={handleRetry} />
+        <ResultsView
+          quiz={quiz}
+          session={session}
+          onRetry={handleRetry}
+          onStudy={() => {
+            setFlashcardOrigin("results");
+            setStage("flashcards");
+          }}
+        />
       </div>
     );
   }
@@ -542,13 +556,6 @@ export function QuizApp({
               {t("quiz.answered", { answered: answeredCount, total: questionCount })}
             </p>
           </div>
-          <button
-            type="button"
-            class="wqf-button wqf-button--secondary wqf-button--block"
-            onClick={() => setStage("flashcards")}
-          >
-            {t("flashcards.start")}
-          </button>
           <button
             type="button"
             class="wqf-button wqf-button--primary wqf-button--block"

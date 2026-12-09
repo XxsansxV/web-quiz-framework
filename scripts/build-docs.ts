@@ -220,17 +220,19 @@ function renderLayout(
   <body>
     <header class="wqf-docs-header">
       <a class="wqf-docs-header__brand" href="index.html">web-quiz-framework</a>
+      <button class="wqf-docs-menu-toggle" type="button" aria-expanded="false" aria-controls="wqf-docs-menu">☰ Menu</button>
       <a class="wqf-docs-header__demo" href="../index.html">Live demo →</a>
     </header>
     <div class="wqf-docs-layout">
-      <nav class="wqf-docs-nav" aria-label="Documentation">
+      <nav id="wqf-docs-menu" class="wqf-docs-nav" aria-label="Documentation">
+        <button class="wqf-docs-collapse" type="button" aria-expanded="true" aria-controls="wqf-docs-nav-links">⟨ Collapse</button>
         <p class="wqf-docs-nav__title">Documentation</p>
         <label class="wqf-docs-search">
           <span class="wqf-docs-search__label">Search</span>
           <input id="wqf-docs-search" type="search" placeholder="Search docs…" autocomplete="off" />
         </label>
         <ul id="wqf-docs-search-results" class="wqf-docs-search__results" hidden></ul>
-        <div class="wqf-docs-nav__links">
+        <div id="wqf-docs-nav-links" class="wqf-docs-nav__links">
         ${nav}${apiLink}
         </div>
       </nav>
@@ -296,6 +298,29 @@ body {
 .wqf-docs-header__brand { font-weight: 700; color: var(--wqf-docs-text); text-decoration: none; }
 .wqf-docs-header__demo { color: var(--wqf-docs-accent); font-size: 0.875rem; text-decoration: none; }
 
+.wqf-docs-menu-toggle {
+  display: none;
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--wqf-docs-border);
+  background: var(--wqf-docs-surface);
+  color: var(--wqf-docs-text);
+  cursor: pointer;
+}
+
+.wqf-docs-collapse {
+  align-self: flex-start;
+  margin-bottom: 0.35rem;
+  font: inherit;
+  font-size: 0.75rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--wqf-docs-border);
+  background: transparent;
+  color: var(--wqf-docs-muted);
+  cursor: pointer;
+}
+
 .wqf-docs-layout {
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr) 13rem;
@@ -309,6 +334,14 @@ body {
   .wqf-docs-layout { grid-template-columns: 1fr; gap: 1rem; }
 }
 
+@media (min-width: 1101px) {
+  body.wqf-docs-nav-collapsed .wqf-docs-layout { grid-template-columns: auto minmax(0, 1fr) 13rem; }
+  body.wqf-docs-nav-collapsed .wqf-docs-nav__title,
+  body.wqf-docs-nav-collapsed .wqf-docs-search,
+  body.wqf-docs-nav-collapsed .wqf-docs-search__results,
+  body.wqf-docs-nav-collapsed .wqf-docs-nav__links { display: none; }
+}
+
 .wqf-docs-nav {
   position: sticky;
   top: 4.5rem;
@@ -319,10 +352,6 @@ body {
   font-size: 0.9rem;
   max-height: calc(100vh - 6rem);
   overflow-y: auto;
-}
-
-@media (max-width: 1100px) {
-  .wqf-docs-nav { position: static; max-height: none; }
 }
 
 .wqf-docs-nav__title {
@@ -407,10 +436,6 @@ body {
   font-size: 0.8125rem;
   max-height: calc(100vh - 6rem);
   overflow-y: auto;
-}
-
-@media (max-width: 1100px) {
-  .wqf-docs-toc { position: static; max-height: none; order: -1; border: 1px solid var(--wqf-docs-border); padding: 0.75rem; }
 }
 
 .wqf-docs-toc__title {
@@ -534,9 +559,58 @@ body {
 .wqf-docs-pager__link span { font-size: 0.75rem; font-weight: 400; color: var(--wqf-docs-muted); }
 .wqf-docs-pager__link:hover { border-color: var(--wqf-docs-accent); color: var(--wqf-docs-accent); }
 .wqf-docs-pager__link--next { margin-left: auto; text-align: right; }
+
+/* Mobile navigation (declared last so it wins over the base nav/toc rules). */
+@media (max-width: 1100px) {
+  .wqf-docs-menu-toggle { display: inline-flex; }
+  .wqf-docs-collapse { display: none; }
+  .wqf-docs-nav,
+  .wqf-docs-toc { display: none; }
+  body.wqf-docs-menu-open .wqf-docs-nav,
+  body.wqf-docs-menu-open .wqf-docs-toc { display: flex; }
+  .wqf-docs-nav { order: -2; position: static; max-height: none; }
+  .wqf-docs-toc {
+    order: -1;
+    position: static;
+    max-height: none;
+    border: 1px solid var(--wqf-docs-border);
+    padding: 0.75rem;
+  }
+}
 `;
 
 const DOCS_JS = `(() => {
+  const menuToggle = document.querySelector(".wqf-docs-menu-toggle");
+  if (menuToggle) {
+    menuToggle.addEventListener("click", () => {
+      const open = menuToggle.getAttribute("aria-expanded") !== "true";
+      menuToggle.setAttribute("aria-expanded", String(open));
+      document.body.classList.toggle("wqf-docs-menu-open", open);
+    });
+  }
+
+  const collapse = document.querySelector(".wqf-docs-collapse");
+  if (collapse) {
+    const key = "wqf-docs-nav-collapsed";
+    const apply = (collapsed) => {
+      document.body.classList.toggle("wqf-docs-nav-collapsed", collapsed);
+      collapse.setAttribute("aria-expanded", String(!collapsed));
+      collapse.textContent = collapsed ? "⟩ Expand" : "⟨ Collapse";
+    };
+    let stored = null;
+    try {
+      stored = localStorage.getItem(key);
+    } catch {}
+    apply(stored === "true");
+    collapse.addEventListener("click", () => {
+      const collapsed = !document.body.classList.contains("wqf-docs-nav-collapsed");
+      apply(collapsed);
+      try {
+        localStorage.setItem(key, String(collapsed));
+      } catch {}
+    });
+  }
+
   const index = window.__WQF_DOCS_INDEX__ || [];
   const input = document.getElementById("wqf-docs-search");
   const results = document.getElementById("wqf-docs-search-results");

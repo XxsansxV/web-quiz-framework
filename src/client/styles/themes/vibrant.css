@@ -42,4 +42,7 @@
   [data-wqf-theme="vibrant"] .wqf-badge {
     letter-spacing: 0.02em;
   }
+
+  @media (hover: hover) and (pointer: fine) {
+  }
 }

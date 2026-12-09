@@ -162,15 +162,16 @@ describe("QuizApp interactions", () => {
     expect(buttonByText("Check answer")).toBeDefined();
   });
 
-  it("closes the settings menu when clicking outside", async () => {
+  it("closes the settings dialog from the backdrop", async () => {
     await mount(<QuizApp quiz={quiz} />);
     const settings = container.querySelector<HTMLButtonElement>('button[aria-label="Settings"]');
     if (settings !== null) {
       await click(settings);
     }
-    expect(container.querySelector("#wqf-settings-panel")).not.toBeNull();
+    const dialog = container.querySelector<HTMLDialogElement>("#wqf-settings-panel");
+    expect(dialog).not.toBeNull();
     await act(async () => {
-      document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      dialog?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(container.querySelector("#wqf-settings-panel")).toBeNull();
   });

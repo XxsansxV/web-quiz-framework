@@ -2,6 +2,7 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ColorScheme, FeedbackMode } from "../../schema";
 import { useTranslate, type MessageKey } from "../i18n";
+import { clearAllData, clearQuizData } from "../storage";
 import { resolveColorScheme, useColorScheme } from "../useColorScheme";
 
 export interface SettingsMenuProps {
@@ -12,6 +13,8 @@ export interface SettingsMenuProps {
   defaultColorScheme?: ColorScheme;
   /** Shows a print/handout action when provided. */
   onPrint?: () => void;
+  /** Enables the "clear this quiz's data" action. */
+  quizSlug?: string;
 }
 
 const APPEARANCE_OPTIONS: { value: ColorScheme; labelKey: MessageKey }[] = [
@@ -37,51 +40,54 @@ const FEEDBACK_OPTIONS: {
   },
 ];
 
-/** Top-right settings popover: appearance and feedback mode. */
+/** Settings dialog: appearance, feedback mode, print, and saved-data actions. */
 export function SettingsMenu({
   feedbackMode,
   onFeedbackModeChange,
   allowFeedbackModeToggle,
   defaultColorScheme,
   onPrint,
+  quizSlug,
 }: SettingsMenuProps): JSX.Element {
   const t = useTranslate();
   const [open, setOpen] = useState(false);
   const [scheme, setScheme] = useColorScheme(defaultColorScheme);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     if (!open) {
       return;
     }
-    const handlePointerDown = (event: PointerEvent): void => {
-      if (containerRef.current !== null && !containerRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", handlePointerDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-    };
+    const dialog = dialogRef.current;
+    if (dialog === null || dialog.open) {
+      return;
+    }
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal();
+    } else {
+      dialog.setAttribute("open", "");
+    }
   }, [open]);
+
+  const clear = (action: () => void): void => {
+    if (!confirm(t("settings.clearConfirm"))) {
+      return;
+    }
+    action();
+    setOpen(false);
+    location.reload();
+  };
 
   const systemScheme = resolveColorScheme("auto");
 
   return (
-    <div
-      ref={containerRef}
-      class="wqf-settings"
-      onKeyDown={(event) => {
-        if (event.key === "Escape") {
-          setOpen(false);
-        }
-      }}
-    >
+    <div class="wqf-settings">
       <button
         type="button"
         class="wqf-icon-button"
         aria-expanded={open}
         aria-controls="wqf-settings-panel"
+        aria-haspopup="dialog"
         aria-label={t("common.settings")}
         title={t("common.settings")}
         onClick={() => {
@@ -92,66 +98,123 @@ export function SettingsMenu({
       </button>
 
       {open && (
-        <div id="wqf-settings-panel" class="wqf-settings__panel">
-          <fieldset class="wqf-settings__group">
-            <legend>{t("settings.appearance")}</legend>
-            {APPEARANCE_OPTIONS.map((option) => (
-              <label key={option.value} class="wqf-settings__choice">
-                <input
-                  type="radio"
-                  name="wqf-color-scheme"
-                  checked={scheme === option.value}
-                  onChange={() => {
-                    setScheme(option.value);
-                  }}
-                />
-                <span class="wqf-settings__choice-title">{t(option.labelKey)}</span>
-                {option.value === "auto" && (
-                  <span class="wqf-settings__choice-description">
-                    {t("settings.autoDescription", {
-                      scheme: t(systemScheme === "dark" ? "settings.dark" : "settings.light"),
-                    })}
-                  </span>
-                )}
-              </label>
-            ))}
-          </fieldset>
+        <dialog
+          id="wqf-settings-panel"
+          class="wqf-settings__panel"
+          ref={dialogRef}
+          aria-label={t("common.settings")}
+          onCancel={() => {
+            setOpen(false);
+          }}
+          onClose={() => {
+            setOpen(false);
+          }}
+          onClick={(event) => {
+            if (event.target === dialogRef.current) {
+              setOpen(false);
+            }
+          }}
+        >
+          <div class="wqf-settings__content">
+            <header class="wqf-settings__header">
+              <h2>{t("common.settings")}</h2>
+              <button
+                type="button"
+                class="wqf-icon-button"
+                aria-label={t("settings.close")}
+                onClick={() => {
+                  setOpen(false);
+                }}
+              >
+                ✕
+              </button>
+            </header>
 
-          {allowFeedbackModeToggle && (
             <fieldset class="wqf-settings__group">
-              <legend>{t("settings.feedback")}</legend>
-              {FEEDBACK_OPTIONS.map((option) => (
+              <legend>{t("settings.appearance")}</legend>
+              {APPEARANCE_OPTIONS.map((option) => (
                 <label key={option.value} class="wqf-settings__choice">
                   <input
                     type="radio"
-                    name="wqf-feedback-mode"
-                    checked={feedbackMode === option.value}
+                    name="wqf-color-scheme"
+                    checked={scheme === option.value}
                     onChange={() => {
-                      onFeedbackModeChange(option.value);
+                      setScheme(option.value);
                     }}
                   />
                   <span class="wqf-settings__choice-title">{t(option.labelKey)}</span>
-                  <span class="wqf-settings__choice-description">{t(option.descriptionKey)}</span>
+                  {option.value === "auto" && (
+                    <span class="wqf-settings__choice-description">
+                      {t("settings.autoDescription", {
+                        scheme: t(systemScheme === "dark" ? "settings.dark" : "settings.light"),
+                      })}
+                    </span>
+                  )}
                 </label>
               ))}
             </fieldset>
-          )}
 
-          {onPrint !== undefined && (
-            <div class="wqf-settings__group">
+            {allowFeedbackModeToggle && (
+              <fieldset class="wqf-settings__group">
+                <legend>{t("settings.feedback")}</legend>
+                {FEEDBACK_OPTIONS.map((option) => (
+                  <label key={option.value} class="wqf-settings__choice">
+                    <input
+                      type="radio"
+                      name="wqf-feedback-mode"
+                      checked={feedbackMode === option.value}
+                      onChange={() => {
+                        onFeedbackModeChange(option.value);
+                      }}
+                    />
+                    <span class="wqf-settings__choice-title">{t(option.labelKey)}</span>
+                    <span class="wqf-settings__choice-description">{t(option.descriptionKey)}</span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+
+            {onPrint !== undefined && (
+              <div class="wqf-settings__group">
+                <button
+                  type="button"
+                  class="wqf-button wqf-button--secondary"
+                  onClick={() => {
+                    setOpen(false);
+                    onPrint();
+                  }}
+                >
+                  {t("settings.print")}
+                </button>
+              </div>
+            )}
+
+            <fieldset class="wqf-settings__group">
+              <legend>{t("settings.data")}</legend>
+              <p class="wqf-settings__choice-description">{t("settings.dataDescription")}</p>
+              {quizSlug !== undefined && (
+                <button
+                  type="button"
+                  class="wqf-button wqf-button--secondary"
+                  onClick={() => {
+                    clear(() => clearQuizData(quizSlug));
+                  }}
+                >
+                  {t("settings.clearQuizData")}
+                </button>
+              )}
               <button
                 type="button"
                 class="wqf-button wqf-button--secondary"
                 onClick={() => {
-                  setOpen(false);
-                  onPrint();
+                  clear(() => clearAllData());
                 }}
               >
-                {t("settings.print")}
+                {t("settings.clearAllData")}
               </button>
-            </div>
-          )}
-        </div>
+            </fieldset>
+          </div>
+        </dialog>
       )}
     </div>
   );

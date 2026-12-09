@@ -18,6 +18,9 @@ export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
+  /** Optional enumeration; enables `clearAllData`. */
+  key?(index: number): string | null;
+  readonly length?: number;
 }
 
 function defaultStorage(): StorageLike | undefined {
@@ -362,4 +365,37 @@ export function recordSrsReview(
   cards[questionId] = scheduleCard(cards[questionId], rating, now);
   saveSrsCards(quizSlug, cards, storage);
   return cards;
+}
+
+/** Removes every locally saved artifact for one quiz. */
+export function clearQuizData(
+  quizSlug: string,
+  storage: StorageLike | undefined = defaultStorage(),
+): void {
+  storage?.removeItem(progressKey(quizSlug));
+  storage?.removeItem(missedKey(quizSlug));
+  storage?.removeItem(historyKey(quizSlug));
+  storage?.removeItem(srsKey(quizSlug));
+}
+
+/** Removes all framework keys (falls back to preferences for minimal adapters). */
+export function clearAllData(storage: StorageLike | undefined = defaultStorage()): void {
+  if (storage === undefined) {
+    return;
+  }
+  if (storage.key !== undefined && storage.length !== undefined) {
+    const keys: string[] = [];
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+      if (key !== null && key.startsWith("wqf:")) {
+        keys.push(key);
+      }
+    }
+    for (const key of keys) {
+      storage.removeItem(key);
+    }
+    return;
+  }
+  storage.removeItem(COLOR_SCHEME_KEY);
+  storage.removeItem(FEEDBACK_MODE_KEY);
 }

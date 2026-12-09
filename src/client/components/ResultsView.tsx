@@ -32,10 +32,12 @@ export interface ResultsViewProps {
   quiz: CompiledQuiz;
   session: SessionState;
   onRetry: () => void;
+  /** Opens the flashcard study mode when provided. */
+  onStudy?: () => void;
 }
 
 /** Final score summary plus a per-question review of answers and explanations. */
-export function ResultsView({ quiz, session, onRetry }: ResultsViewProps): JSX.Element {
+export function ResultsView({ quiz, session, onRetry, onStudy }: ResultsViewProps): JSX.Element {
   const t = useTranslate();
   const score = gradeSession(session, quiz);
   const summary = session.lastAttempt ?? {
@@ -164,6 +166,11 @@ export function ResultsView({ quiz, session, onRetry }: ResultsViewProps): JSX.E
                 ? t("results.shareFailed")
                 : t("results.share")}
           </button>
+          {onStudy !== undefined && (
+            <button type="button" class="wqf-button wqf-button--secondary" onClick={onStudy}>
+              {t("flashcards.start")}
+            </button>
+          )}
         </div>
       </section>
 

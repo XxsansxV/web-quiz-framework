@@ -24,6 +24,12 @@ export const EN_MESSAGES = {
   "settings.deferredDescription":
     "Answer everything first; all questions are graded when you submit.",
   "settings.print": "Print / handout",
+  "settings.close": "Close",
+  "settings.data": "Saved data",
+  "settings.dataDescription": "Progress, history, and study data are stored in this browser.",
+  "settings.clearQuizData": "Clear this quiz's data",
+  "settings.clearAllData": "Clear all local data",
+  "settings.clearConfirm": "This removes saved progress from this browser. Continue?",
 
   "flashcards.start": "Study with flashcards",
   "flashcards.progress": "Card {current} of {total}",
@@ -105,6 +111,9 @@ export const EN_MESSAGES = {
   "question.notMatched": "Not matched",
   "question.clearMatch": "Clear match for item {number}",
   "question.matchAssigned": "Match {number}: {text}",
+  "question.matchProgress": "Item {current} of {total}",
+  "question.matchPrevious": "Previous item",
+  "question.matchNext": "Next item",
   "question.rubricPoints": "+{points} pts",
   "question.fillBlanks": "Fill in the blanks",
   "question.blank": "Blank {number}: {name}",

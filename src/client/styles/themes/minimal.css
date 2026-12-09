@@ -26,4 +26,7 @@
   [data-wqf-theme="minimal"] .wqf-option {
     border-radius: 0;
   }
+
+  @media (hover: hover) and (pointer: fine) {
+  }
 }
