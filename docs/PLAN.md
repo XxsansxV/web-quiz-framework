@@ -164,3 +164,28 @@ Tracked after the v1 phases completed; nothing here is committed to a release.
 ### Site Polish
 
 - **Footer customization** (implemented): the default footer reads `Built with web-quiz-framework <version>` and links to the repository. `footerLink: false` drops the link, `footerText` replaces the sentence, and `footerLinks` adds text/icon links (`icon`: `github`, `npm`, or `link`). The footer is pinned to the bottom of the viewport on short pages.
+
+### Embedding API
+
+1. **`getResult()` semantics** - the tester reports (twice) that `getResult(id)` returns a zero-point grade before a question is checked, while `isLocked(id)` is the real "checked" signal. Verify against the published build and either guarantee `undefined` until checked or expose an explicit `hasResult(id)`, and document the distinction loudly in `UseQuizResult`.
+2. **Per-instance storage** - two `useQuiz` instances of the same quiz share the `wqf:progress:v1:<slug>` key because `persist` defaults to `true`. Add a `storageKey`/instance option, or default embedded use to `persist: false`.
+3. **Batteries-included player export** - `QuestionView` is only the question body; embedders must compose progress, `QuestionFeedback`, navigation, and results. Export the full player (e.g. `<QuizPlayer>`) while keeping the pieces available.
+4. **Embed coverage in `test:package`** - mount `QuizProvider` + `QuestionView` in a small fixture from the packed tarball, confirm `styles.css` resolves, and assert `isLocked`/`getResult` semantics.
+
+### Accessibility
+
+5. **Cloze accessible names** - blanks are announced as "Blank 1", "Blank 2"; use the blank id or placeholder in the accessible name (e.g. "stdout blank").
+6. **Resume labeling** - reloading silently resumes an attempt while the intro button still says "Start test"; show "Resume" and/or a "Start over" affordance.
+
+### Authoring / DX
+
+7. **`wqf init` scaffold** - also generate a `package.json` with a pinned `web-quiz-framework` devDependency, `dev`/`build`/`validate` scripts, and a `.gitignore` for `dist/` (so `npx` versions cannot drift silently).
+8. **Per-quiz `customCss` scope** - it styles the quiz page, not the quiz's catalog card; document that explicitly (or extend it to the card).
+9. **Per-quiz `colorScheme`** - only theme presets can be set per quiz; a dark-themed quiz on a light site currently needs custom CSS. Add `settings.colorScheme`.
+10. **Multiple `customCss` files** - allow an array for a shared base plus per-quiz overrides.
+
+### Mobile
+
+1. **Seriously improve mobile UI/UX** - audit and rework the mobile experience across the framework.
+2. **Prioritize the main quiz framework** - start with the quiz runner and catalog.
+3. **Then improve the docs on mobile** - revisit the docs site's mobile layout once the framework is done.
