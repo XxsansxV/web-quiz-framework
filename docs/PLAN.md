@@ -141,5 +141,18 @@ To keep v1 focused, reliable, and simple, the following are explicitly deferred 
 - **Backend / Server-Side Grading**: No user accounts, authentication, server databases, answer hiding from DevTools, or global leaderboards.
 - **Plugin Runtime API**: No third-party question-type or theme plugin loader in v1.
 - **Visual / WYSIWYG Quiz Editor**: Authoring in v1 is file-based (`.json` and `.md`) with CLI validation.
-- **LMS / SCORM / xAPI Export**: Not included in v1.
+- **LMS Integration / Tracking**: Basic QTI 2.1 and SCORM 1.2 content packages can be exported, but LMS completion tracking, xAPI, and server-side grading are not included.
 - **Adaptive / Branching Personality Quizzes**: v1 targets graded assessments only.
+
+---
+
+## Post-v1 Backlog (Reference)
+
+Tracked after the v1 phases completed; nothing here is committed to a release.
+
+### Documentation Improvements
+
+1. **Content accuracy** - sync `docs/ARCHITECTURE.md`'s module tree with the current source tree (e.g. `useQuiz`, `QuizProvider`, `i18n`, `srs`, `share`, `FlashcardApp`, `SharedResultView`, `generator/export`, `parsers/import`, `scripts/`, `.github/`) and refresh `docs/DESIGN.md` sections that predate question pools, exam timers, flashcards, print mode, and the source viewer.
+2. **Docs site UX** - heading anchors, a per-page table of contents, previous/next links, search, and copy buttons on code blocks.
+3. **Authoring/tutorial content** - a from-zero tutorial, an FAQ, and more worked examples.
+4. **API reference** - a generated reference for the client, engine, and schema exports.
