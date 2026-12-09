@@ -25,7 +25,7 @@ wqf init my-quiz-site
 
 Then edit the quizzes in `quizzes/` and run `wqf validate quizzes/` before building. New to authoring? Read the [guide](./docs/GUIDE.md). Generating quizzes with an LLM? Start from [docs/LLM.md](./docs/LLM.md).
 
-> **Status:** Feature-complete for the documented v1 scope and published on npm as [`web-quiz-framework`](https://www.npmjs.com/package/web-quiz-framework) (current release 0.2.x). See [docs/PLAN.md](./docs/PLAN.md) for the roadmap and non-goals.
+> **Status:** Feature-complete for the documented v1 scope and published on npm as [`web-quiz-framework`](https://www.npmjs.com/package/web-quiz-framework). See [docs/PLAN.md](./docs/PLAN.md) for the roadmap and non-goals.
 
 **Live demo:** <https://xxsansxv.github.io/web-quiz-framework/>
 

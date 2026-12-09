@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { embedJson, escapeHtml, renderCatalogPage } from "../../src/generator";
 import { wqfSanitizeSchema } from "../../src/content";
@@ -46,6 +47,15 @@ describe("footer", () => {
     const html = renderFooter({});
     expect(html).toContain("Built with");
     expect(html).toContain('href="https://github.com/XxsansxV/web-quiz-framework"');
+  });
+
+  it("shows the version of the package actually in use", () => {
+    const version = (
+      JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as {
+        version: string;
+      }
+    ).version;
+    expect(renderFooter({})).toContain(`web-quiz-framework</a> ${version}`);
   });
 
   it("can disable the attribution link", () => {
