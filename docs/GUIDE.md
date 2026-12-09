@@ -326,6 +326,13 @@ Available entry points:
 
 `useQuiz` and the components expect a `CompiledQuiz` payload - the same JSON embedded in a generated page as `wqf-quiz-data`.
 
+Embedding notes:
+
+- `persist` defaults to `true` (attempt progress is saved to `localStorage`); pass `persist: false` for stateless embeds.
+- `getResult(id)` returns `undefined` until that question is checked. Use `isLocked(id)` (or `getResult(id) !== undefined`) for that decision - `score.results` always has an entry per presented question, including unchecked ones.
+- `QuestionView` renders only the question body. Feedback, progress, navigation, and results are separate exports you compose (`QuestionFeedback`, `ResultsView`, …).
+- Import `web-quiz-framework/styles.css` for the default look, then override `--wqf-*` tokens (or use your own markup) for a custom theme.
+
 A generated TypeDoc reference for all three entry points is available with `npm run build:api`; the deployed docs site serves it at `/docs/api/`.
 
 ## 9. Building & Deploying

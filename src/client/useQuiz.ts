@@ -50,9 +50,12 @@ export interface UseQuizResult {
   feedbackMode: FeedbackMode;
   answers: Record<string, Answer>;
   answeredCount: number;
+  /** Aggregate over every presented question (unchecked ones count as zero). */
   score: SessionScore;
   isComplete: boolean;
+  /** Per-question grade, or `undefined` until that question is checked. */
   getResult: (questionId: string) => GradeResult | undefined;
+  /** Whether a question has been checked (and is therefore locked). */
   isLocked: (questionId: string) => boolean;
   setAnswer: (questionId: string, answer: Answer) => void;
   check: (questionId: string) => GradeResult;
