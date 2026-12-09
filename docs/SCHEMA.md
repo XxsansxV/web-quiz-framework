@@ -15,7 +15,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `title` | `string` | **Yes** | — | Non-empty display title. |
 | `description` | `string` | No | `""` | Short summary shown on catalog cards and quiz header. |
 | `intro` | `string` | No | `undefined` | Optional rich Markdown introductory passage shown before starting/above questions. |
-| `customCss` | `string` | No | `undefined` | Optional extra stylesheet for this quiz only (path relative to the quiz file). |
+| `customCss` | `string \| string[]` | No | `undefined` | Optional extra stylesheet(s) for this quiz only (paths relative to the quiz file). Loaded on the quiz page, not the catalog card. |
 | `category` | `string` | No | `undefined` | Grouping label for catalog filtering (e.g., `"Programming"`). |
 | `difficulty` | `"beginner" \| "intermediate" \| "advanced"` | No | `undefined` | Optional catalog badge and filter value. |
 | `tags` | `string[]` | No | `[]` | Lowercase/display tags for catalog search and filtering. |
@@ -39,6 +39,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `allowRetry` | `boolean` | `true` | Whether the learner can restart/retry the quiz after completion. |
 | `layout` | `"paginated" \| "scroll"` | `"paginated"` | One question at a time (`"paginated"`) or single scrollable page (`"scroll"`). |
 | `theme` | `"default" \| "minimal" \| "vibrant"` | `"default"` | Optional per-quiz theme override (defaults to site config). |
+| `colorScheme` | `"auto" \| "light" \| "dark"` | `undefined` | Optional per-quiz appearance override (falls back to site config). |
 | `timeLimitSeconds` | `number` | `undefined` | Optional whole-quiz countdown (exam mode); the attempt auto-submits at zero. |
 | `pools` | `Record<string, number>` | `{}` | Questions drawn per named pool each attempt (default `1` for each named pool). |
 

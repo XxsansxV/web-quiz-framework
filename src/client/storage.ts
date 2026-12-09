@@ -147,9 +147,11 @@ export function loadProgressSummary(
   }
 }
 
-export function loadColorScheme(storage: StorageLike | undefined = defaultStorage()): ColorScheme {
+export function loadColorScheme(
+  storage: StorageLike | undefined = defaultStorage(),
+): ColorScheme | undefined {
   const value = storage?.getItem(COLOR_SCHEME_KEY);
-  return value === "light" || value === "dark" || value === "auto" ? value : "auto";
+  return value === "light" || value === "dark" || value === "auto" ? value : undefined;
 }
 
 export function saveColorScheme(

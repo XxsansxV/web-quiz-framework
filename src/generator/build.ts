@@ -84,6 +84,13 @@ function withBase(basePath: string, path: string): string {
   return `${normalizeBasePath(basePath)}${path.replace(/^\/+/, "")}`;
 }
 
+function toPathList(value: string | string[] | undefined): string[] {
+  if (value === undefined) {
+    return [];
+  }
+  return Array.isArray(value) ? value : [value];
+}
+
 /** Inline fallback favicon so pages never 404 on /favicon.ico. */
 const DEFAULT_FAVICON =
   "data:image/svg+xml," +
@@ -399,9 +406,9 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     options.outDir !== undefined ? resolve(cwd, options.outDir) : resolve(configDir, config.outDir);
   const basePath = normalizeBasePath(options.basePath ?? config.basePath);
 
-  let customCssContent: string | undefined;
-  if (config.customCss !== undefined) {
-    const customCssPath = resolve(configDir, config.customCss);
+  const customCssContents: string[] = [];
+  for (const customCssFile of toPathList(config.customCss)) {
+    const customCssPath = resolve(configDir, customCssFile);
     if (!existsSync(customCssPath)) {
       diagnostics.push({
         severity: "error",
@@ -409,17 +416,17 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
         message: `customCss file not found: ${customCssPath}`,
         file: customCssPath,
       });
-    } else {
-      try {
-        customCssContent = readFileSync(customCssPath, "utf8");
-      } catch (error) {
-        diagnostics.push({
-          severity: "error",
-          code: "E_CUSTOM_CSS_READ",
-          message: `Could not read customCss: ${error instanceof Error ? error.message : String(error)}`,
-          file: customCssPath,
-        });
-      }
+      continue;
+    }
+    try {
+      customCssContents.push(readFileSync(customCssPath, "utf8"));
+    } catch (error) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_CUSTOM_CSS_READ",
+        message: `Could not read customCss: ${error instanceof Error ? error.message : String(error)}`,
+        file: customCssPath,
+      });
     }
   }
 
@@ -485,31 +492,38 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   const files = discoverQuizFiles(quizzesDir, diagnostics);
   const loaded = uniqueBySlug(loadQuizzes(files, cwd, diagnostics), cwd, diagnostics);
 
-  const quizCustomCss = new Map<string, string>();
+  const quizCustomCss = new Map<string, string[]>();
   for (const entry of loaded) {
-    if (entry.quiz.customCss === undefined) {
+    const cssFiles = toPathList(entry.quiz.customCss);
+    if (cssFiles.length === 0) {
       continue;
     }
     const displayPath = relative(cwd, entry.file) || entry.file;
-    const quizCssPath = resolve(dirname(entry.file), entry.quiz.customCss);
-    if (!existsSync(quizCssPath)) {
-      diagnostics.push({
-        severity: "error",
-        code: "E_QUIZ_CUSTOM_CSS_NOT_FOUND",
-        message: `Per-quiz customCss file not found: ${quizCssPath}`,
-        file: displayPath,
-      });
-      continue;
+    const contents: string[] = [];
+    for (const cssFile of cssFiles) {
+      const quizCssPath = resolve(dirname(entry.file), cssFile);
+      if (!existsSync(quizCssPath)) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_QUIZ_CUSTOM_CSS_NOT_FOUND",
+          message: `Per-quiz customCss file not found: ${quizCssPath}`,
+          file: displayPath,
+        });
+        continue;
+      }
+      try {
+        contents.push(readFileSync(quizCssPath, "utf8"));
+      } catch (error) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_QUIZ_CUSTOM_CSS_READ",
+          message: `Could not read per-quiz customCss: ${error instanceof Error ? error.message : String(error)}`,
+          file: displayPath,
+        });
+      }
     }
-    try {
-      quizCustomCss.set(entry.file, readFileSync(quizCssPath, "utf8"));
-    } catch (error) {
-      diagnostics.push({
-        severity: "error",
-        code: "E_QUIZ_CUSTOM_CSS_READ",
-        message: `Could not read per-quiz customCss: ${error instanceof Error ? error.message : String(error)}`,
-        file: displayPath,
-      });
+    if (contents.length > 0) {
+      quizCustomCss.set(entry.file, contents);
     }
   }
 
@@ -565,10 +579,10 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   };
 
   const customStylesheet =
-    customCssContent === undefined
+    customCssContents.length === 0
       ? undefined
       : emitAsset(
-          `@layer wqf-overrides {\n${customCssContent.trimEnd()}\n}\n`,
+          `@layer wqf-overrides {\n${customCssContents.map((content) => content.trimEnd()).join("\n")}\n}\n`,
           "wqf-custom",
           ".css",
         );
@@ -634,7 +648,7 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     if (quizCustom !== undefined) {
       quizStylesheets.push(
         emitAsset(
-          `@layer wqf-overrides {\n${quizCustom.trimEnd()}\n}\n`,
+          `@layer wqf-overrides {\n${quizCustom.map((content) => content.trimEnd()).join("\n")}\n}\n`,
           "wqf-quiz-custom",
           ".css",
         ),

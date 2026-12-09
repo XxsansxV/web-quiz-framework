@@ -8,6 +8,12 @@ export type ThemeName = (typeof THEME_NAMES)[number];
 export const COLOR_SCHEMES = ["auto", "light", "dark"] as const;
 export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 
+/** One stylesheet path or an ordered list of them. */
+export const StylesheetPathsSchema = z.union([
+  z.string().min(1),
+  z.array(z.string().min(1)).min(1),
+]);
+
 /**
  * `quiz.config.json` at the site root. Every field has a default except
  * `customCss`, so an empty object is a valid configuration.
@@ -20,7 +26,7 @@ export const SiteConfigSchema = z.object({
   basePath: z.string().default("/"),
   theme: z.enum(THEME_NAMES).default("default"),
   colorScheme: z.enum(COLOR_SCHEMES).default("auto"),
-  customCss: z.string().min(1).optional(),
+  customCss: StylesheetPathsSchema.optional(),
   favicon: z.string().min(1).optional(),
   logo: z.string().min(1).optional(),
   /** Custom footer sentence; defaults to the framework attribution. */

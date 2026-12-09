@@ -179,10 +179,10 @@ Tracked after the v1 phases completed; nothing here is committed to a release.
 
 ### Authoring / DX
 
-7. **`wqf init` scaffold** - also generate a `package.json` with a pinned `web-quiz-framework` devDependency, `dev`/`build`/`validate` scripts, and a `.gitignore` for `dist/` (so `npx` versions cannot drift silently).
-8. **Per-quiz `customCss` scope** - it styles the quiz page, not the quiz's catalog card; document that explicitly (or extend it to the card).
-9. **Per-quiz `colorScheme`** - only theme presets can be set per quiz; a dark-themed quiz on a light site currently needs custom CSS. Add `settings.colorScheme`.
-10. **Multiple `customCss` files** - allow an array for a shared base plus per-quiz overrides.
+7. **`wqf init` scaffold** (implemented): also generates a `package.json` with a pinned `web-quiz-framework` devDependency, `dev`/`build`/`validate` scripts, and a `.gitignore` for `dist/`.
+8. **Per-quiz `customCss` scope** (documented): it styles the quiz page, not the quiz's catalog card.
+9. **Per-quiz `colorScheme`** (implemented): `settings.colorScheme` overrides the site scheme for one quiz.
+10. **Multiple `customCss` files** (implemented): the site and per-quiz `customCss` accept a string or an ordered array, concatenated in order inside `@layer wqf-overrides`.
 
 ### Mobile
 

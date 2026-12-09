@@ -8,6 +8,8 @@ export interface SettingsMenuProps {
   feedbackMode: FeedbackMode;
   onFeedbackModeChange: (mode: FeedbackMode) => void;
   allowFeedbackModeToggle: boolean;
+  /** Initial appearance when the learner has no saved preference. */
+  defaultColorScheme?: ColorScheme;
   /** Shows a print/handout action when provided. */
   onPrint?: () => void;
 }
@@ -40,11 +42,12 @@ export function SettingsMenu({
   feedbackMode,
   onFeedbackModeChange,
   allowFeedbackModeToggle,
+  defaultColorScheme,
   onPrint,
 }: SettingsMenuProps): JSX.Element {
   const t = useTranslate();
   const [open, setOpen] = useState(false);
-  const [scheme, setScheme] = useColorScheme();
+  const [scheme, setScheme] = useColorScheme(defaultColorScheme);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

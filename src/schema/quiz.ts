@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { THEME_NAMES } from "./config";
+import { COLOR_SCHEMES, StylesheetPathsSchema, THEME_NAMES } from "./config";
 import { QuestionSchema } from "./questions";
 
 /** The only canonical schema version supported in v1. */
@@ -29,6 +29,8 @@ export const QuizSettingsSchema = z
     allowRetry: z.boolean().default(true),
     layout: z.enum(LAYOUTS).default("paginated"),
     theme: z.enum(THEME_NAMES).default("default"),
+    /** Overrides the site color scheme for this quiz. */
+    colorScheme: z.enum(COLOR_SCHEMES).optional(),
     /** Whole-quiz countdown in seconds (exam mode). */
     timeLimitSeconds: z.number().int().positive().optional(),
     /** How many questions each attempt draws from a named pool (default 1). */
@@ -56,8 +58,8 @@ export const QuizDocumentSchema = z
     title: z.string().min(1, "Quiz title must not be empty"),
     description: z.string().default(""),
     intro: z.string().min(1).optional(),
-    /** Extra stylesheet for this quiz only (path relative to the quiz file). */
-    customCss: z.string().min(1).optional(),
+    /** Extra stylesheet(s) for this quiz only (paths relative to the quiz file). */
+    customCss: StylesheetPathsSchema.optional(),
     category: z.string().min(1).optional(),
     difficulty: z.enum(DIFFICULTIES).optional(),
     tags: z.array(z.string().min(1)).default([]),

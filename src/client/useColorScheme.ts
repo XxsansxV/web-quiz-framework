@@ -18,14 +18,19 @@ function applyColorScheme(scheme: ColorScheme): void {
 }
 
 /** Persisted appearance preference (`auto` follows the browser). */
-export function useColorScheme(): [ColorScheme, (scheme: ColorScheme) => void] {
+export function useColorScheme(
+  fallback?: ColorScheme,
+): [ColorScheme, (scheme: ColorScheme) => void] {
   const [scheme, setScheme] = useState<ColorScheme>("auto");
 
   useEffect(() => {
     const stored = loadColorScheme();
-    setScheme(stored);
-    applyColorScheme(stored);
-  }, []);
+    const fromDocument =
+      (document.documentElement.dataset["wqfColorScheme"] as ColorScheme | undefined) ?? "auto";
+    const next = stored ?? fallback ?? fromDocument;
+    setScheme(next);
+    applyColorScheme(next);
+  }, [fallback]);
 
   const update = (next: ColorScheme): void => {
     setScheme(next);

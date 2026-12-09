@@ -31,8 +31,20 @@
       "minLength": 1
     },
     "customCss": {
-      "type": "string",
-      "minLength": 1
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
     },
     "category": {
       "type": "string",
@@ -40,7 +52,11 @@
     },
     "difficulty": {
       "type": "string",
-      "enum": ["beginner", "intermediate", "advanced"]
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced"
+      ]
     },
     "tags": {
       "default": [],
@@ -66,7 +82,10 @@
         "defaultFeedbackMode": {
           "default": "immediate",
           "type": "string",
-          "enum": ["immediate", "deferred"]
+          "enum": [
+            "immediate",
+            "deferred"
+          ]
         },
         "allowFeedbackModeToggle": {
           "default": true,
@@ -97,12 +116,27 @@
         "layout": {
           "default": "paginated",
           "type": "string",
-          "enum": ["paginated", "scroll"]
+          "enum": [
+            "paginated",
+            "scroll"
+          ]
         },
         "theme": {
           "default": "default",
           "type": "string",
-          "enum": ["default", "minimal", "vibrant"]
+          "enum": [
+            "default",
+            "minimal",
+            "vibrant"
+          ]
+        },
+        "colorScheme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ]
         },
         "timeLimitSeconds": {
           "type": "integer",
@@ -188,7 +222,10 @@
                       "minLength": 1
                     }
                   },
-                  "required": ["id", "text"],
+                  "required": [
+                    "id",
+                    "text"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -197,7 +234,13 @@
                 "minLength": 1
               }
             },
-            "required": ["id", "type", "prompt", "options", "correctOptionId"],
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "options",
+              "correctOptionId"
+            ],
             "additionalProperties": false
           },
           {
@@ -259,7 +302,10 @@
                       "minLength": 1
                     }
                   },
-                  "required": ["id", "text"],
+                  "required": [
+                    "id",
+                    "text"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -274,10 +320,19 @@
               "scoring": {
                 "default": "exact",
                 "type": "string",
-                "enum": ["exact", "partial"]
+                "enum": [
+                  "exact",
+                  "partial"
+                ]
               }
             },
-            "required": ["id", "type", "prompt", "options", "correctOptionIds"],
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "options",
+              "correctOptionIds"
+            ],
             "additionalProperties": false
           },
           {
@@ -343,11 +398,19 @@
                     "minLength": 1
                   }
                 },
-                "required": ["true", "false"],
+                "required": [
+                  "true",
+                  "false"
+                ],
                 "additionalProperties": false
               }
             },
-            "required": ["id", "type", "prompt", "correctAnswer"],
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "correctAnswer"
+            ],
             "additionalProperties": false
           },
           {
@@ -423,7 +486,11 @@
                 "minLength": 1
               }
             },
-            "required": ["id", "type", "prompt"],
+            "required": [
+              "id",
+              "type",
+              "prompt"
+            ],
             "additionalProperties": false
           },
           {
@@ -473,7 +540,10 @@
               "gradingMode": {
                 "default": "self-assessment",
                 "type": "string",
-                "enum": ["self-assessment", "keyword"]
+                "enum": [
+                  "self-assessment",
+                  "keyword"
+                ]
               },
               "sampleAnswer": {
                 "type": "string",
@@ -497,7 +567,11 @@
                       "exclusiveMinimum": 0
                     }
                   },
-                  "required": ["id", "criterion", "points"],
+                  "required": [
+                    "id",
+                    "criterion",
+                    "points"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -520,7 +594,9 @@
                       "type": "boolean"
                     }
                   },
-                  "required": ["term"],
+                  "required": [
+                    "term"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -539,7 +615,11 @@
                 "minLength": 1
               }
             },
-            "required": ["id", "type", "prompt"],
+            "required": [
+              "id",
+              "type",
+              "prompt"
+            ],
             "additionalProperties": false
           },
           {
@@ -601,7 +681,10 @@
                       "minLength": 1
                     }
                   },
-                  "required": ["id", "text"],
+                  "required": [
+                    "id",
+                    "text"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -615,10 +698,18 @@
               "scoring": {
                 "default": "exact",
                 "type": "string",
-                "enum": ["exact", "partial"]
+                "enum": [
+                  "exact",
+                  "partial"
+                ]
               }
             },
-            "required": ["id", "type", "prompt", "items"],
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "items"
+            ],
             "additionalProperties": false
           },
           {
@@ -684,7 +775,11 @@
                       "minLength": 1
                     }
                   },
-                  "required": ["id", "left", "right"],
+                  "required": [
+                    "id",
+                    "left",
+                    "right"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -699,10 +794,18 @@
               "scoring": {
                 "default": "exact",
                 "type": "string",
-                "enum": ["exact", "partial"]
+                "enum": [
+                  "exact",
+                  "partial"
+                ]
               }
             },
-            "required": ["id", "type", "prompt", "pairs"],
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "pairs"
+            ],
             "additionalProperties": false
           },
           {
@@ -773,7 +876,10 @@
                       "minLength": 1
                     }
                   },
-                  "required": ["id", "text"],
+                  "required": [
+                    "id",
+                    "text"
+                  ],
                   "additionalProperties": false
                 }
               },
@@ -782,7 +888,14 @@
                 "minLength": 1
               }
             },
-            "required": ["id", "type", "prompt", "command", "options", "correctOptionId"],
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "command",
+              "options",
+              "correctOptionId"
+            ],
             "additionalProperties": false
           },
           {
@@ -856,23 +969,39 @@
                       "minLength": 1
                     }
                   },
-                  "required": ["id", "acceptedAnswers"],
+                  "required": [
+                    "id",
+                    "acceptedAnswers"
+                  ],
                   "additionalProperties": false
                 }
               },
               "scoring": {
                 "default": "partial",
                 "type": "string",
-                "enum": ["exact", "partial"]
+                "enum": [
+                  "exact",
+                  "partial"
+                ]
               }
             },
-            "required": ["id", "type", "prompt", "blanks"],
+            "required": [
+              "id",
+              "type",
+              "prompt",
+              "blanks"
+            ],
             "additionalProperties": false
           }
         ]
       }
     }
   },
-  "required": ["schemaVersion", "id", "title", "questions"],
+  "required": [
+    "schemaVersion",
+    "id",
+    "title",
+    "questions"
+  ],
   "additionalProperties": false
 }

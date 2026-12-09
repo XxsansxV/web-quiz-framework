@@ -210,6 +210,15 @@ describe("QuizApp interactions", () => {
     }
     expect(container.textContent).toContain("Question 1");
   });
+
+  it("honors a per-quiz color scheme when no preference is saved", async () => {
+    const darkQuiz: CompiledQuiz = {
+      ...quiz,
+      settings: { ...quiz.settings, colorScheme: "dark" },
+    };
+    await mount(<QuizApp quiz={darkQuiz} />);
+    expect(document.documentElement.dataset["wqfColorScheme"]).toBe("dark");
+  });
 });
 
 describe("question component interactions", () => {

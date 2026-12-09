@@ -170,13 +170,14 @@ describe("buildSite", () => {
     writeWorkspace(dir);
     mkdirSync(join(dir, "styles"), { recursive: true });
     writeFileSync(join(dir, "styles", "brand.css"), ".wqf-header__title { color: red; }");
+    writeFileSync(join(dir, "styles", "extra.css"), ".wqf-footer { color: blue; }");
     writeFileSync(
       join(dir, "quiz.config.json"),
       JSON.stringify({
         title: "Sample Site",
         quizzesDir: "./quizzes",
         outDir: "./dist",
-        customCss: "./styles/brand.css",
+        customCss: ["./styles/brand.css", "./styles/extra.css"],
       }),
     );
     const result = await buildSite({ cwd: dir });
@@ -193,6 +194,8 @@ describe("buildSite", () => {
     const css = readFileSync(join(dir, "dist", "assets", customFile), "utf8");
     expect(css).toContain("@layer wqf-overrides");
     expect(css).toContain(".wqf-header__title { color: red; }");
+    expect(css).toContain(".wqf-footer { color: blue; }");
+    expect(css.indexOf(".wqf-header__title")).toBeLessThan(css.indexOf(".wqf-footer"));
     expect(readFileSync(join(dir, "dist", "index.html"), "utf8")).toContain(customFile);
   });
 
@@ -333,9 +336,10 @@ describe("buildSite", () => {
   it("applies per-quiz customCss only to that quiz's page", async () => {
     writeWorkspace(dir);
     writeFileSync(join(dir, "quizzes", "alpha.css"), ".wqf-question-card { border-color: red; }");
+    writeFileSync(join(dir, "quizzes", "alpha-extra.css"), ".wqf-badge { color: blue; }");
     writeFileSync(
       join(dir, "quizzes", "alpha.json"),
-      JSON.stringify({ ...alphaQuiz, customCss: "./alpha.css" }),
+      JSON.stringify({ ...alphaQuiz, customCss: ["./alpha.css", "./alpha-extra.css"] }),
     );
     const result = await buildSite({ cwd: dir });
     expect(result.ok).toBe(true);
@@ -349,12 +353,33 @@ describe("buildSite", () => {
     if (cssFile === undefined) {
       throw new Error("expected a per-quiz CSS file");
     }
-    expect(readFileSync(join(dist, "assets", cssFile), "utf8")).toContain("@layer wqf-overrides");
+    const css = readFileSync(join(dist, "assets", cssFile), "utf8");
+    expect(css).toContain("@layer wqf-overrides");
+    expect(css).toContain(".wqf-question-card { border-color: red; }");
+    expect(css).toContain(".wqf-badge { color: blue; }");
+    expect(css.indexOf(".wqf-question-card")).toBeLessThan(css.indexOf(".wqf-badge"));
     expect(readFileSync(join(dist, "quizzes", "alpha-quiz", "index.html"), "utf8")).toContain(
       cssFile,
     );
     expect(readFileSync(join(dist, "quizzes", "beta-quiz", "index.html"), "utf8")).not.toContain(
       cssFile,
+    );
+  });
+
+  it("applies a per-quiz color scheme to the quiz page only", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quizzes", "alpha.json"),
+      JSON.stringify({ ...alphaQuiz, settings: { colorScheme: "dark" } }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+    const dist = join(dir, "dist");
+    expect(readFileSync(join(dist, "quizzes", "alpha-quiz", "index.html"), "utf8")).toContain(
+      'data-wqf-color-scheme="dark"',
+    );
+    expect(readFileSync(join(dist, "index.html"), "utf8")).toContain(
+      'data-wqf-color-scheme="auto"',
     );
   });
 

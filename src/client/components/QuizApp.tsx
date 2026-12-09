@@ -291,6 +291,7 @@ export function QuizApp({
           setFeedbackMode(mode);
         }}
         allowFeedbackModeToggle={quiz.settings.allowFeedbackModeToggle}
+        defaultColorScheme={quiz.settings.colorScheme}
         onPrint={() => {
           setPrintMode(true);
         }}

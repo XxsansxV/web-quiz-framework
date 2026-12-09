@@ -221,7 +221,7 @@ The results screen also provides:
 | `basePath` | `"/"` | URL prefix (e.g. `"/my-repo/"` on GitHub Pages) |
 | `theme` | `"default"` | `default`, `minimal`, or `vibrant` |
 | `colorScheme` | `"auto"` | `auto` (browser preference), `light`, or `dark` |
-| `customCss` | — | Stylesheet injected into `@layer wqf-overrides` |
+| `customCss` | — | Stylesheet(s) injected into `@layer wqf-overrides` (string or string[]) |
 | `favicon` | built-in inline icon | Browser tab icon (path relative to the config file) |
 | `logo` | — | Image shown beside the catalog title (path relative to the config file) |
 | `footerText` | framework attribution | Custom footer sentence (replaces the default "Built with…") |
@@ -253,7 +253,7 @@ Custom CSS wins without `!important` because it is appended to the last cascade 
 
 Core tokens include `--wqf-bg`, `--wqf-surface`, `--wqf-text`, `--wqf-accent`, `--wqf-correct`, `--wqf-partial`, `--wqf-incorrect`, `--wqf-radius-md`, and `--wqf-font-sans`.
 
-Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON) to load a stylesheet only on that quiz's page. It is appended to `@layer wqf-overrides` after the site-level custom CSS.
+Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON; a string or an ordered array of paths) to load stylesheets only on that quiz's page - not on its catalog card. They are appended to `@layer wqf-overrides` after the site-level custom CSS. `settings.colorScheme` (or `theme`) can likewise override the site appearance for that quiz.
 
 ### 8.1 Translating the UI
 

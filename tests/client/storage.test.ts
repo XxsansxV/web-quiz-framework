@@ -125,7 +125,7 @@ describe("client storage", () => {
 
   it("persists the color scheme", () => {
     const storage = new MemoryStorage();
-    expect(loadColorScheme(storage)).toBe("auto");
+    expect(loadColorScheme(storage)).toBeUndefined();
     saveColorScheme("dark", storage);
     expect(loadColorScheme(storage)).toBe("dark");
   });
@@ -140,7 +140,7 @@ describe("client storage", () => {
   it("degrades gracefully without localStorage", () => {
     expect(loadProgress("storage-quiz", quiz, "hash-1", undefined)).toBeUndefined();
     expect(loadProgressSummary("storage-quiz", undefined)).toBeUndefined();
-    expect(loadColorScheme(undefined)).toBe("auto");
+    expect(loadColorScheme(undefined)).toBeUndefined();
   });
 
   it("tracks missed questions across attempts", () => {

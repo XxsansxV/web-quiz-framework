@@ -225,7 +225,7 @@ export function renderQuizPage(options: QuizPageOptions): string {
     title: `${quiz.title} · ${site.title}`,
     description,
     theme,
-    colorScheme: site.colorScheme,
+    colorScheme: quiz.settings.colorScheme ?? site.colorScheme,
     locale: site.locale,
     stylesheets: assets.stylesheets,
     faviconHref: options.faviconHref,

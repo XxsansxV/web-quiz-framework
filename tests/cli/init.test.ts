@@ -40,6 +40,18 @@ describe("wqf init", () => {
     expect(markdownQuiz.ok).toBe(true);
 
     expect(readFileSync(join(dir, "styles", "custom.css"), "utf8")).toContain("--wqf-accent");
+
+    const packageJson = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
+      scripts: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    expect(packageJson.scripts).toMatchObject({
+      dev: "wqf dev",
+      build: "wqf build",
+      validate: "wqf validate quizzes/",
+    });
+    expect(packageJson.devDependencies["web-quiz-framework"]).toMatch(/^\^\d+\.\d+\.\d+$/);
+    expect(readFileSync(join(dir, ".gitignore"), "utf8")).toContain("dist/");
   });
 
   it("never overwrites existing files", () => {

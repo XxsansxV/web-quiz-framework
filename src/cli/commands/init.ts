@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { VERSION } from "../version";
 
 export interface InitOptions {
   cwd?: string;
@@ -41,25 +42,50 @@ const SAMPLE_CUSTOM_CSS = `:root {
 }
 `;
 
-const STARTER_FILES: Record<string, string> = {
-  "quiz.config.json": `${JSON.stringify(
-    {
-      title: "My Quiz Site",
-      description: "Quizzes built with web-quiz-framework.",
-      quizzesDir: "./quizzes",
-      outDir: "./dist",
-      basePath: "/",
-      theme: "default",
-      colorScheme: "auto",
-      customCss: "./styles/custom.css",
-    },
-    null,
-    2,
-  )}\n`,
-  "quizzes/welcome.json": `${JSON.stringify(SAMPLE_JSON_QUIZ, null, 2)}\n`,
-  "quizzes/welcome.md": SAMPLE_MARKDOWN_QUIZ,
-  "styles/custom.css": SAMPLE_CUSTOM_CSS,
-};
+function starterFiles(target: string): Record<string, string> {
+  const projectName =
+    basename(target)
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "my-quiz-site";
+  return {
+    "quiz.config.json": `${JSON.stringify(
+      {
+        title: "My Quiz Site",
+        description: "Quizzes built with web-quiz-framework.",
+        quizzesDir: "./quizzes",
+        outDir: "./dist",
+        basePath: "/",
+        theme: "default",
+        colorScheme: "auto",
+        customCss: "./styles/custom.css",
+      },
+      null,
+      2,
+    )}\n`,
+    "package.json": `${JSON.stringify(
+      {
+        name: projectName,
+        private: true,
+        type: "module",
+        scripts: {
+          dev: "wqf dev",
+          build: "wqf build",
+          validate: "wqf validate quizzes/",
+        },
+        devDependencies: {
+          "web-quiz-framework": `^${VERSION}`,
+        },
+      },
+      null,
+      2,
+    )}\n`,
+    ".gitignore": "node_modules/\ndist/\n",
+    "quizzes/welcome.json": `${JSON.stringify(SAMPLE_JSON_QUIZ, null, 2)}\n`,
+    "quizzes/welcome.md": SAMPLE_MARKDOWN_QUIZ,
+    "styles/custom.css": SAMPLE_CUSTOM_CSS,
+  };
+}
 
 /** Scaffolds a starter workspace without overwriting existing files. */
 export function runInit(directory: string | undefined, options: InitOptions = {}): number {
@@ -73,7 +99,7 @@ export function runInit(directory: string | undefined, options: InitOptions = {}
 
   let created = 0;
   let skipped = 0;
-  for (const [relativePath, content] of Object.entries(STARTER_FILES)) {
+  for (const [relativePath, content] of Object.entries(starterFiles(target))) {
     const file = join(target, relativePath);
     if (existsSync(file)) {
       skipped += 1;
