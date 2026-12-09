@@ -186,6 +186,16 @@ Tracked after the v1 phases completed; nothing here is committed to a release.
 
 ### Mobile
 
-1. **Seriously improve mobile UI/UX** - audit and rework the mobile experience across the framework.
-2. **Prioritize the main quiz framework** - start with the quiz runner and catalog.
-3. **Then improve the docs on mobile** - revisit the docs site's mobile layout once the framework is done.
+Priority: quiz framework first, docs site last.
+
+**Quiz framework**
+- **Hover rules**: wrap `:hover` styles in `@media (hover: hover) and (pointer: fine)`; keep and strengthen `:active` and `:focus-visible` feedback for touch.
+- **Scroll on question change**: scroll the newly shown question card into view (`scrollIntoView` + `scroll-margin-top`) for previous/next, navigator jumps, and layout switches (option 3C).
+- **Ordering drag on touch**: replace HTML5 drag-and-drop with pointer-events dragging (mouse/touch/pen), keeping the up/down buttons for accessibility (option 4A).
+- **Matching on mobile**: switch to an accordion - one left item at a time with its right-side options directly underneath (option 5A).
+- **Settings**: convert the popover into a native `<dialog>` modal (bottom sheet on mobile) with a backdrop and scrollable sections (option 6B); include confirmed "Clear this quiz's data" and "Clear all local data" actions.
+- **Flashcards entry**: keep on the intro and results screens; remove it from the answering sidebar.
+
+**Docs site**
+- **Mobile nav**: sticky top bar with a hamburger toggling a slide-down disclosure containing search, the grouped page nav, and the ToC (option 1A).
+- **Desktop sidebar**: add a collapse toggle, expanded by default on first visit, with the collapsed state persisted in `localStorage`.
