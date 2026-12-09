@@ -324,6 +324,8 @@ Available entry points:
 
 `useQuiz` and the components expect a `CompiledQuiz` payload - the same JSON embedded in a generated page as `wqf-quiz-data`.
 
+A generated TypeDoc reference for all three entry points is available with `npm run build:api`; the deployed docs site serves it at `/docs/api/`.
+
 ## 9. Building & Deploying
 
 ```bash

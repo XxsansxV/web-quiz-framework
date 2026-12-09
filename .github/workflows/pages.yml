@@ -27,6 +27,7 @@ jobs:
       - run: npm ci
       # Project site: https://<user>.github.io/web-quiz-framework/ -> base path is the repo name.
       - run: npm run build:examples -- --base /web-quiz-framework/
+      - run: npm run build:api -- --out examples/dist/docs/api
       - run: npm run build:docs -- examples/dist/docs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

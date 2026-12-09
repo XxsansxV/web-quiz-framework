@@ -9,7 +9,7 @@ export {
   shuffleQuestions,
   selectPoolQuestionIds,
 } from "./shuffle";
-export type { Rng } from "./shuffle";
+export type { Rng, PoolMember } from "./shuffle";
 
 export {
   gradeCloze,
@@ -38,6 +38,7 @@ export type {
   MultiSelectAnswer,
   OrderingAnswer,
   ShortAnswerAnswer,
+  ShortAnswerNormalizationOptions,
   SingleChoiceAnswer,
   TerminalOutputAnswer,
   TrueFalseAnswer,

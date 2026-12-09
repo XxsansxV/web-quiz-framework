@@ -1,0 +1,11 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "web-quiz-framework API",
+  "entryPoints": ["src/client/index.ts", "src/engine/index.ts", "src/schema/index.ts"],
+  "entryPointStrategy": "resolve",
+  "out": "docs-site/api",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "tsconfig": "tsconfig.json"
+}

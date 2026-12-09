@@ -29,8 +29,15 @@ export { useQuiz } from "./useQuiz";
 export type { UseQuizOptions, UseQuizResult } from "./useQuiz";
 
 export { createMessages, EN_MESSAGES, formatMessage, MessagesProvider, useTranslate } from "./i18n";
-export type { MessageKey, Messages, Translate, UiMessagesConfig } from "./i18n";
+export type {
+  MessageKey,
+  Messages,
+  MessagesProviderProps,
+  Translate,
+  UiMessagesConfig,
+} from "./i18n";
 
 export { resolveColorScheme, useColorScheme } from "./useColorScheme";
+export type { StorageLike } from "./storage";
 
 export type { CompiledQuestion, CompiledQuiz, FeedbackMode, QuizSettings } from "../schema";

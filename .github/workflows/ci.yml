@@ -57,3 +57,4 @@ jobs:
       - run: npm ci
       - run: npm run test:package
       - run: npm run build:docs -- "$RUNNER_TEMP/docs"
+      - run: npm run build:api -- --out "$RUNNER_TEMP/docs/api"

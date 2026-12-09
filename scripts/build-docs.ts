@@ -1,5 +1,13 @@
 #!/usr/bin/env tsx
-import { copyFileSync, cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +18,16 @@ const docsDir = join(root, "docs");
 const outputDir = resolve(process.argv[2] ?? join(root, "docs-site"));
 
 /** Preferred reading order for the docs folder. */
-const DOC_ORDER = ["GUIDE.md", "LLM.md", "SCHEMA.md", "DESIGN.md", "ARCHITECTURE.md", "PLAN.md"];
+const DOC_ORDER = [
+  "GUIDE.md",
+  "TUTORIAL.md",
+  "LLM.md",
+  "FAQ.md",
+  "SCHEMA.md",
+  "DESIGN.md",
+  "ARCHITECTURE.md",
+  "PLAN.md",
+];
 
 interface Heading {
   level: number;
@@ -153,6 +170,9 @@ function renderLayout(
   toc: string,
   pager: string,
 ): string {
+  const apiLink = existsSync(join(outputDir, "api", "index.html"))
+    ? `\n        <a class="wqf-docs-nav__link" href="api/index.html">API reference ↗</a>`
+    : "";
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -176,7 +196,7 @@ function renderLayout(
         </label>
         <ul id="wqf-docs-search-results" class="wqf-docs-search__results" hidden></ul>
         <div class="wqf-docs-nav__links">
-        ${nav}
+        ${nav}${apiLink}
         </div>
       </nav>
       <main class="wqf-docs-content">

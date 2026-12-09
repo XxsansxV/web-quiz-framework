@@ -9,6 +9,7 @@ export default tseslint.config(
       "bin/**",
       "client/**",
       "lib/**",
+      "docs-site/**",
       "coverage/**",
       "node_modules/**",
       "test-results/**",

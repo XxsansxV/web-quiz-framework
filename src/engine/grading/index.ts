@@ -17,6 +17,7 @@ export { gradeMatching } from "./matching";
 export { gradeMultiSelect } from "./multi-select";
 export { gradeOrdering, resolveCorrectOrder } from "./ordering";
 export { gradeShortAnswer, normalizeShortAnswer } from "./short-answer";
+export type { ShortAnswerNormalizationOptions } from "./short-answer";
 export { gradeSingleChoice } from "./single-choice";
 export { gradeTerminalOutput } from "./terminal-output";
 export { gradeTrueFalse } from "./true-false";
