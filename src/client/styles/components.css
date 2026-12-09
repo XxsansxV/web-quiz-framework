@@ -1637,6 +1637,38 @@
     color: var(--wqf-text-muted);
   }
 
+  /* ---------- Destructive actions ---------- */
+  .wqf-settings__close {
+    border-color: var(--wqf-incorrect);
+    color: var(--wqf-incorrect);
+  }
+
+  .wqf-button--danger {
+    border-color: var(--wqf-incorrect);
+    color: var(--wqf-incorrect);
+    background: transparent;
+  }
+
+  .wqf-button--danger:active:not(:disabled),
+  .wqf-settings__close:active {
+    transform: translateY(1px);
+    filter: brightness(0.9);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .wqf-settings__close:hover {
+      background: var(--wqf-incorrect);
+      border-color: var(--wqf-incorrect);
+      color: var(--wqf-incorrect-bg);
+    }
+
+    .wqf-button--danger:hover:not(:disabled) {
+      background: var(--wqf-incorrect);
+      border-color: var(--wqf-incorrect);
+      color: var(--wqf-incorrect-bg);
+    }
+  }
+
   /* ---------- Embeddable player ---------- */
   .wqf-player {
     display: flex;

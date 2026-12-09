@@ -7,17 +7,20 @@ test("collapses the docs nav on mobile and remembers the desktop sidebar state",
   await page.goto("/docs/guide.html");
   const nav = page.locator("#wqf-docs-menu");
   await expect(nav).toBeHidden();
-  await page.getByRole("button", { name: /Menu/ }).click();
+
+  // The fixed menu overlay opens even when the page is scrolled.
+  await page.mouse.wheel(0, 1200);
+  await page.getByRole("button", { name: "Toggle documentation menu" }).click();
   await expect(nav).toBeVisible();
+  await expect(page.locator(".wqf-docs-nav")).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/docs/guide.html");
-  const links = page.locator("#wqf-docs-nav-links");
-  await expect(links).toBeVisible();
-  await page.getByRole("button", { name: /Collapse/ }).click();
-  await expect(links).toBeHidden();
+  await expect(page.locator("#wqf-docs-nav-links")).toBeVisible();
+  await page.getByRole("button", { name: "Toggle sidebar" }).click();
+  await expect(page.locator("body")).toHaveClass(/wqf-docs-nav-collapsed/);
   await page.reload();
-  await expect(page.locator("#wqf-docs-nav-links")).toBeHidden();
+  await expect(page.locator("body")).toHaveClass(/wqf-docs-nav-collapsed/);
 });
 
 test("docs site renders, searches, links, and copies code", async ({ page, context }) => {

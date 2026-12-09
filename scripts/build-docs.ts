@@ -219,28 +219,34 @@ function renderLayout(
   </head>
   <body>
     <header class="wqf-docs-header">
+      <button class="wqf-docs-menu-toggle" type="button" aria-expanded="false" aria-controls="wqf-docs-menu" aria-label="Toggle documentation menu">
+        <span class="wqf-docs-hamburger" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
       <a class="wqf-docs-header__brand" href="index.html">web-quiz-framework</a>
-      <button class="wqf-docs-menu-toggle" type="button" aria-expanded="false" aria-controls="wqf-docs-menu">☰ Menu</button>
-      <a class="wqf-docs-header__demo" href="../index.html">Live demo →</a>
+      <a class="wqf-docs-header__demo" href="../index.html">Live demo <span aria-hidden="true">→</span></a>
     </header>
     <div class="wqf-docs-layout">
-      <nav id="wqf-docs-menu" class="wqf-docs-nav" aria-label="Documentation">
-        <button class="wqf-docs-collapse" type="button" aria-expanded="true" aria-controls="wqf-docs-nav-links">⟨ Collapse</button>
-        <p class="wqf-docs-nav__title">Documentation</p>
-        <label class="wqf-docs-search">
-          <span class="wqf-docs-search__label">Search</span>
-          <input id="wqf-docs-search" type="search" placeholder="Search docs…" autocomplete="off" />
-        </label>
-        <ul id="wqf-docs-search-results" class="wqf-docs-search__results" hidden></ul>
-        <div id="wqf-docs-nav-links" class="wqf-docs-nav__links">
-        ${nav}${apiLink}
-        </div>
-      </nav>
       <main class="wqf-docs-content">
 ${content}
 ${pager}
       </main>
-      ${toc}
+      <div id="wqf-docs-menu" class="wqf-docs-menu">
+        <nav class="wqf-docs-nav" aria-label="Documentation">
+          <button class="wqf-docs-collapse" type="button" aria-expanded="true" aria-controls="wqf-docs-nav-links" aria-label="Toggle sidebar">
+            <span class="wqf-docs-hamburger" aria-hidden="true"><span></span><span></span><span></span></span>
+          </button>
+          <p class="wqf-docs-nav__title">Documentation</p>
+          <label class="wqf-docs-search">
+            <span class="wqf-docs-search__label">Search</span>
+            <input id="wqf-docs-search" type="search" placeholder="Search docs…" autocomplete="off" />
+          </label>
+          <ul id="wqf-docs-search-results" class="wqf-docs-search__results" hidden></ul>
+          <div id="wqf-docs-nav-links" class="wqf-docs-nav__links">
+          ${nav}${apiLink}
+          </div>
+        </nav>
+        ${toc}
+      </div>
     </div>
     <script src="search-index.js" defer></script>
     <script src="docs.js" defer></script>
@@ -286,7 +292,6 @@ body {
   top: 0;
   z-index: 10;
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 1rem;
   padding: 0.75rem 1.5rem;
@@ -295,30 +300,97 @@ body {
   border-bottom: 1px solid var(--wqf-docs-border);
 }
 
-.wqf-docs-header__brand { font-weight: 700; color: var(--wqf-docs-text); text-decoration: none; }
-.wqf-docs-header__demo { color: var(--wqf-docs-accent); font-size: 0.875rem; text-decoration: none; }
+.wqf-docs-header__brand {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  color: var(--wqf-docs-text);
+  text-decoration: none;
+}
 
-.wqf-docs-menu-toggle {
-  display: none;
-  font: inherit;
-  font-size: 0.875rem;
+.wqf-docs-header__demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.3rem 0.7rem;
+  border: 1px solid var(--wqf-docs-border);
+  color: var(--wqf-docs-accent);
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.wqf-docs-header__demo:active {
+  transform: translateY(1px);
+  filter: brightness(0.92);
+}
+
+.wqf-docs-menu-toggle,
+.wqf-docs-collapse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
   border: 1px solid var(--wqf-docs-border);
   background: var(--wqf-docs-surface);
   color: var(--wqf-docs-text);
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.wqf-docs-menu-toggle {
+  display: none;
 }
 
 .wqf-docs-collapse {
   align-self: flex-start;
   margin-bottom: 0.35rem;
-  font: inherit;
-  font-size: 0.75rem;
-  padding: 0.15rem 0.45rem;
-  border: 1px solid var(--wqf-docs-border);
-  background: transparent;
-  color: var(--wqf-docs-muted);
-  cursor: pointer;
+}
+
+.wqf-docs-menu-toggle:active,
+.wqf-docs-collapse:active {
+  transform: translateY(1px);
+  filter: brightness(0.92);
+}
+
+.wqf-docs-hamburger {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  width: 16px;
+  height: 14px;
+}
+
+.wqf-docs-hamburger > span {
+  display: block;
+  height: 2px;
+  background: currentColor;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+[aria-expanded="true"] .wqf-docs-hamburger > span:nth-child(1) {
+  transform: translateY(5px) rotate(45deg);
+}
+
+[aria-expanded="true"] .wqf-docs-hamburger > span:nth-child(2) {
+  opacity: 0;
+}
+
+[aria-expanded="true"] .wqf-docs-hamburger > span:nth-child(3) {
+  transform: translateY(-5px) rotate(-45deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wqf-docs-header__demo:hover,
+  .wqf-docs-menu-toggle:hover,
+  .wqf-docs-collapse:hover {
+    background: var(--wqf-docs-accent);
+    border-color: var(--wqf-docs-accent);
+    color: var(--wqf-docs-bg);
+  }
 }
 
 .wqf-docs-layout {
@@ -328,18 +400,16 @@ body {
   max-width: 88rem;
   margin: 0 auto;
   padding: 1.5rem;
+  transition: grid-template-columns 0.25s ease;
 }
+
+.wqf-docs-content { grid-column: 2; grid-row: 1; }
+.wqf-docs-nav { grid-column: 1; grid-row: 1; }
+.wqf-docs-toc { grid-column: 3; grid-row: 1; }
+.wqf-docs-menu { display: contents; }
 
 @media (max-width: 1100px) {
   .wqf-docs-layout { grid-template-columns: 1fr; gap: 1rem; }
-}
-
-@media (min-width: 1101px) {
-  body.wqf-docs-nav-collapsed .wqf-docs-layout { grid-template-columns: auto minmax(0, 1fr) 13rem; }
-  body.wqf-docs-nav-collapsed .wqf-docs-nav__title,
-  body.wqf-docs-nav-collapsed .wqf-docs-search,
-  body.wqf-docs-nav-collapsed .wqf-docs-search__results,
-  body.wqf-docs-nav-collapsed .wqf-docs-nav__links { display: none; }
 }
 
 .wqf-docs-nav {
@@ -562,30 +632,74 @@ body {
 
 /* Mobile navigation (declared last so it wins over the base nav/toc rules). */
 @media (max-width: 1100px) {
+  .wqf-docs-content { grid-column: 1; }
   .wqf-docs-menu-toggle { display: inline-flex; }
   .wqf-docs-collapse { display: none; }
+  .wqf-docs-menu {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 4rem 1rem 1rem;
+    overflow-y: auto;
+    background: var(--wqf-docs-surface);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-0.5rem);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+  }
+  body.wqf-docs-menu-open .wqf-docs-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
   .wqf-docs-nav,
-  .wqf-docs-toc { display: none; }
-  body.wqf-docs-menu-open .wqf-docs-nav,
-  body.wqf-docs-menu-open .wqf-docs-toc { display: flex; }
-  .wqf-docs-nav { order: -2; position: static; max-height: none; }
   .wqf-docs-toc {
-    order: -1;
     position: static;
     max-height: none;
+    display: flex;
+  }
+  .wqf-docs-toc {
+    order: -1;
     border: 1px solid var(--wqf-docs-border);
     padding: 0.75rem;
+  }
+}
+
+@media (min-width: 1101px) {
+  body.wqf-docs-nav-collapsed .wqf-docs-layout {
+    grid-template-columns: 3rem minmax(0, 1fr) 13rem;
+  }
+  .wqf-docs-nav {
+    overflow: hidden;
+  }
+  .wqf-docs-nav > :not(.wqf-docs-collapse) {
+    transition: opacity 0.15s ease;
+  }
+  body.wqf-docs-nav-collapsed .wqf-docs-nav > :not(.wqf-docs-collapse) {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 `;
 
 const DOCS_JS = `(() => {
   const menuToggle = document.querySelector(".wqf-docs-menu-toggle");
+  const closeMenu = () => {
+    if (!menuToggle) return;
+    menuToggle.setAttribute("aria-expanded", "false");
+    document.body.classList.remove("wqf-docs-menu-open");
+  };
   if (menuToggle) {
     menuToggle.addEventListener("click", () => {
       const open = menuToggle.getAttribute("aria-expanded") !== "true";
       menuToggle.setAttribute("aria-expanded", String(open));
       document.body.classList.toggle("wqf-docs-menu-open", open);
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeMenu();
     });
   }
 
@@ -595,7 +709,6 @@ const DOCS_JS = `(() => {
     const apply = (collapsed) => {
       document.body.classList.toggle("wqf-docs-nav-collapsed", collapsed);
       collapse.setAttribute("aria-expanded", String(!collapsed));
-      collapse.textContent = collapsed ? "⟩ Expand" : "⟨ Collapse";
     };
     let stored = null;
     try {

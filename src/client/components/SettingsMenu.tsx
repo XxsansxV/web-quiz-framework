@@ -120,7 +120,7 @@ export function SettingsMenu({
               <h2>{t("common.settings")}</h2>
               <button
                 type="button"
-                class="wqf-icon-button"
+                class="wqf-icon-button wqf-settings__close"
                 aria-label={t("settings.close")}
                 onClick={() => {
                   setOpen(false);
@@ -195,7 +195,7 @@ export function SettingsMenu({
               {quizSlug !== undefined && (
                 <button
                   type="button"
-                  class="wqf-button wqf-button--secondary"
+                  class="wqf-button wqf-button--secondary wqf-button--danger"
                   onClick={() => {
                     clear(() => clearQuizData(quizSlug));
                   }}
@@ -205,7 +205,7 @@ export function SettingsMenu({
               )}
               <button
                 type="button"
-                class="wqf-button wqf-button--secondary"
+                class="wqf-button wqf-button--secondary wqf-button--danger"
                 onClick={() => {
                   clear(() => clearAllData());
                 }}
