@@ -335,20 +335,29 @@ body {
 
 .wqf-docs-nav__links { display: flex; flex-direction: column; }
 
-.wqf-docs-nav__group { display: flex; flex-direction: column; margin-bottom: 0.75rem; }
+.wqf-docs-nav__group { display: flex; flex-direction: column; margin-bottom: 1.1rem; }
 
 .wqf-docs-nav__group-title {
-  margin: 0 0 0.2rem;
-  padding-left: 0.6rem;
-  font-size: 0.7rem;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--wqf-docs-muted);
+  letter-spacing: 0.08em;
+  color: var(--wqf-docs-text);
+}
+
+.wqf-docs-nav__group-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--wqf-docs-border);
 }
 
 .wqf-docs-nav__link {
-  padding: 0.25rem 0.6rem;
+  padding: 0.28rem 0.6rem 0.28rem 0.9rem;
   color: var(--wqf-docs-muted);
   text-decoration: none;
   border-left: 2px solid transparent;
