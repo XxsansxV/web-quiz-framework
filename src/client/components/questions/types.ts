@@ -13,6 +13,11 @@ export interface QuestionComponentProps<Q extends CompiledQuestion> {
   onCheck?: () => void;
   /** Deterministic seed for presentation shuffles. */
   seed: string;
+  /**
+   * When set, choice options are shuffled with this seed
+   * (`settings.shuffleOptions`). Leave undefined to keep authored order.
+   */
+  optionSeed?: string | undefined;
   /** Rendered inside the results/self-review flow. */
   reviewMode?: boolean;
 }

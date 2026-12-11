@@ -32,8 +32,8 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | --- | --- | --- | --- |
 | `defaultFeedbackMode` | `"immediate" \| "deferred"` | `"immediate"` | Initial grading feedback mode when opening the quiz. |
 | `allowFeedbackModeToggle` | `boolean` | `true` | Whether the learner can switch between immediate and deferred feedback in the UI. |
-| `shuffleQuestions` | `boolean` | `false` | Deterministically shuffle question order per attempt/session. |
-| `shuffleOptions` | `boolean` | `false` | Shuffle choices for `single-choice` and `multi-select` (note: `ordering` and `matching` right-side items always present shuffled). |
+| `shuffleQuestions` | `boolean` | `false` | Deterministically shuffle question order per attempt (seeded, persisted with the attempt, re-drawn on retry). |
+| `shuffleOptions` | `boolean` | `false` | Shuffle choices for `single-choice` and `multi-select` per attempt (note: `ordering` items and `matching` right-side values are always presented shuffled). |
 | `passingScore` | `number` | `70` | Percentage (`0`–`100`) required to mark the attempt as passed. |
 | `showCorrectAnswer` | `boolean` | `true` | Whether to reveal the correct answer alongside feedback/review. |
 | `allowRetry` | `boolean` | `true` | Whether the learner can restart/retry the quiz after completion. |
@@ -356,6 +356,7 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
      - `grading=self-assessment|keyword` (for `long-answer`)
      - `caseSensitive=true|false`, `trim=true|false`, `normalizeWhitespace=true|false` (for `short-answer`)
      - `minWords=15`, `maxWords=300` (for `long-answer`)
+     - `placeholder="e.g. Content-Type"` (for `short-answer` and `long-answer`)
      - `answer=true|false` (for `true-false`; alternative to `:::options`)
      - `command="echo hi"` (required), `shell=zsh` (for `terminal-output`)
      - `pool=security` (question pool membership)
@@ -369,7 +370,7 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
 | --- | --- | --- |
 | `:::options` | `single-choice`, `multi-select`, `true-false`, `terminal-output` | GFM task list (exactly one `[x]` for `single-choice`, `true-false`, and `terminal-output`): `- [x] Correct` / `- [ ] Incorrect`. Optional custom option ID prefix `{#optId}` or auto-assigned `opt-1`, `opt-2`, ... For `true-false`, exact 2 items map to `labels` and `correctAnswer`. |
 | `:::answers` | `short-answer` | Bullet list of accepted answers (`- Content-Type`). Optional `:::regex` container or `/pattern/` item for `regexPattern`. |
-| `:::blanks` | `cloze` | Bullet list mapping blank ids to accepted answers: `- {#port} 443, https`. |
+| `:::blanks` | `cloze` | Bullet list mapping blank ids to comma-separated accepted answers: `- {#port} 443, https`. An optional trailing group sets per-blank options: `- {#port} 443 (caseSensitive=true placeholder="port number")`. |
 | `:::sample-answer` | `long-answer` | Arbitrary rich Markdown for `sampleAnswer`. |
 | `:::rubric` | `long-answer` | Bullet list with point weights: `- [2] Criterion description`. |
 | `:::keywords` | `long-answer` | Bullet list of keywords with optional weight: `- caching (weight=2)` or `- caching`. |
@@ -383,7 +384,7 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
 
 > **List item ids**: Inside `:::options`, `:::order`, `:::pairs`, `:::rubric`, and `:::blanks`, a list item may start with an optional `{#id}` prefix to control the generated element id (e.g. `- [x] {#opt-a} Answer`, `1. {#step-1} First`, `- {#p1} left :: right`, `- [2] {#r1} Criterion`, `- {#port} 443`). Ids are auto-assigned (`opt-1`, `item-1`, `pair-1`, `r1`, `blank-1`) when omitted. For `cloze`, the id must match a `{{id}}` marker in the prompt and is used in the input's accessible name.
 
-> **Fields without Markdown syntax**: `placeholder` (`short-answer`, `long-answer`), per-blank `caseSensitive` and `placeholder` (`cloze`, whose Markdown blanks are always case-insensitive), and an explicit `correctOrder` (`ordering`; write the `:::order` list in the correct order instead) can only be set in `.json`. Use JSON when a quiz needs them.
+> **Ordering in Markdown**: there is no `correctOrder` syntax; the `:::order` list is written in the correct order. `wqf convert --to md` writes a JSON question's items in its `correctOrder`, so the answer key is preserved.
 
 ### 5.3 Complete End-to-End Markdown Example
 

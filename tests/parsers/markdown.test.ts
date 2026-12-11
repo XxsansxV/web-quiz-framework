@@ -289,4 +289,99 @@ describe("Markdown <-> JSON parity", () => {
     const second = parseMarkdownOrThrow(serializeQuizToMarkdown(first));
     expect(second).toEqual(first);
   });
+
+  it("round-trips placeholders and per-blank cloze settings", () => {
+    const jsonQuiz = parseJsonOrThrow(
+      JSON.stringify({
+        schemaVersion: "1.0",
+        id: "placeholder-quiz",
+        title: "Placeholder Quiz",
+        questions: [
+          {
+            id: "short",
+            type: "short-answer",
+            prompt: "Header?",
+            acceptedAnswers: ["Content-Type"],
+            placeholder: "e.g. Content-Type",
+          },
+          {
+            id: "long",
+            type: "long-answer",
+            prompt: "Explain.",
+            gradingMode: "keyword",
+            keywords: [{ term: "cache" }],
+            placeholder: "Write (at least) a paragraph",
+          },
+          {
+            id: "fill",
+            type: "cloze",
+            prompt: "{{port}} {{fn}} {{scheme}}",
+            blanks: [
+              {
+                id: "port",
+                acceptedAnswers: ["443"],
+                caseSensitive: true,
+                placeholder: "port (number)",
+              },
+              { id: "fn", acceptedAnswers: ["f(x)"] },
+              { id: "scheme", acceptedAnswers: ["HTTPS"], placeholder: "scheme" },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(parseMarkdownOrThrow(serializeQuizToMarkdown(jsonQuiz))).toEqual(jsonQuiz);
+  });
+
+  it("keeps an answer that merely ends in parentheses as an accepted answer", () => {
+    const source = [
+      "---",
+      'schemaVersion: "1.0"',
+      "id: paren-quiz",
+      "title: Paren Quiz",
+      "---",
+      "",
+      "## {#q1 type=cloze}",
+      "",
+      "Call {{call}}.",
+      "",
+      ":::blanks",
+      "- {#call} f(x), g(y) (caseSensitive=true)",
+      ":::",
+    ].join("\n");
+    expect(parseMarkdownOrThrow(source).questions[0]).toMatchObject({
+      blanks: [{ id: "call", acceptedAnswers: ["f(x)", "g(y)"], caseSensitive: true }],
+    });
+  });
+
+  it("writes ordering items in correctOrder so converting keeps the answer key", () => {
+    const jsonQuiz = parseJsonOrThrow(
+      JSON.stringify({
+        schemaVersion: "1.0",
+        id: "order-quiz",
+        title: "Order Quiz",
+        questions: [
+          {
+            id: "q1",
+            type: "ordering",
+            prompt: "Order these.",
+            items: [
+              { id: "b", text: "B" },
+              { id: "a", text: "A" },
+              { id: "c", text: "C" },
+            ],
+            correctOrder: ["a", "b", "c"],
+          },
+        ],
+      }),
+    );
+    const question = parseMarkdownOrThrow(serializeQuizToMarkdown(jsonQuiz)).questions[0];
+    expect(question).toMatchObject({ type: "ordering" });
+    expect(question?.type === "ordering" && question.items.map((item) => item.id)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(question?.type === "ordering" && question.correctOrder).toBeUndefined();
+  });
 });

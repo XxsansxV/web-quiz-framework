@@ -11,7 +11,7 @@ import {
   type GradeResult,
   type LongAnswerSelfAssessment,
 } from "./grading";
-import { selectPoolQuestionIds } from "./shuffle";
+import { selectPoolQuestionIds, shuffleQuestions } from "./shuffle";
 
 export const SESSION_VERSION = 1 as const;
 
@@ -38,7 +38,10 @@ export interface SessionState {
   checkedQuestionIds: string[];
   /** Seed used to draw pool questions for this attempt. */
   seed: string;
-  /** Questions presented in this attempt (pool sampling applied). */
+  /**
+   * Questions presented in this attempt, in presentation order (pool sampling
+   * and `settings.shuffleQuestions` applied).
+   */
   selectedQuestionIds: string[];
   /** Epoch milliseconds when the exam countdown ends (exam mode). */
   deadlineAt?: number;
@@ -51,6 +54,15 @@ export interface CreateSessionOptions {
   feedbackMode?: FeedbackMode;
   /** Seed for pool sampling; pass a fresh value for each attempt. */
   seed?: string;
+}
+
+/**
+ * Picks the questions for one attempt and their order: pools are sampled, then
+ * the result is shuffled when `settings.shuffleQuestions` is on.
+ */
+function attemptQuestionIds(quiz: QuizDocument, seed: string): string[] {
+  const ids = selectPoolQuestionIds(quiz.questions, quiz.settings.pools, seed);
+  return quiz.settings.shuffleQuestions ? shuffleQuestions(ids, `${seed}:questions`) : ids;
 }
 
 /** Starts a fresh attempt for a quiz. */
@@ -66,11 +78,11 @@ export function createSession(quiz: QuizDocument, options: CreateSessionOptions)
     answers: {},
     checkedQuestionIds: [],
     seed,
-    selectedQuestionIds: selectPoolQuestionIds(quiz.questions, quiz.settings.pools, seed),
+    selectedQuestionIds: attemptQuestionIds(quiz, seed),
   };
 }
 
-/** Questions presented in this attempt, in canonical document order. */
+/** Questions presented in this attempt, in presentation order. */
 export function sessionQuestions<T extends { id: string }>(
   state: SessionState,
   quiz: { questions: readonly T[] },
@@ -78,8 +90,15 @@ export function sessionQuestions<T extends { id: string }>(
   if (state.selectedQuestionIds.length === 0) {
     return [...quiz.questions];
   }
-  const selected = new Set(state.selectedQuestionIds);
-  return quiz.questions.filter((question) => selected.has(question.id));
+  const byId = new Map(quiz.questions.map((question) => [question.id, question]));
+  const presented: T[] = [];
+  for (const questionId of new Set(state.selectedQuestionIds)) {
+    const question = byId.get(questionId);
+    if (question !== undefined) {
+      presented.push(question);
+    }
+  }
+  return presented;
 }
 
 /** Switches feedback mode without touching draft answers or checked results. */
@@ -255,7 +274,7 @@ export function restartSession(
     answers: {},
     checkedQuestionIds: [],
     seed,
-    selectedQuestionIds: selectPoolQuestionIds(quiz.questions, quiz.settings.pools, seed),
+    selectedQuestionIds: attemptQuestionIds(quiz, seed),
     ...(state.bestScore === undefined ? {} : { bestScore: state.bestScore }),
   };
 }

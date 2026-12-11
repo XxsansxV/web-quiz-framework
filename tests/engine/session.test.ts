@@ -259,6 +259,45 @@ describe("question pools", () => {
   });
 });
 
+describe("question shuffling", () => {
+  const ids = Array.from({ length: 8 }, (_, index) => `q${index + 1}`);
+  function shuffledQuiz(shuffleQuestions: boolean): QuizDocument {
+    return QuizDocumentSchema.parse({
+      schemaVersion: "1.0",
+      id: "shuffled-quiz",
+      title: "Shuffled Quiz",
+      settings: { shuffleQuestions },
+      questions: ids.map((id) => ({ id, type: "true-false", prompt: id, correctAnswer: true })),
+    });
+  }
+
+  it("keeps document order when shuffleQuestions is off", () => {
+    const quiz = shuffledQuiz(false);
+    const state = createSession(quiz, { contentHash: "hash", seed: "seed-1" });
+    expect(sessionQuestions(state, quiz).map((question) => question.id)).toEqual(ids);
+  });
+
+  it("presents a seeded permutation that survives reloads and changes on retry", () => {
+    const quiz = shuffledQuiz(true);
+    const state = createSession(quiz, { contentHash: "hash", seed: "seed-1" });
+    const order = sessionQuestions(state, quiz).map((question) => question.id);
+    expect(order).not.toEqual(ids);
+    expect([...order].sort()).toEqual([...ids].sort());
+    expect(
+      createSession(quiz, { contentHash: "hash", seed: "seed-1" }).selectedQuestionIds,
+    ).toEqual(order);
+
+    const restored = restoreSessionFromJson(serializeSession(state), quiz, "hash");
+    expect(restored === undefined ? [] : sessionQuestions(restored, quiz).map((q) => q.id)).toEqual(
+      order,
+    );
+
+    const retried = restartSession(state, quiz, "seed-2");
+    expect(retried.selectedQuestionIds).not.toEqual(order);
+    expect(gradeSession(retried, quiz).results).toHaveLength(ids.length);
+  });
+});
+
 describe("exam timer", () => {
   it("sets, reports, restores, and clears a deadline", () => {
     const quiz = makeQuiz();

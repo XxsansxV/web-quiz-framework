@@ -1,4 +1,6 @@
 import type { JSX } from "preact";
+import { useMemo } from "preact/hooks";
+import { shuffleOptions } from "../../../engine";
 import type { CompiledMultiSelectQuestion } from "../../../schema";
 import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
@@ -11,7 +13,13 @@ export function MultiSelect({
   result,
   disabled,
   showCorrectAnswer,
+  optionSeed,
 }: QuestionComponentProps<CompiledMultiSelectQuestion>): JSX.Element {
+  const options = useMemo(
+    () =>
+      optionSeed === undefined ? question.options : shuffleOptions(question.options, optionSeed),
+    [question.options, optionSeed],
+  );
   const t = useTranslate();
   const selected = answer?.type === "multi-select" ? answer.selectedOptionIds : [];
   const name = `wqf-${question.id}`;
@@ -31,7 +39,7 @@ export function MultiSelect({
         {t("question.selectAll")}
       </p>
       <div class="wqf-options" aria-describedby={`${name}-instruction`}>
-        {question.options.map((option) => {
+        {options.map((option) => {
           const inputId = `${name}-${option.id}`;
           const isCorrect =
             showCorrectAnswer &&

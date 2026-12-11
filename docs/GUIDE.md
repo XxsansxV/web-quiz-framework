@@ -103,7 +103,7 @@ Compiling Markdown, math, and code at build time removes heavy parsers from the 
 
 - `#id` (required) sets the question id.
 - `type` (required): `single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, `matching`, `terminal-output`, or `cloze`.
-- Optional: `points`, `scoring=exact|partial`, `grading=self-assessment|keyword`, `caseSensitive`, `trim`, `normalizeWhitespace`, `minWords`, `maxWords`, `pool`, `command`, `shell`, `tags=a,b`, `answer=true|false`.
+- Optional: `points`, `scoring=exact|partial`, `grading=self-assessment|keyword`, `caseSensitive`, `trim`, `normalizeWhitespace`, `minWords`, `maxWords`, `placeholder="..."`, `pool`, `command`, `shell`, `tags=a,b`, `answer=true|false`.
 
 ### Directives
 
@@ -117,13 +117,13 @@ Compiling Markdown, math, and code at build time removes heavy parsers from the 
 | `:::order` | `ordering` | Numbered list in the correct order |
 | `:::pairs` | `matching` | `` - left :: right `` |
 | `:::distractors` | `matching` | Extra right-side values |
-| `:::blanks` | `cloze` | `- {#id} answer, alternative` per blank |
+| `:::blanks` | `cloze` | `- {#id} answer, alternative` per blank, optionally ending in `(caseSensitive=true placeholder="...")` |
 | `:::hint` | any | Markdown hint |
 | `:::explanation` | any | Markdown explanation |
 
 List items in `:::options`, `:::order`, `:::pairs`, `:::rubric`, and `:::blanks` accept an optional `{#id}` prefix when you need a custom element id (for `:::blanks` it must match the `{{id}}` marker in the prompt).
 
-A few fields have no Markdown syntax (`placeholder`, per-blank cloze options, explicit `correctOrder`); see [SCHEMA.md](./SCHEMA.md) §5.2.
+There is no `correctOrder` syntax: write the `:::order` list in the correct order.
 
 ## 4. Authoring a Quiz in JSON
 

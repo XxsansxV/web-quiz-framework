@@ -1,4 +1,6 @@
 import type { JSX } from "preact";
+import { useMemo } from "preact/hooks";
+import { shuffleOptions } from "../../../engine";
 import type { CompiledSingleChoiceQuestion } from "../../../schema";
 import { RichContent } from "../RichContent";
 import type { QuestionComponentProps } from "./types";
@@ -10,7 +12,13 @@ export function SingleChoice({
   result,
   disabled,
   showCorrectAnswer,
+  optionSeed,
 }: QuestionComponentProps<CompiledSingleChoiceQuestion>): JSX.Element {
+  const options = useMemo(
+    () =>
+      optionSeed === undefined ? question.options : shuffleOptions(question.options, optionSeed),
+    [question.options, optionSeed],
+  );
   const selected = answer?.type === "single-choice" ? answer.selectedOptionId : null;
   const name = `wqf-${question.id}`;
   return (
@@ -19,7 +27,7 @@ export function SingleChoice({
         <RichContent html={question.prompt} />
       </legend>
       <div class="wqf-options">
-        {question.options.map((option) => {
+        {options.map((option) => {
           const inputId = `${name}-${option.id}`;
           const isCorrect =
             showCorrectAnswer && result !== undefined && option.id === question.correctOptionId;

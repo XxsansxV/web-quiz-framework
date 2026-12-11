@@ -1,6 +1,7 @@
 import { stringify as stringifyYaml } from "yaml";
 import {
   QuizSettingsSchema,
+  type ClozeQuestion,
   type Keyword,
   type MatchingQuestion,
   type OrderingQuestion,
@@ -148,12 +149,37 @@ function keywordItems(keywords: readonly Keyword[]): string {
     .join("\n");
 }
 
-function orderItems(items: OrderingQuestion["items"]): string {
-  return items
+/**
+ * Markdown has no `correctOrder` syntax: the `:::order` list *is* the correct
+ * order, so items are written in `correctOrder` when one is given.
+ */
+function orderItems(question: OrderingQuestion): string {
+  const byId = new Map(question.items.map((item) => [item.id, item]));
+  const ordered =
+    question.correctOrder === undefined
+      ? question.items
+      : question.correctOrder.flatMap((id) => {
+          const item = byId.get(id);
+          return item === undefined ? [] : [item];
+        });
+  return ordered
     .map((item, index) =>
       listItem(`${index + 1}. `, item.text, idPrefix(item.id, `item-${index + 1}`)),
     )
     .join("\n");
+}
+
+/** `443, https (caseSensitive=true placeholder="port")` for one cloze blank. */
+function blankText(blank: ClozeQuestion["blanks"][number]): string {
+  const settings: string[] = [];
+  if (blank.caseSensitive) {
+    settings.push("caseSensitive=true");
+  }
+  if (blank.placeholder !== undefined) {
+    settings.push(`placeholder=${attributeValue(blank.placeholder)}`);
+  }
+  const answers = blank.acceptedAnswers.join(", ");
+  return settings.length === 0 ? answers : `${answers} (${settings.join(" ")})`;
 }
 
 function pairItems(pairs: MatchingQuestion["pairs"]): string {
@@ -204,6 +230,12 @@ function questionHeading(question: Question): string {
       attributes.push(`maxWords=${question.maxWords}`);
     }
   }
+  if (
+    (question.type === "short-answer" || question.type === "long-answer") &&
+    question.placeholder !== undefined
+  ) {
+    attributes.push(`placeholder=${attributeValue(question.placeholder)}`);
+  }
   if (question.tags.length > 0) {
     attributes.push(`tags=${question.tags.join(",")}`);
   }
@@ -249,7 +281,7 @@ export function serializeQuestionToMarkdown(question: Question): string {
       }
       break;
     case "ordering":
-      blocks.push(directive("order", orderItems(question.items)));
+      blocks.push(directive("order", orderItems(question)));
       break;
     case "matching":
       blocks.push(directive("pairs", pairItems(question.pairs)));
@@ -270,7 +302,7 @@ export function serializeQuestionToMarkdown(question: Question): string {
         directive(
           "blanks",
           question.blanks
-            .map((blank) => listItem("- ", blank.acceptedAnswers.join(", "), `{#${blank.id}} `))
+            .map((blank) => listItem("- ", blankText(blank), `{#${blank.id}} `))
             .join("\n"),
         ),
       );

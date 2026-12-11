@@ -97,6 +97,9 @@ export function QuizPlayer({
         showCorrectAnswer={quiz.settings.showCorrectAnswer}
         onCheck={canCheck ? () => state.check(question.id) : undefined}
         seed={quiz.slug}
+        optionSeed={
+          quiz.settings.shuffleOptions ? `${state.session.seed}:${question.id}:options` : undefined
+        }
       />
       {question.type !== "long-answer" && canCheck && (
         <button

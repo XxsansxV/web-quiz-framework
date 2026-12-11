@@ -338,6 +338,9 @@ export function QuizApp({
           showCorrectAnswer={quiz.settings.showCorrectAnswer}
           onCheck={canCheck ? () => handleCheck(question.id) : undefined}
           seed={quiz.slug}
+          optionSeed={
+            quiz.settings.shuffleOptions ? `${session.seed}:${question.id}:options` : undefined
+          }
           reviewMode={options.reviewMode}
         />
         {question.type !== "long-answer" && canCheck && (

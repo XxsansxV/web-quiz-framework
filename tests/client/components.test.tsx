@@ -50,6 +50,27 @@ function renderQuestion(index: number): string {
 }
 
 describe("question components", () => {
+  it("shuffles choice options only when given an optionSeed", () => {
+    const optionOrder = (optionSeed?: string): string[] =>
+      [
+        ...render(
+          <QuestionView
+            question={questionAt(0)}
+            answer={undefined}
+            onChange={() => {}}
+            showCorrectAnswer={false}
+            seed="test-seed"
+            optionSeed={optionSeed}
+          />,
+        ).matchAll(/value="([^"]+)"/g),
+      ].map((match) => match[1] ?? "");
+    expect(optionOrder()).toEqual(["a", "b", "c", "d", "e"]);
+    const shuffled = optionOrder("attempt-1:q1:options");
+    expect(shuffled).not.toEqual(["a", "b", "c", "d", "e"]);
+    expect([...shuffled].sort()).toEqual(["a", "b", "c", "d", "e"]);
+    expect(optionOrder("attempt-1:q1:options")).toEqual(shuffled);
+  });
+
   it("renders single-choice as a radio group", () => {
     const html = renderQuestion(0);
     expect(html).toContain("<fieldset");

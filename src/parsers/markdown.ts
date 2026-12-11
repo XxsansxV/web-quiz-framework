@@ -59,6 +59,13 @@ const ID_TOKEN = /(?:^|\s)#([A-Za-z0-9_-]+)/;
 const ATTRIBUTE_ENTRY = /([A-Za-z][\w-]*)=("[^"]*"|'[^']*'|[^\s]+)/g;
 const ID_PREFIX = /^\{#([A-Za-z0-9_-]+)\}\s*/;
 const TRAILING_PAREN_GROUP = /\s*\(([^)]*)\)\s*$/;
+/**
+ * Trailing `(caseSensitive=true placeholder="...")` settings on a cloze blank.
+ * Only groups made entirely of known keys match, so answers such as `f(x)`
+ * are left alone.
+ */
+const BLANK_SETTINGS_GROUP =
+  /\s*\(((?:\s*(?:caseSensitive|placeholder)=(?:"[^"]*"|'[^']*'|[^\s)"']+))+)\s*\)\s*$/;
 
 function positionOf(node: {
   position?: { start?: { line: number; column: number } };
@@ -250,6 +257,9 @@ function applyHeadingAttributes(
       case "shell":
         question.shell = value;
         break;
+      case "placeholder":
+        question.placeholder = value;
+        break;
       default:
         diagnostics.push({
           severity: "error",
@@ -363,10 +373,17 @@ function parseAnswersDirective(
   return regexPattern === undefined ? { acceptedAnswers } : { acceptedAnswers, regexPattern };
 }
 
+interface ClozeBlankInput {
+  id: string;
+  acceptedAnswers: string[];
+  caseSensitive: boolean;
+  placeholder?: string;
+}
+
 function parseBlanksDirective(
   node: ContainerDirectiveNode,
   diagnostics: Diagnostic[],
-): { id: string; acceptedAnswers: string[]; caseSensitive: boolean }[] {
+): ClozeBlankInput[] {
   const list = findList(node);
   if (list === undefined) {
     diagnostics.push({
@@ -377,9 +394,21 @@ function parseBlanksDirective(
     });
     return [];
   }
-  const blanks: { id: string; acceptedAnswers: string[]; caseSensitive: boolean }[] = [];
+  const blanks: ClozeBlankInput[] = [];
   list.children.forEach((item, index) => {
-    const { id, text } = stripIdPrefix(stringifyNodes(item.children), `blank-${index + 1}`);
+    const stripped = stripIdPrefix(stringifyNodes(item.children), `blank-${index + 1}`);
+    const { id } = stripped;
+    let text = stripped.text;
+    const settings: Record<string, string> = {};
+    const group = BLANK_SETTINGS_GROUP.exec(text);
+    if (group?.[1] !== undefined) {
+      for (const match of group[1].matchAll(ATTRIBUTE_ENTRY)) {
+        if (match[1] !== undefined && match[2] !== undefined) {
+          settings[match[1]] = unquote(match[2]);
+        }
+      }
+      text = text.slice(0, group.index).trim();
+    }
     const acceptedAnswers = text
       .split(",")
       .map((answer) => answer.trim())
@@ -393,7 +422,15 @@ function parseBlanksDirective(
       });
       return;
     }
-    blanks.push({ id, acceptedAnswers, caseSensitive: false });
+    const blank: ClozeBlankInput = {
+      id,
+      acceptedAnswers,
+      caseSensitive: settings["caseSensitive"] === "true",
+    };
+    if (settings["placeholder"] !== undefined) {
+      blank.placeholder = settings["placeholder"];
+    }
+    blanks.push(blank);
   });
   return blanks;
 }
