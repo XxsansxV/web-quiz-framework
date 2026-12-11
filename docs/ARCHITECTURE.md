@@ -69,7 +69,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - Pipeline:
   1. `remark-parse` + `remark-gfm` (tables, strikethrough, task lists, autolinks)
   2. `remark-math` -> `rehype-katex` (inline `$...$` and block `$$...$$` LaTeX math)
-  3. `@shikijs/rehype` (syntax-highlighted code blocks using CSS-variable dual light/dark themes—zero runtime JS required)
+  3. `@shikijs/rehype` (syntax-highlighted code blocks using CSS-variable dual light/dark themes—zero runtime JS required). Unknown fence languages render as plain text with a `W_UNKNOWN_CODE_LANGUAGE` warning. Cloze prompts also pass through a small remark plugin that turns `{{id}}` markers in text into `<span data-wqf-blank>` placeholders, where the client mounts the inputs.
   4. Relative asset pass: locates local media references in `<img>`, `<audio>`, `<video>`, `<source>`, validates that files exist, records copies for the generator, and rewrites URLs to hashed/relative paths. Paths are URL-decoded and must be relative, resolve (after following symlinks) inside the quizzes directory, and have a media extension; anything else fails the build (`E_MEDIA_OUTSIDE_ROOT`, `E_MEDIA_TYPE`), as do missing files (`E_MEDIA_NOT_FOUND`).
   5. `rehype-sanitize`: Enforces a strict HTML allowlist (preserving KaTeX spans/MathML, Shiki `pre`/`code`/`span` style/class attributes, GFM tables, and safe media elements while stripping `<script>`, event handlers, `javascript:` URIs, `<iframe>`, etc.).
 - Outputs `CompiledQuiz` objects ready for static serialization.

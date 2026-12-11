@@ -107,10 +107,11 @@ export interface CompiledClozeBlank {
 
 export interface CompiledClozeQuestion extends CompiledBaseQuestion {
   type: "cloze";
-  /** HTML for the text around the blanks: `segments.length === blankIds.length + 1`. */
-  segments: string[];
-  /** Blank ids in order of appearance (may repeat). */
-  blankIds: string[];
+  /**
+   * `prompt` is compiled as one Markdown document; each `{{id}}` marker outside
+   * code and math becomes `<span class="wqf-cloze__blank" data-wqf-blank="id">`,
+   * where the client renders the input.
+   */
   blanks: CompiledClozeBlank[];
   scoring: "exact" | "partial";
 }

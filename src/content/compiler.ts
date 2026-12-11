@@ -8,7 +8,10 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
+import { bundledLanguages, bundledLanguagesAlias } from "shiki";
 import { unified } from "unified";
+import type { Nodes as MdastNodes, Root as MdastRoot } from "mdast";
+import type { VFile } from "vfile";
 import {
   resolveQuizSlug,
   type CompiledBaseQuestion,
@@ -42,7 +45,60 @@ export interface CompileQuizResult {
 
 interface RichTextCompiler {
   html(markdown: string): Promise<string>;
+  /** Like `html`, with `{{id}}` markers turned into blank placeholders. */
+  clozeHtml(markdown: string): Promise<string>;
   optionalHtml(markdown: string | undefined): Promise<string | undefined>;
+}
+
+const CLOZE_MARKER = /\{\{([^{}]+)\}\}/g;
+
+/** Matches the placeholders `remarkClozeBlanks` emits, in document order. */
+export const CLOZE_PLACEHOLDER = /data-wqf-blank="([^"]*)"/g;
+
+/**
+ * Remark plugin: in files flagged with `data.wqfCloze`, turns `{{id}}` markers
+ * in text into blank placeholders. Code, inline code, and math are separate
+ * node types, so markers inside them stay literal.
+ */
+function remarkClozeBlanks() {
+  const transform = (node: MdastNodes): void => {
+    if (!("children" in node)) {
+      return;
+    }
+    const children: MdastNodes[] = [];
+    for (const child of node.children as MdastNodes[]) {
+      if (child.type !== "text" || !child.value.includes("{{")) {
+        transform(child);
+        children.push(child);
+        continue;
+      }
+      let last = 0;
+      for (const match of child.value.matchAll(CLOZE_MARKER)) {
+        const index = match.index;
+        if (index > last) {
+          children.push({ type: "text", value: child.value.slice(last, index) });
+        }
+        children.push({
+          type: "text",
+          value: "____",
+          data: {
+            hName: "span",
+            hProperties: { className: ["wqf-cloze__blank"], dataWqfBlank: match[1] ?? "" },
+          },
+        });
+        last = index + match[0].length;
+      }
+      if (last < child.value.length) {
+        children.push({ type: "text", value: child.value.slice(last) });
+      }
+    }
+    (node as { children: MdastNodes[] }).children = children;
+  };
+  return (tree: MdastRoot, file: VFile): void => {
+    if (file.data["wqfCloze"] === true) {
+      transform(tree);
+    }
+  };
 }
 
 /** Fenced code block opening with an info string. */
@@ -65,6 +121,7 @@ function collectRichMarkdown(quiz: QuizDocument): string[] {
     switch (question.type) {
       case "single-choice":
       case "multi-select":
+      case "terminal-output":
         fields.push(...question.options.map((option) => option.text));
         break;
       case "long-answer":
@@ -90,6 +147,11 @@ function collectRichMarkdown(quiz: QuizDocument): string[] {
     }
   }
   return fields;
+}
+
+/** True for language names and aliases Shiki ships grammars for. */
+function isKnownLanguage(language: string): boolean {
+  return language in bundledLanguages || language in bundledLanguagesAlias;
 }
 
 /** Languages used by fenced code blocks, so Shiki loads only what is needed. */
@@ -119,12 +181,16 @@ async function compileOptions(
 async function compileQuestion(
   question: Question,
   compiler: RichTextCompiler,
+  issues: MediaAssetIssue[],
 ): Promise<CompiledQuestion> {
   const base: CompiledBaseQuestion = {
     id: question.id,
     type: question.type,
     title: question.title,
-    prompt: await compiler.html(question.prompt),
+    prompt:
+      question.type === "cloze"
+        ? await compiler.clozeHtml(question.prompt)
+        : await compiler.html(question.prompt),
     points: question.points,
     hint: await compiler.optionalHtml(question.hint),
     explanation: await compiler.optionalHtml(question.explanation),
@@ -226,22 +292,19 @@ async function compileQuestion(
         correctOptionId: question.correctOptionId,
       };
     case "cloze": {
-      const segments: string[] = [];
-      const blankIds: string[] = [];
-      const parts = question.prompt.split(/\{\{([^{}]+)\}\}/);
-      for (let index = 0; index < parts.length; index += 1) {
-        const part = parts[index] ?? "";
-        if (index % 2 === 0) {
-          segments.push(await compiler.html(part));
-        } else {
-          blankIds.push(part);
+      const rendered = new Set([...base.prompt.matchAll(CLOZE_PLACEHOLDER)].map((m) => m[1]));
+      for (const blank of question.blanks) {
+        if (!rendered.has(blank.id)) {
+          issues.push({
+            code: "E_CLOZE_BLANK_NOT_RENDERED",
+            message: `Blank "${blank.id}" in question "${question.id}" only appears inside code or math, so no input would be shown`,
+            path: `questions.${question.id}.blanks`,
+          });
         }
       }
       return {
         ...base,
         type: "cloze",
-        segments,
-        blankIds,
         blanks: question.blanks.map((blank) => ({
           id: blank.id,
           acceptedAnswers: blank.acceptedAnswers,
@@ -308,13 +371,15 @@ export async function compileQuiz(
   const quizSlug = options.quizSlug ?? resolveQuizSlug(quiz);
   const assets: MediaAsset[] = [];
   const issues: MediaAssetIssue[] = [];
-  const languages = collectCodeLanguages(quiz);
+  const warnedLanguages = new Set<string>();
+  const languages = collectCodeLanguages(quiz).filter(isKnownLanguage);
   const shikiLangs = [...languages, "text"] as NonNullable<RehypeShikiOptions["langs"]>;
 
   const processor = unified()
     .use(remarkParse)
     .use(remarkGfm)
     .use(remarkMath)
+    .use(remarkClozeBlanks)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
     .use(rehypeKatex)
@@ -322,6 +387,18 @@ export async function compileQuiz(
       themes: { light: "github-light", dark: "github-dark" },
       defaultColor: false,
       langs: shikiLangs,
+      fallbackLanguage: "text",
+      onFallback: ({ requestedLanguage }) => {
+        if (!warnedLanguages.has(requestedLanguage)) {
+          warnedLanguages.add(requestedLanguage);
+          issues.push({
+            severity: "warning",
+            code: "W_UNKNOWN_CODE_LANGUAGE",
+            message: `Unknown code block language "${requestedLanguage}"; it is shown without highlighting`,
+            path: `code:${requestedLanguage}`,
+          });
+        }
+      },
     })
     .use(rehypeMediaAssets, {
       quizSlug,
@@ -336,13 +413,15 @@ export async function compileQuiz(
 
   const compiler: RichTextCompiler = {
     html: async (markdown) => String(await processor.process(markdown)).trim(),
+    clozeHtml: async (markdown) =>
+      String(await processor.process({ value: markdown, data: { wqfCloze: true } })).trim(),
     optionalHtml: async (markdown) =>
       markdown === undefined ? undefined : String(await processor.process(markdown)).trim(),
   };
 
   const questions: CompiledQuestion[] = [];
   for (const question of quiz.questions) {
-    questions.push(await compileQuestion(question, compiler));
+    questions.push(await compileQuestion(question, compiler, issues));
   }
 
   return {

@@ -228,4 +228,86 @@ describe("compileQuiz", () => {
       expect(result.assets[0]?.targetPath).toMatch(/-my-image\.png$/);
     });
   });
+
+  it("renders unknown code languages as plain text with a warning", async () => {
+    const quiz = quizWithPrompt(["```notalang", "x = 1", "```"].join("\n"));
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    expect(result.quiz.questions[0]?.prompt).toContain('class="shiki');
+    expect(result.issues).toEqual([
+      expect.objectContaining({ severity: "warning", code: "W_UNKNOWN_CODE_LANGUAGE" }),
+    ]);
+  });
+
+  it("highlights code inside terminal-output options", async () => {
+    const quiz = QuizDocumentSchema.parse({
+      schemaVersion: "1.0",
+      id: "terminal",
+      title: "Terminal",
+      questions: [
+        {
+          id: "q1",
+          type: "terminal-output",
+          prompt: "Output?",
+          command: "cat main.rs",
+          options: [
+            { id: "a", text: "```rust\nfn main() {}\n```" },
+            { id: "b", text: "nothing" },
+          ],
+          correctOptionId: "a",
+        },
+      ],
+    });
+    const result = await compileQuiz(quiz, { sourceDir: dir });
+    expect(result.issues).toEqual([]);
+  });
+
+  describe("cloze prompts", () => {
+    function clozeQuiz(prompt: string, blankIds: string[]): QuizDocument {
+      return QuizDocumentSchema.parse({
+        schemaVersion: "1.0",
+        id: "cloze",
+        title: "Cloze",
+        questions: [
+          {
+            id: "q1",
+            type: "cloze",
+            prompt,
+            blanks: blankIds.map((id) => ({ id, acceptedAnswers: ["x"] })),
+          },
+        ],
+      });
+    }
+
+    it("compiles the prompt as one document so formatting can span a blank", async () => {
+      const result = await compileQuiz(clozeQuiz("**The {{port}} port** is open.", ["port"]), {
+        sourceDir: dir,
+      });
+      const html = result.quiz.questions[0]?.prompt ?? "";
+      expect(html).toContain(
+        '<strong>The <span class="wqf-cloze__blank" data-wqf-blank="port">____</span> port</strong>',
+      );
+      expect(html).not.toContain("**");
+      expect(result.issues).toEqual([]);
+    });
+
+    it("keeps markers inside code literal and reports blanks that only appear there", async () => {
+      const result = await compileQuiz(
+        clozeQuiz("Fill {{a}}. Template syntax: `{{b}}`", ["a", "b"]),
+        { sourceDir: dir },
+      );
+      const html = result.quiz.questions[0]?.prompt ?? "";
+      expect(html).toContain('data-wqf-blank="a"');
+      expect(html).toContain("<code>{{b}}</code>");
+      expect(result.issues.map((issue) => issue.code)).toEqual(["E_CLOZE_BLANK_NOT_RENDERED"]);
+    });
+
+    it("keeps paragraphs and lists intact", async () => {
+      const result = await compileQuiz(clozeQuiz("First {{a}}.\n\n- item {{b}}", ["a", "b"]), {
+        sourceDir: dir,
+      });
+      const html = result.quiz.questions[0]?.prompt ?? "";
+      expect(html).toMatch(/<p>First <span[^>]*data-wqf-blank="a"/);
+      expect(html).toMatch(/<li>item <span[^>]*data-wqf-blank="b"/);
+    });
+  });
 });

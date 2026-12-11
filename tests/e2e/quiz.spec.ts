@@ -213,3 +213,22 @@ test("operates choice, hint, and ordering controls with the keyboard", async ({ 
   ).toHaveText(firstText ?? "");
   await expect(page.locator('[aria-live="polite"]')).toContainText("Moved");
 });
+
+test("fills cloze blanks rendered inside the prompt text", async ({ page }) => {
+  await openQuiz(page);
+  await page.locator(".wqf-navigator__item").filter({ hasText: /^9/ }).click();
+
+  const inputs = page.locator(".wqf-cloze__text p .wqf-cloze__input");
+  await expect(inputs).toHaveCount(2);
+  await page.getByRole("textbox", { name: "Blank 1: port" }).fill("443");
+  await page.getByRole("textbox", { name: "Blank 2: scheme" }).fill("https");
+
+  // Answers survive leaving the question and coming back.
+  await page.locator(".wqf-navigator__item").filter({ hasText: /^1/ }).first().click();
+  await page.locator(".wqf-navigator__item").filter({ hasText: /^9/ }).click();
+  await expect(page.getByRole("textbox", { name: "Blank 1: port" })).toHaveValue("443");
+
+  await checkCurrent(page);
+  await expect(page.locator(".wqf-feedback")).toContainText("Correct");
+  await expect(page.getByRole("textbox", { name: "Blank 2: scheme" })).toBeDisabled();
+});

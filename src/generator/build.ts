@@ -302,7 +302,7 @@ async function compileQuizzes(
       });
       for (const issue of result.issues) {
         diagnostics.push({
-          severity: "error",
+          severity: issue.severity ?? "error",
           code: issue.code,
           message: issue.message,
           file: displayPath,

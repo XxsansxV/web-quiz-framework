@@ -10,6 +10,8 @@ export interface MediaAsset {
 }
 
 export interface MediaAssetIssue {
+  /** Defaults to `"error"`. */
+  severity?: "error" | "warning";
   code: string;
   message: string;
   path?: string;

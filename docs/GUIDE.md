@@ -374,6 +374,8 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 | `E_UNKNOWN_OPTION_ID` | `correctOptionId(s)` must exist in `options` |
 | `E_RUBRIC_TOTAL_MISMATCH` | Rubric points must sum to the question's `points` |
 | `E_MEDIA_NOT_FOUND` | The relative image/audio/video path does not exist next to the quiz |
+| `W_UNKNOWN_CODE_LANGUAGE` | A code block's language isn't known to Shiki (check for typos); it is shown unhighlighted |
+| `E_CLOZE_BLANK_NOT_RENDERED` | A cloze `{{id}}` appears only inside code or math, so no input would be shown |
 | `E_MEDIA_OUTSIDE_ROOT` | Media paths must be relative and stay inside `quizzesDir` |
 | `E_MEDIA_TYPE` | Only image, audio, video, and `.vtt` files can be embedded |
 | `E_UNSAFE_OUT_DIR` | `outDir` would delete the project or an unrelated folder; pick an empty or dedicated folder |

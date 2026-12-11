@@ -68,6 +68,8 @@ export const wqfSanitizeSchema: Schema = {
     span: [
       "className",
       "class",
+      // Cloze blank placeholders (see compiler.ts).
+      "dataWqfBlank",
       ["style", SAFE_STYLE],
       ["ariaHidden", "true"],
       ["aria-hidden", "true"],

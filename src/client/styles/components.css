@@ -395,14 +395,14 @@
     line-height: 2.2;
   }
 
-  .wqf-cloze__group {
-    display: inline;
+  .wqf-cloze__blank {
+    display: inline-block;
   }
 
-  .wqf-cloze__text,
-  .wqf-cloze__text > p {
-    display: inline;
-    margin: 0;
+  .wqf-cloze__fallback {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
   .wqf-cloze__input {

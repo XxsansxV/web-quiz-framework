@@ -314,7 +314,7 @@ A shell command shown in a terminal transcript; the learner picks its output.
 ---
 
 ### 4.9 `cloze`
-Fill-in-the-blank prompt. `prompt` contains `{{blankId}}` markers where inputs are rendered.
+Fill-in-the-blank prompt. `prompt` contains `{{blankId}}` markers where inputs are rendered. The prompt is compiled as one Markdown document, so formatting, lists, and tables may contain blanks (`**The {{port}} port**`). Markers inside code spans, code blocks, or math stay literal text; a blank that appears only there fails the build with `E_CLOZE_BLANK_NOT_RENDERED`.
 
 - **Fields**:
   - `blanks`: `{ id: string; acceptedAnswers: string[]; caseSensitive?: boolean; placeholder?: string }[]` (Minimum **1**; ids unique). Every `{{id}}` marker must have a blank and every blank must appear in the prompt at least once.
