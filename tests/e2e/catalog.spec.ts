@@ -14,7 +14,6 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   await expect(cards.first()).toContainText("Showcase Quiz (Markdown)");
   await page.getByPlaceholder("Search by title").fill("");
 
-  await page.getByText("Filters", { exact: true }).click();
   await page.getByLabel("Category").selectOption("Web Engineering");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Showcase Quiz (JSON)");
@@ -32,9 +31,11 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(cards).toHaveCount(2);
 
-  const source = page.locator(".wqf-quiz-card__source").first();
-  await source.locator("summary").click();
-  await expect(source.locator("pre")).toContainText("schemaVersion");
+  // The source opens in a dialog instead of growing the card.
+  await page.locator(".wqf-quiz-card__source").first().click();
+  await expect(page.locator(".wqf-source-dialog pre")).toContainText("schemaVersion");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".wqf-source-dialog")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("radio", { name: "Dark", exact: true }).check();
@@ -51,8 +52,19 @@ test("the catalog feedback preference applies to a newly started quiz", async ({
   await page.getByRole("radio", { name: /^Deferred/ }).check();
   await page.keyboard.press("Escape");
 
-  await page.getByRole("link", { name: "Start quiz" }).first().click();
-  await page.getByRole("button", { name: "Start test" }).click();
+  await page.locator(".wqf-quiz-card__link").first().click();
+  await page.getByRole("button", { name: "Start quiz" }).click();
   await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.getByRole("radio", { name: /^Deferred/ })).toBeChecked();
+});
+
+test("phones get a filter disclosure and no horizontal scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await page.getByText("Filters", { exact: true }).click();
+  await expect(page.getByLabel("Category")).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
 });

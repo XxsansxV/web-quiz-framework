@@ -2,7 +2,8 @@ import type { JSX } from "preact";
 import { useMemo } from "preact/hooks";
 import { shuffleOptions } from "../../../engine";
 import type { CompiledSingleChoiceQuestion } from "../../../schema";
-import { RichContent } from "../RichContent";
+import { ChoiceOption } from "./ChoiceOption";
+import { choiceStatus, QuestionFrame } from "./Frame";
 import type { QuestionComponentProps } from "./types";
 
 export function SingleChoice({
@@ -21,43 +22,30 @@ export function SingleChoice({
   );
   const selected = answer?.type === "single-choice" ? answer.selectedOptionId : null;
   const name = `wqf-${question.id}`;
+  const graded = showCorrectAnswer && result !== undefined;
   return (
-    <fieldset class="wqf-question wqf-question--single-choice" disabled={disabled}>
-      <legend class="wqf-question__prompt">
-        <RichContent html={question.prompt} />
-      </legend>
+    <QuestionFrame question={question} disabled={disabled}>
       <div class="wqf-options">
-        {options.map((option) => {
-          const inputId = `${name}-${option.id}`;
-          const isCorrect =
-            showCorrectAnswer && result !== undefined && option.id === question.correctOptionId;
-          const isWrong =
-            showCorrectAnswer &&
-            result !== undefined &&
-            selected === option.id &&
-            option.id !== question.correctOptionId;
-          return (
-            <label
-              key={option.id}
-              for={inputId}
-              class={`wqf-option${isCorrect ? " wqf-option--correct" : ""}${isWrong ? " wqf-option--incorrect" : ""}`}
-            >
-              <input
-                id={inputId}
-                type="radio"
-                name={name}
-                value={option.id}
-                data-wqf-nav="options"
-                checked={selected === option.id}
-                onChange={() => {
-                  onChange({ type: "single-choice", selectedOptionId: option.id });
-                }}
-              />
-              <RichContent html={option.text} class="wqf-option__text" />
-            </label>
-          );
-        })}
+        {options.map((option) => (
+          <ChoiceOption
+            key={option.id}
+            inputId={`${name}-${option.id}`}
+            type="radio"
+            name={name}
+            value={option.id}
+            checked={selected === option.id}
+            onChange={() => {
+              onChange({ type: "single-choice", selectedOptionId: option.id });
+            }}
+            status={choiceStatus(
+              graded,
+              selected === option.id,
+              option.id === question.correctOptionId,
+            )}
+            html={option.text}
+          />
+        ))}
       </div>
-    </fieldset>
+    </QuestionFrame>
   );
 }

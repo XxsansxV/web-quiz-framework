@@ -1,7 +1,9 @@
 import type { JSX } from "preact";
 import type { CompiledQuiz } from "../../schema";
+import { formatNumber } from "../format";
 import { useTranslate } from "../i18n";
 import type { SharedResult } from "../share";
+import { Icon } from "./Icon";
 import { GRADE_STATUS_KEYS } from "./ResultsView";
 
 export interface SharedResultViewProps {
@@ -23,18 +25,19 @@ export function SharedResultView({ quiz, result }: SharedResultViewProps): JSX.E
           aria-label={t("common.exitQuiz")}
           title={t("common.exitQuiz")}
         >
-          <span aria-hidden="true">✕</span>
+          <Icon name="close" />
           <span class="wqf-icon-button__label">{t("common.exit")}</span>
         </a>
-        <h1 class="wqf-topbar__title">{quiz.title}</h1>
+        <p class="wqf-topbar__title">{quiz.title}</p>
       </header>
-      <main class="wqf-results">
-        <section class="wqf-results__summary" aria-labelledby="wqf-shared-title">
-          <h2 id="wqf-shared-title" class="wqf-results__title">
+      <main id="wqf-main" class="wqf-results">
+        <section class="wqf-card wqf-results__summary" aria-labelledby="wqf-shared-title">
+          <h1 id="wqf-shared-title" class="wqf-results__title">
             {t("shared.title")}
-          </h2>
+          </h1>
           <p class="wqf-results__score">
-            {result.score} / {result.maxScore} <span>({result.percentage}%)</span>
+            {formatNumber(result.score)} / {formatNumber(result.maxScore)}{" "}
+            <span>({formatNumber(result.percentage)}%)</span>
           </p>
           <p class={`wqf-badge ${result.passed ? "wqf-badge--passed" : "wqf-badge--failed"}`}>
             {result.passed ? t("results.passed") : t("results.notPassed")}
@@ -42,7 +45,7 @@ export function SharedResultView({ quiz, result }: SharedResultViewProps): JSX.E
           {result.completedAt !== undefined && (
             <p class="wqf-muted">{new Date(result.completedAt).toLocaleString()}</p>
           )}
-          <p class="wqf-muted">{t("shared.note")}</p>
+          <p class="wqf-results__note">{t("shared.note")}</p>
           <div class="wqf-results__actions">
             <a class="wqf-button wqf-button--primary" href="index.html">
               {t("shared.takeQuiz")}
@@ -50,27 +53,34 @@ export function SharedResultView({ quiz, result }: SharedResultViewProps): JSX.E
           </div>
         </section>
 
-        <section class="wqf-results__review" aria-labelledby="wqf-shared-review-title">
+        <section class="wqf-card wqf-shared-review" aria-labelledby="wqf-shared-review-title">
           <h2 id="wqf-shared-review-title">{t("results.review")}</h2>
-          {result.results.map((entry, index) => {
-            const question = questionsById.get(entry.id);
-            return (
-              <article key={entry.id} class="wqf-review-card">
-                <header class="wqf-review-card__header">
-                  <h3>
-                    {t("quiz.question", { number: index + 1 })}
-                    {question?.title === undefined ? "" : `: ${question.title}`}
-                  </h3>
-                  <span class={`wqf-badge wqf-badge--${entry.status}`}>
-                    {t(GRADE_STATUS_KEYS[entry.status])}
-                  </span>
-                  <span class="wqf-review-card__points">
-                    {t("feedback.score", { points: entry.points, max: entry.max })}
-                  </span>
-                </header>
-              </article>
-            );
-          })}
+          <table class="wqf-shared-table">
+            <tbody>
+              {result.results.map((entry, index) => {
+                const question = questionsById.get(entry.id);
+                return (
+                  <tr key={entry.id}>
+                    <th scope="row">
+                      {t("quiz.question", { number: index + 1 })}
+                      {question?.title === undefined ? "" : `: ${question.title}`}
+                    </th>
+                    <td>
+                      <span class={`wqf-badge wqf-badge--${entry.status}`}>
+                        {t(GRADE_STATUS_KEYS[entry.status])}
+                      </span>
+                    </td>
+                    <td class="wqf-shared-table__points">
+                      {t("feedback.score", {
+                        points: formatNumber(entry.points),
+                        max: formatNumber(entry.max),
+                      })}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </section>
       </main>
     </div>

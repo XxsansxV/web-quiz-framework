@@ -34,8 +34,11 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
     if (root === null) {
       return;
     }
-    const buttons: HTMLButtonElement[] = [];
+    const toolbars: HTMLElement[] = [];
     for (const pre of root.querySelectorAll("pre")) {
+      // The button sits in a bar above the code so it never covers a line.
+      const toolbar = document.createElement("div");
+      toolbar.className = "wqf-code-toolbar";
       const button = document.createElement("button");
       button.type = "button";
       button.className = "wqf-copy-button";
@@ -59,12 +62,15 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
           },
         );
       });
-      pre.appendChild(button);
-      buttons.push(button);
+      toolbar.appendChild(button);
+      pre.before(toolbar);
+      pre.classList.add("wqf-has-toolbar");
+      toolbars.push(toolbar);
     }
     return () => {
-      for (const button of buttons) {
-        button.remove();
+      for (const toolbar of toolbars) {
+        toolbar.nextElementSibling?.classList.remove("wqf-has-toolbar");
+        toolbar.remove();
       }
     };
   }, [html]);

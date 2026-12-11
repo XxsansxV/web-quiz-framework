@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openQuiz, setFeedbackMode } from "./helpers";
+import { finishQuiz, openQuiz, setFeedbackMode } from "./helpers";
 
 async function checkCurrent(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Check answer", exact: true }).click();
@@ -64,7 +64,7 @@ test("completes the showcase quiz in immediate mode", async ({ page }) => {
   await rightCards.filter({ hasText: "Generates static HTML and assets" }).click();
   await checkCurrent(page);
 
-  await page.getByRole("button", { name: "Finish & view results" }).click();
+  await finishQuiz(page);
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
   await expect(page.locator(".wqf-results__score")).toContainText("/");
 
@@ -97,7 +97,7 @@ test("switches modes mid-quiz without losing answers, then submits deferred", as
   await expect(page.getByRole("button", { name: "Check answer", exact: true })).toHaveCount(0);
   await expect(page.locator(".wqf-feedback")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Submit quiz" }).click();
+  await finishQuiz(page);
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
 });
 
@@ -117,7 +117,9 @@ test("runs long-answer self-assessment from the deferred review stage", async ({
   await page
     .locator("#wqf-q5-response")
     .fill("Compiling at build time removes runtime parsers and sanitizes HTML once.");
-  await page.getByRole("button", { name: "Submit quiz" }).click();
+  // Deferred mode keeps the sample answer hidden until the self-review step.
+  await expect(page.getByRole("button", { name: "Reveal sample answer & rubric" })).toHaveCount(0);
+  await finishQuiz(page);
 
   await expect(page.getByRole("heading", { name: "Self-assessment review" })).toBeVisible();
   await page.locator("#wqf-q5-rubric-r1").check();
@@ -151,13 +153,18 @@ test("reorders ordering items by dragging", async ({ page }) => {
   await expect(items.nth(2).locator(".wqf-ordering__text")).toHaveText(firstText ?? "");
 });
 
-test("uses the matching accordion on narrow screens", async ({ page }) => {
+test("uses one select per item for matching on narrow screens", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openQuiz(page);
+  // The navigator lives in a panel opened from the top bar on narrow screens.
+  await page.getByRole("button", { name: /^Questions:/ }).click();
   const navigator = page.getByRole("navigation", { name: "Question navigator" });
   await navigator.getByRole("button").nth(6).click();
-  await expect(page.locator(".wqf-matching--accordion")).toBeVisible();
-  await expect(page.locator(".wqf-matching__progress")).toContainText("Item 1");
+  await expect(navigator).toBeHidden();
+  const selects = page.locator(".wqf-matching--select select");
+  await expect(selects).toHaveCount(3);
+  await selects.nth(0).selectOption({ label: "Checks schema compliance" });
+  await expect(page.getByRole("button", { name: "Check answer", exact: true })).toBeEnabled();
 });
 
 test("shares a result link that opens a read-only result", async ({ page, context }) => {
@@ -166,7 +173,7 @@ test("shares a result link that opens a read-only result", async ({ page, contex
   });
   await openQuiz(page);
   await page.locator("#wqf-q1-b").check();
-  await page.getByRole("button", { name: "Finish & view results" }).click();
+  await finishQuiz(page);
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
 
   await page.getByRole("button", { name: "Copy share link" }).click();
@@ -207,7 +214,7 @@ test("operates choice, hint, and ordering controls with the keyboard", async ({ 
   const firstItem = page.locator(".wqf-ordering__item").first();
   await firstItem.focus();
   const firstText = await firstItem.locator(".wqf-ordering__text").textContent();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Alt+ArrowDown");
   await expect(
     page.locator(".wqf-ordering__item").nth(1).locator(".wqf-ordering__text"),
   ).toHaveText(firstText ?? "");
@@ -231,4 +238,51 @@ test("fills cloze blanks rendered inside the prompt text", async ({ page }) => {
   await checkCurrent(page);
   await expect(page.locator(".wqf-feedback")).toContainText("Correct");
   await expect(page.getByRole("textbox", { name: "Blank 2: scheme" })).toBeDisabled();
+});
+
+test("asks before finishing with unanswered questions and keeps the attempt open", async ({
+  page,
+}) => {
+  await openQuiz(page);
+  await page.locator(".wqf-navigator__item").last().click();
+  // On the last question, Next becomes Finish.
+  await expect(page.getByRole("button", { name: "Next question" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Finish quiz" }).click();
+  const dialog = page.getByRole("dialog", { name: "Finish the quiz?" });
+  await expect(dialog).toContainText("9 questions are unanswered");
+
+  // Jumping to an unanswered question closes the dialog.
+  await dialog.getByRole("button", { name: "Question 3" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: /Question 3/ })).toBeVisible();
+
+  await finishQuiz(page);
+  const heading = page.getByRole("heading", { name: "Results" });
+  await expect(heading).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test("checks an ordering question in its shown order", async ({ page }) => {
+  await openQuiz(page);
+  await page.locator(".wqf-navigator__item").nth(5).click();
+  await page.getByRole("button", { name: "Check answer", exact: true }).click();
+  await expect(page.locator(".wqf-feedback")).toBeVisible();
+  // Graded items keep full contrast and drop their editing controls.
+  await expect(page.locator(".wqf-ordering__controls")).toHaveCount(0);
+  await expect(page.locator(".wqf-ordering__item .wqf-status-label").first()).toBeVisible();
+});
+
+test("no question overflows a 375px screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openQuiz(page);
+  const total = 9;
+  for (let index = 0; index < total; index += 1) {
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `question ${index + 1}`).toBe(0);
+    if (index < total - 1) {
+      await page.getByRole("button", { name: "Next question" }).click();
+    }
+  }
 });

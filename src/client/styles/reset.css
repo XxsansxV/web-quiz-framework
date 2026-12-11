@@ -1,0 +1,36 @@
+@layer wqf-reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  .wqf-root button,
+  .wqf-root input,
+  .wqf-root select,
+  .wqf-root textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  .wqf-root img,
+  .wqf-root svg,
+  .wqf-root video {
+    max-width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

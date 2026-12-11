@@ -1,7 +1,7 @@
 import type { JSX } from "preact";
 import type { CompiledShortAnswerQuestion } from "../../../schema";
 import { useTranslate } from "../../i18n";
-import { RichContent } from "../RichContent";
+import { QuestionFrame } from "./Frame";
 import type { QuestionComponentProps } from "./types";
 
 export function ShortAnswer({
@@ -18,10 +18,7 @@ export function ShortAnswer({
   const inputId = `wqf-${question.id}-input`;
 
   return (
-    <fieldset class="wqf-question wqf-question--short-answer" disabled={disabled}>
-      <legend class="wqf-question__prompt">
-        <RichContent html={question.prompt} />
-      </legend>
+    <QuestionFrame question={question} disabled={disabled}>
       <label for={inputId} class="wqf-visually-hidden">
         {t("question.yourAnswer")}
       </label>
@@ -63,6 +60,6 @@ export function ShortAnswer({
           </ul>
         </div>
       )}
-    </fieldset>
+    </QuestionFrame>
   );
 }

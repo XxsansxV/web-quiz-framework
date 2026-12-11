@@ -204,7 +204,7 @@ describe("QuizApp interactions", () => {
     saveProgress(state);
 
     await mount(<QuizApp quiz={introQuiz} />);
-    expect(buttonByText("Resume test")).toBeDefined();
+    expect(buttonByText("Resume quiz")).toBeDefined();
     const startOver = buttonByText("Start over");
     expect(startOver).toBeDefined();
     if (startOver !== undefined) {
@@ -374,13 +374,109 @@ describe("question component interactions", () => {
     if (showAnswer !== undefined) {
       await click(showAnswer);
     }
-    const good = buttonByText("Good");
+    const good = [...container.querySelectorAll("button")].find((button) =>
+      button.getAttribute("aria-label")?.startsWith("Good, next review in"),
+    );
     expect(good).toBeDefined();
     if (good !== undefined) {
       await click(good);
     }
     expect(container.textContent).toContain("Card 2 of");
     expect(localStorage.getItem("wqf:srs:v1:interaction-quiz")).toContain("q1");
+  });
+});
+
+describe("finishing and graded states", () => {
+  it("turns Next into Finish on the last question and confirms unanswered questions", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    const navigatorItems = container.querySelectorAll<HTMLButtonElement>(".wqf-navigator__item");
+    const last = navigatorItems[navigatorItems.length - 1];
+    if (last !== undefined) {
+      await click(last);
+    }
+    expect(buttonByText("Next question")).toBeUndefined();
+    const finish = buttonByText("Finish quiz");
+    expect(finish).toBeDefined();
+    if (finish !== undefined) {
+      await click(finish);
+    }
+    const dialog = document.querySelector(".wqf-confirm");
+    expect(dialog?.textContent).toContain("4 questions are unanswered");
+    const keepAnswering = buttonByText("Keep answering");
+    if (keepAnswering !== undefined) {
+      await click(keepAnswering);
+    }
+    expect(document.querySelector(".wqf-confirm")).toBeNull();
+    expect(container.querySelector(".wqf-results")).toBeNull();
+
+    const again = buttonByText("Finish quiz");
+    if (again !== undefined) {
+      await click(again);
+    }
+    const anyway = buttonByText("Finish anyway");
+    if (anyway !== undefined) {
+      await click(anyway);
+    }
+    expect(container.querySelector(".wqf-results")).not.toBeNull();
+    expect(document.activeElement?.id).toBe("wqf-results-title");
+  });
+
+  it("checks an untouched ordering question in its shown order", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    const second = container.querySelectorAll<HTMLButtonElement>(".wqf-navigator__item")[1];
+    if (second !== undefined) {
+      await click(second);
+    }
+    const check = buttonByText("Check answer");
+    expect(check?.disabled).toBe(false);
+    if (check !== undefined) {
+      await click(check);
+    }
+    expect(container.querySelector(".wqf-feedback")).not.toBeNull();
+    // Graded items drop their editing controls but keep a text status.
+    expect(container.querySelector(".wqf-ordering__controls")).toBeNull();
+    expect(container.querySelector(".wqf-ordering__item .wqf-status-label")).not.toBeNull();
+  });
+
+  it("labels missed multi-select answers instead of relying on color", () => {
+    const multi: CompiledQuiz["questions"][number] = {
+      id: "m1",
+      type: "multi-select",
+      prompt: "<p>Pick</p>",
+      points: 2,
+      tags: [],
+      options: [
+        { id: "a", text: "<p>A</p>" },
+        { id: "b", text: "<p>B</p>" },
+        { id: "c", text: "<p>C</p>" },
+      ],
+      correctOptionIds: ["a", "b"],
+      scoring: "partial",
+    } as CompiledQuiz["questions"][number];
+    render(
+      <QuestionView
+        question={multi}
+        answer={{ type: "multi-select", selectedOptionIds: ["a", "c"] }}
+        onChange={() => {}}
+        result={{
+          questionId: "m1",
+          type: "multi-select",
+          status: "partial",
+          points: 0.6667,
+          maxPoints: 2,
+        }}
+        disabled
+        showCorrectAnswer
+        seed="s"
+      />,
+      container,
+    );
+    const statuses = [...container.querySelectorAll(".wqf-option")].map((option) =>
+      option.getAttribute("data-wqf-status"),
+    );
+    expect(statuses).toEqual(["correct", "missed", "incorrect"]);
+    expect(container.textContent).toContain("Missed");
+    expect(container.querySelector(".wqf-question--locked")).not.toBeNull();
   });
 });
 

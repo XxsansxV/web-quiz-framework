@@ -25,6 +25,7 @@ import {
 } from "../schema";
 import { rehypeMediaAssets, type MediaAsset, type MediaAssetIssue } from "./assets";
 import { wqfSanitizeSchema } from "./sanitize";
+import { rehypeTableScroll } from "./tables";
 
 export interface CompileQuizOptions {
   /** Directory of the quiz source file; relative media resolves against it. */
@@ -354,6 +355,7 @@ export async function compileRichText(markdown: string): Promise<string> {
       defaultColor: false,
       langs: [...GENERAL_CODE_LANGUAGES] as NonNullable<RehypeShikiOptions["langs"]>,
     })
+    .use(rehypeTableScroll)
     .use(rehypeSanitize, wqfSanitizeSchema)
     .use(rehypeStringify);
   return String(await processor.process(markdown)).trim();
@@ -408,6 +410,7 @@ export async function compileQuiz(
       assets,
       issues,
     })
+    .use(rehypeTableScroll)
     .use(rehypeSanitize, wqfSanitizeSchema)
     .use(rehypeStringify);
 

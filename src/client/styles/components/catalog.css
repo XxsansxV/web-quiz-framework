@@ -1,0 +1,286 @@
+@layer wqf-components {
+  .wqf-catalog-header {
+    display: flex;
+    align-items: center;
+    gap: var(--wqf-space-4);
+    padding: var(--wqf-space-6) 0 var(--wqf-space-5);
+  }
+
+  .wqf-catalog-header__logo {
+    flex: none;
+    width: auto;
+    height: 3rem;
+  }
+
+  .wqf-catalog-header__text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .wqf-catalog-header__title {
+    margin: 0;
+    font-size: var(--wqf-text-2xl);
+    letter-spacing: -0.01em;
+  }
+
+  .wqf-catalog-header__description {
+    margin: var(--wqf-space-1) 0 0;
+    color: var(--wqf-text-muted);
+  }
+
+  .wqf-catalog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wqf-space-4);
+  }
+
+  /* Toolbar: search plus the filter selects in one row on wide screens. */
+  .wqf-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--wqf-space-3);
+  }
+
+  .wqf-search {
+    display: flex;
+    flex: 2 1 16rem;
+    flex-direction: column;
+  }
+
+  .wqf-filter-field {
+    display: flex;
+    flex: 1 1 10rem;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .wqf-filter-menu {
+    flex: 1 1 100%;
+  }
+
+  .wqf-filter-menu > summary {
+    list-style: none;
+    user-select: none;
+  }
+
+  .wqf-filter-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wqf-filter-menu[open] > summary .wqf-icon {
+    transform: rotate(180deg);
+  }
+
+  .wqf-filter-menu__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wqf-space-3);
+    margin-top: var(--wqf-space-3);
+  }
+
+  .wqf-catalog-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wqf-space-2) var(--wqf-space-4);
+    min-height: 2rem;
+  }
+
+  .wqf-catalog-count {
+    margin: 0;
+    color: var(--wqf-text-muted);
+    font-size: var(--wqf-text-sm);
+  }
+
+  .wqf-active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wqf-space-2);
+  }
+
+  .wqf-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wqf-space-1);
+    padding: 0.2rem 0.7rem;
+    border: 1px solid var(--wqf-accent);
+    border-radius: var(--wqf-radius-pill);
+    background: var(--wqf-accent-tint-strong);
+    color: var(--wqf-text);
+    font: inherit;
+    font-size: var(--wqf-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .wqf-filter-chip:active {
+    transform: translateY(1px);
+  }
+
+  .wqf-empty {
+    padding: var(--wqf-space-7) var(--wqf-space-4);
+    border: 1px dashed var(--wqf-border-control);
+    border-radius: var(--wqf-radius-lg);
+    color: var(--wqf-text-muted);
+    text-align: center;
+  }
+
+  .wqf-quiz-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--wqf-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wqf-quiz-grid > li {
+    min-width: 0;
+  }
+
+  /* The whole card is a link: the title's ::after covers it. */
+  .wqf-quiz-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--wqf-space-3);
+    height: 100%;
+    padding: var(--wqf-space-5);
+  }
+
+  .wqf-quiz-card:has(.wqf-quiz-card__link:focus-visible) {
+    outline: 2px solid var(--wqf-accent);
+    outline-offset: 2px;
+  }
+
+  .wqf-quiz-card__title {
+    margin: 0;
+    font-size: var(--wqf-text-lg);
+  }
+
+  .wqf-quiz-card__link {
+    color: var(--wqf-text);
+    text-decoration: none;
+  }
+
+  .wqf-quiz-card__link:focus-visible {
+    outline: none;
+  }
+
+  .wqf-quiz-card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .wqf-quiz-card__description {
+    display: -webkit-box;
+    margin: 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    color: var(--wqf-text-muted);
+    font-size: var(--wqf-text-sm);
+  }
+
+  .wqf-quiz-card__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wqf-space-1);
+    margin: 0;
+  }
+
+  .wqf-quiz-card__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wqf-space-2) var(--wqf-space-3);
+    margin-top: auto;
+    padding-top: var(--wqf-space-3);
+    border-top: 1px solid var(--wqf-border);
+  }
+
+  .wqf-quiz-card__badges {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wqf-space-1);
+  }
+
+  /* Controls inside the card sit above the covering link. */
+  .wqf-quiz-card__source {
+    position: relative;
+    z-index: 1;
+    order: 3;
+    color: var(--wqf-text-muted);
+    font-size: var(--wqf-text-xs);
+  }
+
+  .wqf-quiz-card__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--wqf-space-1);
+    color: var(--wqf-accent);
+    font-size: var(--wqf-text-sm);
+    font-weight: 700;
+  }
+
+  .wqf-source-dialog {
+    width: min(48rem, calc(100vw - 2rem));
+  }
+
+  .wqf-source-dialog__code {
+    margin: 0;
+    padding: var(--wqf-space-3) var(--wqf-space-4);
+    overflow: auto;
+    background: var(--wqf-surface-muted);
+    border: 1px solid var(--wqf-border);
+    border-radius: var(--wqf-radius-md);
+    font-family: var(--wqf-font-mono);
+    font-size: var(--wqf-text-xs);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 640px) {
+    .wqf-catalog-header {
+      flex-wrap: wrap;
+      padding-top: var(--wqf-space-4);
+    }
+
+    .wqf-catalog-header__logo {
+      height: 2.25rem;
+    }
+
+    .wqf-catalog-header__text {
+      order: 3;
+      flex-basis: 100%;
+    }
+
+    .wqf-catalog-header .wqf-settings > .wqf-icon-button {
+      margin-left: auto;
+    }
+
+    .wqf-catalog-header__title {
+      font-size: var(--wqf-text-xl);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .wqf-quiz-card:hover {
+      border-color: var(--wqf-accent);
+    }
+
+    .wqf-quiz-card:hover .wqf-quiz-card__link {
+      color: var(--wqf-accent);
+    }
+
+    .wqf-filter-chip:hover {
+      background: var(--wqf-accent-tint);
+    }
+  }
+}

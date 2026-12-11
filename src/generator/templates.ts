@@ -102,6 +102,8 @@ interface DocumentOptions {
   meta: MetaTag[];
   body: string[];
   noscript?: string;
+  /** Text of the "Skip to content" link targeting the app's `#wqf-main`. */
+  skipLink?: string;
   analyticsSnippet?: string;
   liveReload?: boolean;
 }
@@ -126,6 +128,10 @@ function renderDocument(options: DocumentOptions): string {
       ? ""
       : `    <noscript class="wqf-noscript">${options.noscript}</noscript>\n`;
   const analytics = options.analyticsSnippet ?? "";
+  const skipLink =
+    options.skipLink === undefined
+      ? ""
+      : `    <a class="wqf-skip-link" href="#wqf-main">${escapeHtml(options.skipLink)}</a>\n`;
   return `<!doctype html>
 <html lang="${escapeHtml(options.locale)}" data-wqf-theme="${escapeHtml(options.theme)}" data-wqf-color-scheme="${escapeHtml(options.colorScheme)}">
   <head>
@@ -138,7 +144,7 @@ ${renderMetaTags(options.meta)}
 ${stylesheets}
   </head>
   <body>
-${noscript}    ${options.body.join("\n    ")}${liveReload}
+${skipLink}${noscript}    ${options.body.join("\n    ")}${liveReload}
     ${analytics}
   </body>
 </html>
@@ -206,6 +212,7 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
     noscript: `<h1>${escapeHtml(site.title)}</h1><p>${escapeHtml(site.description)}</p><ul>${noscriptQuizzes}</ul><p>${escapeHtml(
       message(site, "noscript.catalog", "Enable JavaScript to search and filter quizzes."),
     )}</p>`,
+    skipLink: message(site, "common.skipToContent", "Skip to content"),
     analyticsSnippet: site.analyticsSnippet,
     liveReload: options.liveReload,
     body: [
@@ -241,6 +248,7 @@ export function renderQuizPage(options: QuizPageOptions): string {
         "This quiz requires JavaScript. Please enable it to continue.",
       ),
     )}</p>`,
+    skipLink: message(site, "common.skipToContent", "Skip to content"),
     analyticsSnippet: site.analyticsSnippet,
     liveReload: options.liveReload,
     body: [

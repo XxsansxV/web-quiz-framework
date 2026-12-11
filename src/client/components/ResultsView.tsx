@@ -18,6 +18,8 @@ import {
   recordAttempt,
   updateMissedQuestions,
 } from "../storage";
+import { formatNumber } from "../format";
+import { Icon } from "./Icon";
 import { RichContent } from "./RichContent";
 
 export const GRADE_STATUS_KEYS: Record<GradeStatus, MessageKey> = {
@@ -134,21 +136,26 @@ export function ResultsView({ quiz, session, onRetry, onStudy }: ResultsViewProp
     URL.revokeObjectURL(url);
   };
 
+  const statuses = (Object.keys(GRADE_STATUS_KEYS) as GradeStatus[]).filter(
+    (status) => counts[status] > 0,
+  );
+
   return (
-    <main class="wqf-results">
-      <section class="wqf-results__summary" aria-labelledby="wqf-results-title">
-        <h2 id="wqf-results-title" class="wqf-results__title">
+    <main id="wqf-main" class="wqf-results">
+      <section class="wqf-card wqf-results__summary" aria-labelledby="wqf-results-title">
+        <h1 id="wqf-results-title" class="wqf-results__title" tabIndex={-1} data-wqf-heading>
           {t("results.title")}
-        </h2>
+        </h1>
         <p class="wqf-results__score">
-          {summary.score} / {summary.maxScore} <span>({summary.percentage}%)</span>
+          {formatNumber(summary.score)} / {formatNumber(summary.maxScore)}{" "}
+          <span>({formatNumber(summary.percentage)}%)</span>
         </p>
         <p class={`wqf-badge ${summary.passed ? "wqf-badge--passed" : "wqf-badge--failed"}`}>
           {summary.passed ? t("results.passed") : t("results.notPassed")}
         </p>
         <ul class="wqf-results__breakdown">
-          {(Object.keys(GRADE_STATUS_KEYS) as GradeStatus[]).map((status) => (
-            <li key={status} class={`wqf-results__breakdown-item wqf-badge--${status}`}>
+          {statuses.map((status) => (
+            <li key={status} class={`wqf-results__breakdown-item wqf-badge wqf-badge--${status}`}>
               {t(GRADE_STATUS_KEYS[status])}: <strong>{counts[status]}</strong>
             </li>
           ))}
@@ -159,6 +166,11 @@ export function ResultsView({ quiz, session, onRetry, onStudy }: ResultsViewProp
               {t("results.retry")}
             </button>
           )}
+          {onStudy !== undefined && (
+            <button type="button" class="wqf-button wqf-button--secondary" onClick={onStudy}>
+              {t("flashcards.start")}
+            </button>
+          )}
           <button type="button" class="wqf-button wqf-button--secondary" onClick={share}>
             {shareState === "copied"
               ? t("results.shareCopied")
@@ -166,88 +178,15 @@ export function ResultsView({ quiz, session, onRetry, onStudy }: ResultsViewProp
                 ? t("results.shareFailed")
                 : t("results.share")}
           </button>
-          {onStudy !== undefined && (
-            <button type="button" class="wqf-button wqf-button--secondary" onClick={onStudy}>
-              {t("flashcards.start")}
-            </button>
-          )}
         </div>
       </section>
-
-      {history.length > 0 && (
-        <section class="wqf-history" aria-labelledby="wqf-history-title">
-          <h2 id="wqf-history-title">{t("results.history")}</h2>
-          <ol class="wqf-history__list">
-            {[...history].reverse().map((attempt, index) => (
-              <li key={`${attempt.completedAt ?? "attempt"}-${index}`} class="wqf-history__item">
-                <span class="wqf-history__date">
-                  {attempt.completedAt === undefined
-                    ? t("results.attempt", { number: history.length - index })
-                    : new Date(attempt.completedAt).toLocaleString()}
-                </span>
-                <span>
-                  {attempt.score} / {attempt.maxScore} ({attempt.percentage}%)
-                </span>
-                <span
-                  class={`wqf-badge ${attempt.passed ? "wqf-badge--passed" : "wqf-badge--failed"}`}
-                >
-                  {attempt.passed ? t("results.passed") : t("results.notPassed")}
-                </span>
-              </li>
-            ))}
-          </ol>
-          <div class="wqf-history__actions">
-            <button
-              type="button"
-              class="wqf-button wqf-button--secondary"
-              onClick={() =>
-                download(
-                  attemptHistoryToJson(history),
-                  `${quiz.slug}-history.json`,
-                  "application/json",
-                )
-              }
-            >
-              {t("results.exportJson")}
-            </button>
-            <button
-              type="button"
-              class="wqf-button wqf-button--secondary"
-              onClick={() =>
-                download(attemptHistoryToCsv(history), `${quiz.slug}-history.csv`, "text/csv")
-              }
-            >
-              {t("results.exportCsv")}
-            </button>
-          </div>
-        </section>
-      )}
-
-      {tagPerformance.length > 0 && (
-        <section class="wqf-tag-performance" aria-labelledby="wqf-tag-title">
-          <h2 id="wqf-tag-title">{t("results.byTag")}</h2>
-          <ul class="wqf-tag-performance__list">
-            {tagPerformance.map(({ tag, earned, max, percentage }) => (
-              <li key={tag} class="wqf-tag-performance__row">
-                <span class="wqf-tag">{tag}</span>
-                <span class="wqf-tag-performance__track" aria-hidden="true">
-                  <span class="wqf-tag-performance__fill" style={{ width: `${percentage}%` }} />
-                </span>
-                <span class="wqf-tag-performance__value">
-                  {t("results.tagScore", { earned, max, percentage })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section class="wqf-results__review" aria-labelledby="wqf-review-title">
         <div class="wqf-results__review-header">
           <h2 id="wqf-review-title">{t("results.review")}</h2>
           <button
             type="button"
-            class="wqf-button wqf-button--secondary"
+            class="wqf-button wqf-button--secondary wqf-button--small"
             aria-pressed={onlyMissed}
             onClick={() => {
               setOnlyMissed(!onlyMissed);
@@ -265,56 +204,149 @@ export function ResultsView({ quiz, session, onRetry, onStudy }: ResultsViewProp
             return null;
           }
           return (
-            <article key={question.id} class="wqf-review-card">
-              <header class="wqf-review-card__header">
-                <h3>
+            <details
+              key={question.id}
+              class="wqf-card wqf-review-card"
+              data-wqf-status={result.status}
+              open={result.status !== "correct"}
+            >
+              <summary class="wqf-review-card__header">
+                <Icon name="chevron-down" />
+                <span class="wqf-review-card__title">
                   {t("quiz.question", { number: index + 1 })}
                   {question.title === undefined ? "" : `: ${question.title}`}
-                </h3>
+                </span>
                 <span class={`wqf-badge wqf-badge--${result.status}`}>
                   {t(GRADE_STATUS_KEYS[result.status])}
                 </span>
                 <span class="wqf-review-card__points">
-                  {t("feedback.score", { points: result.points, max: result.maxPoints })}
+                  {t("feedback.score", {
+                    points: formatNumber(result.points),
+                    max: formatNumber(result.maxPoints),
+                  })}
                 </span>
-              </header>
-              {question.type === "cloze" ? null : <RichContent html={question.prompt} />}
-              <section class="wqf-review-card__section" aria-label={t("results.yourAnswer")}>
-                <h4>{t("results.yourAnswer")}</h4>
-                <AnswerSummary question={question} answer={session.answers[question.id]} />
-              </section>
-              {quiz.settings.showCorrectAnswer && (
-                <section class="wqf-review-card__section" aria-label={t("results.correctAnswer")}>
-                  <h4>{t("results.correctAnswer")}</h4>
-                  <CorrectAnswerSummary question={question} />
+              </summary>
+              <div class="wqf-review-card__body">
+                {question.type === "cloze" ? null : <RichContent html={question.prompt} />}
+                <section class="wqf-review-card__section" aria-label={t("results.yourAnswer")}>
+                  <h3 class="wqf-eyebrow">{t("results.yourAnswer")}</h3>
+                  <AnswerSummary question={question} answer={session.answers[question.id]} />
                 </section>
-              )}
-              {question.explanation !== undefined && (
-                <RichContent html={question.explanation} class="wqf-review-card__explanation" />
-              )}
-            </article>
+                {quiz.settings.showCorrectAnswer && result.status !== "correct" && (
+                  <section class="wqf-review-card__section" aria-label={t("results.correctAnswer")}>
+                    <h3 class="wqf-eyebrow">{t("results.correctAnswer")}</h3>
+                    <CorrectAnswerSummary question={question} />
+                  </section>
+                )}
+                {question.explanation !== undefined && (
+                  <section class="wqf-review-card__section" aria-label={t("results.explanation")}>
+                    <h3 class="wqf-eyebrow">{t("results.explanation")}</h3>
+                    <RichContent html={question.explanation} class="wqf-review-card__explanation" />
+                  </section>
+                )}
+              </div>
+            </details>
           );
         })}
       </section>
+
+      {tagPerformance.length > 0 && (
+        <section class="wqf-card wqf-tag-performance" aria-labelledby="wqf-tag-title">
+          <h2 id="wqf-tag-title">{t("results.byTag")}</h2>
+          <ul class="wqf-tag-performance__list">
+            {tagPerformance.map(({ tag, earned, max, percentage }) => (
+              <li key={tag} class="wqf-tag-performance__row">
+                <span class="wqf-tag">{tag}</span>
+                <span class="wqf-tag-performance__track" aria-hidden="true">
+                  <span class="wqf-tag-performance__fill" style={{ width: `${percentage}%` }} />
+                </span>
+                <span class="wqf-tag-performance__value">
+                  {t("results.tagScore", {
+                    earned: formatNumber(earned),
+                    max: formatNumber(max),
+                    percentage,
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {history.length > 0 && (
+        <section class="wqf-card wqf-history" aria-labelledby="wqf-history-title">
+          <h2 id="wqf-history-title">{t("results.history")}</h2>
+          <ol class="wqf-history__list">
+            {[...history].reverse().map((attempt, index) => (
+              <li key={`${attempt.completedAt ?? "attempt"}-${index}`} class="wqf-history__item">
+                <span class="wqf-history__date">
+                  {attempt.completedAt === undefined
+                    ? t("results.attempt", { number: history.length - index })
+                    : new Date(attempt.completedAt).toLocaleString()}
+                </span>
+                <span>
+                  {formatNumber(attempt.score)} / {formatNumber(attempt.maxScore)} (
+                  {formatNumber(attempt.percentage)}%)
+                </span>
+                <span
+                  class={`wqf-badge ${attempt.passed ? "wqf-badge--passed" : "wqf-badge--failed"}`}
+                >
+                  {attempt.passed ? t("results.passed") : t("results.notPassed")}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div class="wqf-history__actions">
+            <button
+              type="button"
+              class="wqf-button wqf-button--secondary wqf-button--small"
+              onClick={() =>
+                download(
+                  attemptHistoryToJson(history),
+                  `${quiz.slug}-history.json`,
+                  "application/json",
+                )
+              }
+            >
+              {t("results.exportJson")}
+            </button>
+            <button
+              type="button"
+              class="wqf-button wqf-button--secondary wqf-button--small"
+              onClick={() =>
+                download(attemptHistoryToCsv(history), `${quiz.slug}-history.csv`, "text/csv")
+              }
+            >
+              {t("results.exportCsv")}
+            </button>
+          </div>
+        </section>
+      )}
     </main>
   );
 }
 
-function RichList({ items }: { items: (string | undefined)[] }): JSX.Element {
+function RichList({
+  items,
+  ordered = false,
+}: {
+  items: (string | undefined)[];
+  ordered?: boolean;
+}): JSX.Element {
   const t = useTranslate();
   const values = items.filter((item): item is string => item !== undefined);
   if (values.length === 0) {
     return <p class="wqf-muted">{t("results.notProvided")}</p>;
   }
-  return (
-    <ul>
-      {values.map((value, index) => (
-        <li key={index}>
-          <RichContent html={value} class="wqf-inline" />
-        </li>
-      ))}
-    </ul>
-  );
+  if (values.length === 1 && !ordered) {
+    return <RichContent html={values[0] ?? ""} />;
+  }
+  const entries = values.map((value, index) => (
+    <li key={index}>
+      <RichContent html={value} class="wqf-inline" />
+    </li>
+  ));
+  return ordered ? <ol>{entries}</ol> : <ul>{entries}</ul>;
 }
 
 function describeAssessment(
@@ -500,10 +532,19 @@ export function CorrectAnswerSummary({ question }: { question: CompiledQuestion 
       return <RichList items={[question.sampleAnswer]} />;
     case "ordering": {
       const items = new Map(question.items.map((item) => [item.id, item.text]));
-      return <RichList items={resolveCorrectOrder(question).map((id) => items.get(id))} />;
+      return <RichList ordered items={resolveCorrectOrder(question).map((id) => items.get(id))} />;
     }
     case "matching":
-      return <RichList items={question.pairs.map((pair) => pair.right)} />;
+      return (
+        <ul>
+          {question.pairs.map((pair) => (
+            <li key={pair.id}>
+              <RichContent html={pair.left} class="wqf-inline" /> →{" "}
+              <RichContent html={pair.right} class="wqf-inline" />
+            </li>
+          ))}
+        </ul>
+      );
     case "terminal-output":
       return (
         <RichList

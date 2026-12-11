@@ -1,9 +1,11 @@
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import type { ColorScheme, FeedbackMode } from "../../schema";
 import { useTranslate, type MessageKey } from "../i18n";
 import { clearAllData, clearQuizData } from "../storage";
 import { resolveColorScheme, useColorScheme } from "../useColorScheme";
+import { Icon } from "./Icon";
+import { DialogHeader, Modal } from "./Modal";
 
 export interface SettingsMenuProps {
   feedbackMode: FeedbackMode;
@@ -52,22 +54,6 @@ export function SettingsMenu({
   const t = useTranslate();
   const [open, setOpen] = useState(false);
   const [scheme, setScheme] = useColorScheme(defaultColorScheme);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    const dialog = dialogRef.current;
-    if (dialog === null || dialog.open) {
-      return;
-    }
-    if (typeof dialog.showModal === "function") {
-      dialog.showModal();
-    } else {
-      dialog.setAttribute("open", "");
-    }
-  }, [open]);
 
   const clear = (action: () => void): void => {
     if (!confirm(t("settings.clearConfirm"))) {
@@ -79,12 +65,15 @@ export function SettingsMenu({
   };
 
   const systemScheme = resolveColorScheme("auto");
+  const close = (): void => {
+    setOpen(false);
+  };
 
   return (
     <div class="wqf-settings">
       <button
         type="button"
-        class="wqf-icon-button"
+        class="wqf-icon-button wqf-icon-button--text"
         aria-expanded={open}
         aria-controls="wqf-settings-panel"
         aria-haspopup="dialog"
@@ -94,42 +83,25 @@ export function SettingsMenu({
           setOpen(!open);
         }}
       >
-        <span aria-hidden="true">⚙</span>
+        <Icon name="settings" />
+        <span class="wqf-icon-button__label">{t("common.settings")}</span>
       </button>
 
       {open && (
-        <dialog
+        <Modal
           id="wqf-settings-panel"
           class="wqf-settings__panel"
-          ref={dialogRef}
-          aria-label={t("common.settings")}
-          onCancel={() => {
-            setOpen(false);
-          }}
-          onClose={() => {
-            setOpen(false);
-          }}
-          onClick={(event) => {
-            if (event.target === dialogRef.current) {
-              setOpen(false);
-            }
-          }}
+          labelledBy="wqf-settings-title"
+          onClose={close}
         >
-          <div class="wqf-settings__content">
-            <header class="wqf-settings__header">
-              <h2>{t("common.settings")}</h2>
-              <button
-                type="button"
-                class="wqf-icon-button wqf-settings__close"
-                aria-label={t("settings.close")}
-                onClick={() => {
-                  setOpen(false);
-                }}
-              >
-                ✕
-              </button>
-            </header>
-
+          <DialogHeader
+            titleId="wqf-settings-title"
+            title={t("common.settings")}
+            closeLabel={t("settings.close")}
+            onClose={close}
+            closeIcon={<Icon name="close" />}
+          />
+          <div class="wqf-settings__body">
             <fieldset class="wqf-settings__group">
               <legend>{t("settings.appearance")}</legend>
               {APPEARANCE_OPTIONS.map((option) => (
@@ -189,7 +161,7 @@ export function SettingsMenu({
               </div>
             )}
 
-            <fieldset class="wqf-settings__group">
+            <fieldset class="wqf-settings__group wqf-settings__group--data">
               <legend>{t("settings.data")}</legend>
               <p class="wqf-settings__choice-description">{t("settings.dataDescription")}</p>
               {quizSlug !== undefined && (
@@ -214,7 +186,7 @@ export function SettingsMenu({
               </button>
             </fieldset>
           </div>
-        </dialog>
+        </Modal>
       )}
     </div>
   );

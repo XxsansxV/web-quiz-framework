@@ -6,6 +6,12 @@
       --wqf-text: #000000;
       --wqf-text-muted: #333333;
       --wqf-border: #000000;
+      --wqf-border-control: #000000;
+      --wqf-surface-muted: #ffffff;
+      --wqf-status-bg: #ffffff;
+      --wqf-terminal-bg: #ffffff;
+      --wqf-terminal-fg: #000000;
+      --wqf-terminal-prompt: #000000;
       --wqf-shadow-sm: none;
     }
 
@@ -17,9 +23,14 @@
 
     .wqf-topbar,
     .wqf-sidebar,
+    .wqf-sidebar-backdrop,
+    .wqf-skip-link,
+    .wqf-code-toolbar,
+    .wqf-finish-bar,
+    .wqf-question-card__actions,
+    .wqf-question__actions,
     .wqf-settings,
     .wqf-footer,
-    .wqf-copy-button,
     .wqf-pagination,
     .wqf-button,
     .wqf-hint__toggle,
@@ -37,6 +48,10 @@
 
     .wqf-workspace {
       display: block;
+    }
+
+    .wqf-question-list {
+      gap: 0;
     }
 
     .wqf-question-card,
@@ -63,13 +78,7 @@
       border: 1px solid #000000;
     }
 
-    .wqf-option--correct {
-      border-style: double;
-      background: #ffffff !important;
-    }
-
-    .wqf-option--incorrect {
-      border-style: dashed;
+    .wqf-option[data-wqf-status] {
       background: #ffffff !important;
     }
 
@@ -87,7 +96,8 @@
     }
 
     .wqf-ordering__handle,
-    .wqf-ordering__controls {
+    .wqf-ordering__controls,
+    .wqf-matching__clear {
       display: none !important;
     }
 

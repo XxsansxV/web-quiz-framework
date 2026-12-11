@@ -1,7 +1,14 @@
 @import "./layers.css";
+@import "./reset.css";
 @import "./tokens.css";
 @import "./base.css";
-@import "./components.css";
+@import "./components/controls.css";
+@import "./components/shell.css";
+@import "./components/question.css";
+@import "./components/results.css";
+@import "./components/catalog.css";
+@import "./components/flashcards.css";
+@import "./components/player.css";
 @import "./themes/default.css";
 @import "./themes/minimal.css";
 @import "./themes/vibrant.css";

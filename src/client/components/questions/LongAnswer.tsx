@@ -2,8 +2,10 @@ import type { JSX } from "preact";
 import { useState } from "preact/hooks";
 import { countWords, type LongAnswerAnswer } from "../../../engine";
 import type { CompiledLongAnswerQuestion } from "../../../schema";
+import { formatNumber } from "../../format";
 import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
+import { QuestionFrame } from "./Frame";
 import type { QuestionComponentProps } from "./types";
 
 const RATINGS = [
@@ -27,42 +29,72 @@ export function LongAnswer({
   const text = longAnswer?.text ?? "";
   const assessment = longAnswer?.selfAssessment;
   const [revealed, setRevealed] = useState(reviewMode === true);
+  /** The word-count error only shows once the learner has left the field. */
+  const [touched, setTouched] = useState(false);
 
   const wordCount = countWords(text);
   const belowMin = question.minWords !== undefined && wordCount < question.minWords;
   const aboveMax = question.maxWords !== undefined && wordCount > question.maxWords;
   const boundsValid = !belowMin && !aboveMax;
   const isSelfAssessment = question.gradingMode === "self-assessment";
+  // Deferred mode has no per-question check: the sample answer and rubric
+  // only appear in the self-review step after submitting.
+  const canReveal = reviewMode !== true && onCheck !== undefined && result === undefined;
+  const showAssessment =
+    isSelfAssessment && (reviewMode === true || result !== undefined || (revealed && canReveal));
   const checkedIds =
     assessment?.kind === "rubric" ? assessment.checkedCriterionIds : ([] as string[]);
+  const readOnly = reviewMode === true || disabled === true;
 
   const update = (patch: Partial<LongAnswerAnswer>): void => {
     onChange({ type: "long-answer", text, ...(longAnswer ?? {}), ...patch });
   };
 
-  const textareaId = `wqf-${question.id}-response`;
+  const id = `wqf-${question.id}`;
+  const textareaId = `${id}-response`;
+  const countId = `${id}-count`;
+  const revealHelpId = `${id}-reveal-help`;
+  const confirmHelpId = `${id}-confirm-help`;
+  const checkHelpId = `${id}-check-help`;
+  const showBoundsError = !boundsValid && (touched || readOnly);
+  const confirmBlocked = assessment === undefined || !boundsValid;
 
   return (
-    <fieldset class="wqf-question wqf-question--long-answer" disabled={disabled}>
-      <legend class="wqf-question__prompt">
-        <RichContent html={question.prompt} />
-      </legend>
-      <label for={textareaId} class="wqf-visually-hidden">
-        {t("question.yourResponse")}
-      </label>
-      <textarea
-        id={textareaId}
-        class="wqf-textarea"
-        rows={5}
-        value={text}
-        readOnly={reviewMode}
-        placeholder={question.placeholder ?? t("question.writeResponse")}
-        onInput={(event) => {
-          update({ text: event.currentTarget.value });
-        }}
-      />
+    <QuestionFrame question={question} disabled={disabled}>
+      {readOnly ? (
+        <div class="wqf-response">
+          <p class="wqf-eyebrow">{t("question.yourResponse")}</p>
+          {text.trim() === "" ? (
+            <p class="wqf-muted">{t("results.noAnswer")}</p>
+          ) : (
+            <p class="wqf-response__text">{text}</p>
+          )}
+        </div>
+      ) : (
+        <>
+          <label for={textareaId} class="wqf-visually-hidden">
+            {t("question.yourResponse")}
+          </label>
+          <textarea
+            id={textareaId}
+            class="wqf-textarea"
+            rows={6}
+            value={text}
+            placeholder={question.placeholder ?? t("question.writeResponse")}
+            aria-describedby={countId}
+            aria-invalid={showBoundsError ? "true" : undefined}
+            onInput={(event) => {
+              update({ text: event.currentTarget.value });
+            }}
+            onBlur={() => {
+              setTouched(true);
+            }}
+          />
+        </>
+      )}
       <p
-        class={`wqf-word-count${boundsValid ? "" : " wqf-word-count--invalid"}`}
+        id={countId}
+        class={`wqf-word-count${showBoundsError ? " wqf-word-count--invalid" : ""}`}
         aria-live="polite"
       >
         {t(wordCount === 1 ? "question.wordCount.one" : "question.wordCount.other", {
@@ -72,31 +104,39 @@ export function LongAnswer({
         {question.maxWords !== undefined && t("question.maxWords", { max: question.maxWords })}
       </p>
 
-      {isSelfAssessment && !revealed && (
-        <button
-          type="button"
-          class="wqf-button wqf-button--secondary"
-          disabled={text.trim() === ""}
-          onClick={() => {
-            setRevealed(true);
-          }}
-        >
-          {t("question.revealSelfAssessment")}
-        </button>
+      {isSelfAssessment && canReveal && !revealed && (
+        <div class="wqf-question__actions">
+          <button
+            type="button"
+            class="wqf-button wqf-button--primary"
+            disabled={text.trim() === ""}
+            aria-describedby={text.trim() === "" ? revealHelpId : undefined}
+            onClick={() => {
+              setRevealed(true);
+            }}
+          >
+            {t("question.revealSelfAssessment")}
+          </button>
+          {text.trim() === "" && (
+            <p id={revealHelpId} class="wqf-help">
+              {t("question.revealHelp")}
+            </p>
+          )}
+        </div>
       )}
 
-      {isSelfAssessment && revealed && question.sampleAnswer !== undefined && (
+      {showAssessment && question.sampleAnswer !== undefined && (
         <section class="wqf-sample-answer" aria-label={t("question.sampleAnswer")}>
-          <h4 class="wqf-sample-answer__title">{t("question.sampleAnswer")}</h4>
+          <h3 class="wqf-eyebrow">{t("question.sampleAnswer")}</h3>
           <RichContent html={question.sampleAnswer} />
         </section>
       )}
 
-      {isSelfAssessment && revealed && question.rubric !== undefined && (
+      {showAssessment && question.rubric !== undefined && (
         <fieldset class="wqf-rubric">
-          <legend>{t("question.rubric")}</legend>
+          <legend class="wqf-eyebrow">{t("question.rubric")}</legend>
           {question.rubric.map((criterion) => {
-            const inputId = `wqf-${question.id}-rubric-${criterion.id}`;
+            const inputId = `${id}-rubric-${criterion.id}`;
             return (
               <label key={criterion.id} for={inputId} class="wqf-rubric__item">
                 <input
@@ -106,21 +146,31 @@ export function LongAnswer({
                   onChange={(event) => {
                     const next = event.currentTarget.checked
                       ? [...checkedIds, criterion.id]
-                      : checkedIds.filter((id) => id !== criterion.id);
+                      : checkedIds.filter((entry) => entry !== criterion.id);
                     update({ selfAssessment: { kind: "rubric", checkedCriterionIds: next } });
                   }}
                 />
-                <span class="wqf-rubric__criterion">
-                  <RichContent html={criterion.criterion} />
-                  <span class="wqf-rubric__points">+{criterion.points} pts</span>
+                <RichContent html={criterion.criterion} class="wqf-rubric__criterion" />
+                <span class="wqf-rubric__points">
+                  {t("question.rubricPoints", { points: formatNumber(criterion.points) })}
                 </span>
               </label>
             );
           })}
+          <button
+            type="button"
+            class="wqf-button wqf-button--secondary wqf-rubric__none"
+            aria-pressed={assessment?.kind === "rubric" && checkedIds.length === 0}
+            onClick={() => {
+              update({ selfAssessment: { kind: "rubric", checkedCriterionIds: [] } });
+            }}
+          >
+            {t("question.rubricNone")}
+          </button>
         </fieldset>
       )}
 
-      {isSelfAssessment && revealed && question.rubric === undefined && (
+      {showAssessment && question.rubric === undefined && (
         <div class="wqf-rating" role="group" aria-label={t("question.selfAssessment")}>
           {RATINGS.map((rating) => (
             <button
@@ -138,29 +188,56 @@ export function LongAnswer({
         </div>
       )}
 
-      {!reviewMode && onCheck !== undefined && isSelfAssessment && revealed && (
-        <button
-          type="button"
-          class="wqf-button"
-          disabled={assessment === undefined || !boundsValid}
-          onClick={onCheck}
-        >
-          {t("question.confirmSelfAssessment")}
-        </button>
+      {!reviewMode && onCheck !== undefined && showAssessment && (
+        <div class="wqf-question__actions">
+          <button
+            type="button"
+            class="wqf-button wqf-button--primary"
+            disabled={confirmBlocked}
+            aria-describedby={confirmBlocked ? confirmHelpId : undefined}
+            onClick={onCheck}
+          >
+            {t("question.confirmSelfAssessment")}
+          </button>
+          {confirmBlocked && (
+            <p id={confirmHelpId} class="wqf-help">
+              {!boundsValid
+                ? t("question.wordBoundsHelp")
+                : t(
+                    question.rubric === undefined
+                      ? "question.confirmHelpRating"
+                      : "question.confirmHelpRubric",
+                  )}
+            </p>
+          )}
+        </div>
       )}
 
       {!reviewMode && onCheck !== undefined && !isSelfAssessment && (
-        <button type="button" class="wqf-button" disabled={!boundsValid} onClick={onCheck}>
-          {t("quiz.check")}
-        </button>
+        <div class="wqf-question__actions">
+          <button
+            type="button"
+            class="wqf-button wqf-button--primary"
+            disabled={!boundsValid}
+            aria-describedby={boundsValid ? undefined : checkHelpId}
+            onClick={onCheck}
+          >
+            {t("quiz.check")}
+          </button>
+          {!boundsValid && (
+            <p id={checkHelpId} class="wqf-help">
+              {t("question.wordBoundsHelp")}
+            </p>
+          )}
+        </div>
       )}
 
       {!isSelfAssessment && result !== undefined && question.sampleAnswer !== undefined && (
         <section class="wqf-sample-answer" aria-label={t("question.sampleAnswer")}>
-          <h4 class="wqf-sample-answer__title">{t("question.sampleAnswer")}</h4>
+          <h3 class="wqf-eyebrow">{t("question.sampleAnswer")}</h3>
           <RichContent html={question.sampleAnswer} />
         </section>
       )}
-    </fieldset>
+    </QuestionFrame>
   );
 }

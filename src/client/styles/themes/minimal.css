@@ -1,32 +1,25 @@
 @layer wqf-theme {
-  /* Minimal: high-contrast editorial typography, flat borders, no elevation. */
+  /* Minimal: editorial typography, monochrome accent, flat hairlines, no elevation. */
   [data-wqf-theme="minimal"] {
     --wqf-accent: light-dark(#111827, #f8fafc);
     --wqf-accent-contrast: light-dark(#ffffff, #111827);
-    --wqf-border: light-dark(#111827, #e2e8f0);
-    --wqf-surface-muted: transparent;
+    --wqf-border: light-dark(#d4d4d8, #3f3f46);
+    --wqf-border-control: light-dark(#52525b, #a1a1aa);
+    --wqf-surface-muted: light-dark(#f4f4f5, #18181b);
+    --wqf-radius-control: 0;
     --wqf-radius-md: 0;
     --wqf-radius-lg: 0;
     --wqf-shadow-sm: none;
+    --wqf-card-padding: clamp(1.25rem, 4vw, 1.75rem);
   }
 
-  [data-wqf-theme="minimal"] .wqf-header__title {
-    font-size: 2rem;
-    letter-spacing: -0.02em;
+  [data-wqf-theme="minimal"] .wqf-catalog-header__title,
+  [data-wqf-theme="minimal"] .wqf-intro-screen__title,
+  [data-wqf-theme="minimal"] .wqf-results__title {
+    letter-spacing: -0.025em;
   }
 
-  [data-wqf-theme="minimal"] .wqf-question-card,
-  [data-wqf-theme="minimal"] .wqf-quiz-card,
-  [data-wqf-theme="minimal"] .wqf-intro,
-  [data-wqf-theme="minimal"] .wqf-results__summary,
-  [data-wqf-theme="minimal"] .wqf-review-card {
-    padding: 1.75rem;
-  }
-
-  [data-wqf-theme="minimal"] .wqf-option {
-    border-radius: 0;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
+  [data-wqf-theme="minimal"] .wqf-card {
+    border-color: var(--wqf-border-control);
   }
 }

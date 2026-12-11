@@ -9,6 +9,10 @@ import {
   saveFeedbackMode,
   type ProgressSummary,
 } from "../storage";
+import { capitalize } from "../format";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { Icon } from "./Icon";
+import { DialogHeader, Modal } from "./Modal";
 import { SettingsMenu } from "./SettingsMenu";
 
 export interface CatalogQuizEntry {
@@ -77,6 +81,8 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
   const [category, setCategory] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
   const [tag, setTag] = useState("all");
+  const [sourceSlug, setSourceSlug] = useState<string | null>(null);
+  const narrow = useMediaQuery("(max-width: 640px)");
   const [feedbackMode, setFeedbackMode] = useState<FeedbackMode>(
     () => loadFeedbackMode() ?? "immediate",
   );
@@ -148,7 +154,7 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
       : [
           {
             key: "difficulty",
-            label: t("catalog.filter.difficulty", { value: difficulty }),
+            label: t("catalog.filter.difficulty", { value: capitalize(difficulty) }),
             clear: () => setDifficulty("all"),
           },
         ]),
@@ -170,19 +176,79 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
     setTag("all");
   };
 
+  const filterFields = (
+    <>
+      {categories.length > 0 && (
+        <label class="wqf-filter-field">
+          <span class="wqf-eyebrow">{t("catalog.category")}</span>
+          <select
+            class="wqf-select"
+            value={category}
+            onChange={(event) => {
+              setCategory(event.currentTarget.value);
+            }}
+          >
+            <option value="all">{t("catalog.allCategories")}</option>
+            {categories.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {difficulties.length > 0 && (
+        <label class="wqf-filter-field">
+          <span class="wqf-eyebrow">{t("catalog.difficulty")}</span>
+          <select
+            class="wqf-select"
+            value={difficulty}
+            onChange={(event) => {
+              setDifficulty(event.currentTarget.value);
+            }}
+          >
+            <option value="all">{t("catalog.allDifficulties")}</option>
+            {difficulties.map((value) => (
+              <option key={value} value={value}>
+                {capitalize(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {tags.length > 0 && (
+        <label class="wqf-filter-field">
+          <span class="wqf-eyebrow">{t("catalog.tag")}</span>
+          <select
+            class="wqf-select"
+            value={tag}
+            onChange={(event) => {
+              setTag(event.currentTarget.value);
+            }}
+          >
+            <option value="all">{t("catalog.allTags")}</option>
+            {tags.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </>
+  );
+  const hasFilterFields = categories.length > 0 || difficulties.length > 0 || tags.length > 0;
+  const sourceQuiz = data.quizzes.find((quiz) => quiz.slug === sourceSlug);
+
   return (
     <div class="wqf-root wqf-root--catalog">
       <header class="wqf-catalog-header">
-        <div class="wqf-catalog-header__brand">
-          {data.logo !== undefined && (
-            <img class="wqf-catalog-header__logo" src={data.logo} alt="" />
+        {data.logo !== undefined && <img class="wqf-catalog-header__logo" src={data.logo} alt="" />}
+        <div class="wqf-catalog-header__text">
+          <h1 class="wqf-catalog-header__title">{data.title}</h1>
+          {data.description !== "" && (
+            <p class="wqf-catalog-header__description">{data.description}</p>
           )}
-          <div>
-            <h1 class="wqf-catalog-header__title">{data.title}</h1>
-            {data.description !== "" && (
-              <p class="wqf-catalog-header__description">{data.description}</p>
-            )}
-          </div>
         </div>
         <SettingsMenu
           feedbackMode={feedbackMode}
@@ -194,80 +260,40 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
         />
       </header>
 
-      <section class="wqf-filters" aria-label={t("catalog.filters")}>
-        <label class="wqf-search">
-          <span class="wqf-filter-group__label">{t("catalog.search")}</span>
-          <input
-            type="search"
-            value={search}
-            placeholder={t("catalog.searchPlaceholder")}
-            onInput={(event) => {
-              setSearch(event.currentTarget.value);
-            }}
-          />
-        </label>
+      <main id="wqf-main" class="wqf-catalog">
+        <section class="wqf-filters" aria-label={t("catalog.filters")}>
+          <label class="wqf-search">
+            <span class="wqf-eyebrow">{t("catalog.search")}</span>
+            <input
+              class="wqf-text-input"
+              type="search"
+              value={search}
+              placeholder={t("catalog.searchPlaceholder")}
+              onInput={(event) => {
+                setSearch(event.currentTarget.value);
+              }}
+            />
+          </label>
+          {hasFilterFields &&
+            (narrow ? (
+              <details class="wqf-filter-menu">
+                <summary class="wqf-button wqf-button--secondary">
+                  {t("catalog.filters")}
+                  <Icon name="chevron-down" />
+                </summary>
+                <div class="wqf-filter-menu__panel">{filterFields}</div>
+              </details>
+            ) : (
+              filterFields
+            ))}
+        </section>
 
-        <div class="wqf-filter-bar">
-          <details class="wqf-filter-menu">
-            <summary class="wqf-button wqf-button--secondary">{t("catalog.filters")}</summary>
-            <div class="wqf-filter-menu__panel">
-              {categories.length > 0 && (
-                <label class="wqf-filter-field">
-                  <span>{t("catalog.category")}</span>
-                  <select
-                    value={category}
-                    onChange={(event) => {
-                      setCategory(event.currentTarget.value);
-                    }}
-                  >
-                    <option value="all">{t("catalog.allCategories")}</option>
-                    {categories.map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {difficulties.length > 0 && (
-                <label class="wqf-filter-field">
-                  <span>{t("catalog.difficulty")}</span>
-                  <select
-                    value={difficulty}
-                    onChange={(event) => {
-                      setDifficulty(event.currentTarget.value);
-                    }}
-                  >
-                    <option value="all">{t("catalog.allDifficulties")}</option>
-                    {difficulties.map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {tags.length > 0 && (
-                <label class="wqf-filter-field">
-                  <span>{t("catalog.tag")}</span>
-                  <select
-                    value={tag}
-                    onChange={(event) => {
-                      setTag(event.currentTarget.value);
-                    }}
-                  >
-                    <option value="all">{t("catalog.allTags")}</option>
-                    {tags.map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-            </div>
-          </details>
-
+        <div class="wqf-catalog-status">
+          <p class="wqf-catalog-count" aria-live="polite">
+            {t(filtered.length === 1 ? "catalog.count.one" : "catalog.count.other", {
+              count: filtered.length,
+            })}
+          </p>
           {activeFilters.length > 0 && (
             <div class="wqf-active-filters">
               {activeFilters.map((filter) => (
@@ -278,7 +304,7 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                   aria-label={t("catalog.removeFilter", { label: filter.label })}
                   onClick={filter.clear}
                 >
-                  {filter.label} <span aria-hidden="true">✕</span>
+                  {filter.label} <Icon name="close" />
                 </button>
               ))}
               <button type="button" class="wqf-button wqf-button--link" onClick={clearFilters}>
@@ -287,105 +313,124 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
             </div>
           )}
         </div>
-      </section>
 
-      <p class="wqf-catalog-count" aria-live="polite">
-        {t(filtered.length === 1 ? "catalog.count.one" : "catalog.count.other", {
-          count: filtered.length,
-        })}
-      </p>
-
-      {filtered.length === 0 ? (
-        <p class="wqf-empty">
-          {t("catalog.empty")}{" "}
-          {hasFilters && (
-            <button type="button" class="wqf-button wqf-button--link" onClick={clearFilters}>
-              {t("catalog.clearFilters")}
-            </button>
-          )}
-        </p>
-      ) : (
-        <ul class="wqf-quiz-grid" aria-label={t("catalog.quizzes")}>
-          {filtered.map((quiz) => {
-            const summary = progress[quiz.slug];
-            const status =
-              summary?.status === "completed"
-                ? "completed"
-                : summary === undefined
-                  ? "not-started"
-                  : "in-progress";
-            const callToAction =
-              status === "not-started"
-                ? t("catalog.start")
-                : status === "in-progress"
-                  ? t("catalog.resume")
-                  : t("catalog.reviewRetry");
-            return (
-              <li key={quiz.slug}>
-                <article class="wqf-quiz-card">
-                  <h2 class="wqf-quiz-card__title">
-                    <a href={`quizzes/${quiz.slug}/index.html`}>{quiz.title}</a>
-                  </h2>
-                  {quiz.description !== "" && (
-                    <p class="wqf-quiz-card__description">{quiz.description}</p>
-                  )}
-                  <ul class="wqf-quiz-card__meta">
-                    {quiz.category !== undefined && <li>{quiz.category}</li>}
-                    {quiz.difficulty !== undefined && <li>{quiz.difficulty}</li>}
-                    <li>
-                      {t(
-                        quiz.questionCount === 1
-                          ? "catalog.question.one"
-                          : "catalog.question.other",
-                        { count: quiz.questionCount },
-                      )}
-                    </li>
-                    {quiz.estimatedMinutes !== undefined && (
-                      <li>{t("catalog.minutes", { minutes: quiz.estimatedMinutes })}</li>
+        {filtered.length === 0 ? (
+          <p class="wqf-empty">
+            {t("catalog.empty")}{" "}
+            {hasFilters && (
+              <button type="button" class="wqf-button wqf-button--link" onClick={clearFilters}>
+                {t("catalog.clearFilters")}
+              </button>
+            )}
+          </p>
+        ) : (
+          <ul class="wqf-quiz-grid" aria-label={t("catalog.quizzes")}>
+            {filtered.map((quiz) => {
+              const summary = progress[quiz.slug];
+              const status =
+                summary?.status === "completed"
+                  ? "completed"
+                  : summary === undefined
+                    ? "not-started"
+                    : "in-progress";
+              const callToAction =
+                status === "not-started"
+                  ? t("catalog.start")
+                  : status === "in-progress"
+                    ? t("catalog.resume")
+                    : t("catalog.reviewRetry");
+              return (
+                <li key={quiz.slug}>
+                  <article class="wqf-card wqf-quiz-card">
+                    <h2 class="wqf-quiz-card__title">
+                      {/* The title link covers the whole card (see .wqf-quiz-card__link). */}
+                      <a class="wqf-quiz-card__link" href={`quizzes/${quiz.slug}/index.html`}>
+                        {quiz.title}
+                      </a>
+                    </h2>
+                    {quiz.description !== "" && (
+                      <p class="wqf-quiz-card__description">{quiz.description}</p>
                     )}
-                  </ul>
-                  {quiz.tags.length > 0 && (
-                    <p class="wqf-quiz-card__tags">
-                      {quiz.tags.map((value) => (
-                        <span key={value} class="wqf-tag">
-                          {value}
-                        </span>
-                      ))}
-                    </p>
-                  )}
-                  {quiz.source !== undefined && (
-                    <details class="wqf-quiz-card__source">
-                      <summary>
-                        {t("catalog.viewSource", {
-                          format: quiz.source.format === "md" ? "Markdown" : "JSON",
-                        })}
-                      </summary>
-                      <pre>
-                        <code>{quiz.source.text}</code>
-                      </pre>
-                    </details>
-                  )}
-                  <div class="wqf-quiz-card__footer">
-                    <div class="wqf-quiz-card__badges">
-                      <ProgressBadge summary={summary} questionCount={quiz.questionCount} />
-                      {(missed[quiz.slug] ?? 0) > 0 && (
-                        <span class="wqf-badge wqf-badge--partial">
-                          {t("catalog.missed", { count: missed[quiz.slug] ?? 0 })}
-                        </span>
+                    <ul class="wqf-meta">
+                      {quiz.category !== undefined && <li>{quiz.category}</li>}
+                      {quiz.difficulty !== undefined && <li>{capitalize(quiz.difficulty)}</li>}
+                      <li>
+                        {t(
+                          quiz.questionCount === 1
+                            ? "catalog.question.one"
+                            : "catalog.question.other",
+                          { count: quiz.questionCount },
+                        )}
+                      </li>
+                      {quiz.estimatedMinutes !== undefined && (
+                        <li>{t("catalog.minutes", { minutes: quiz.estimatedMinutes })}</li>
                       )}
+                    </ul>
+                    {quiz.tags.length > 0 && (
+                      <p class="wqf-quiz-card__tags">
+                        {quiz.tags.map((value) => (
+                          <span key={value} class="wqf-tag">
+                            {value}
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                    <div class="wqf-quiz-card__footer">
+                      <div class="wqf-quiz-card__badges">
+                        <ProgressBadge summary={summary} questionCount={quiz.questionCount} />
+                        {(missed[quiz.slug] ?? 0) > 0 && (
+                          <span class="wqf-badge wqf-badge--partial">
+                            {t("catalog.missed", { count: missed[quiz.slug] ?? 0 })}
+                          </span>
+                        )}
+                      </div>
+                      {quiz.source !== undefined && (
+                        <button
+                          type="button"
+                          class="wqf-button wqf-button--link wqf-quiz-card__source"
+                          onClick={() => {
+                            setSourceSlug(quiz.slug);
+                          }}
+                        >
+                          {t("catalog.viewSource", {
+                            format: quiz.source.format === "md" ? "Markdown" : "JSON",
+                          })}
+                        </button>
+                      )}
+                      <span class="wqf-quiz-card__cta" aria-hidden="true">
+                        {callToAction}
+                        <Icon name="arrow-right" />
+                      </span>
                     </div>
-                    <a
-                      class="wqf-button wqf-button--primary"
-                      href={`quizzes/${quiz.slug}/index.html`}
-                    >
-                      {callToAction}
-                    </a>
-                  </div>
-                </article>
-              </li>
-            );
-          })}
-        </ul>
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </main>
+
+      {sourceQuiz?.source !== undefined && (
+        <Modal
+          labelledBy="wqf-source-title"
+          class="wqf-source-dialog"
+          onClose={() => {
+            setSourceSlug(null);
+          }}
+        >
+          <DialogHeader
+            titleId="wqf-source-title"
+            title={t("catalog.sourceTitle", { title: sourceQuiz.title })}
+            closeLabel={t("settings.close")}
+            onClose={() => {
+              setSourceSlug(null);
+            }}
+            closeIcon={<Icon name="close" />}
+          />
+          <pre class="wqf-source-dialog__code" tabIndex={0}>
+            <code>{sourceQuiz.source.text}</code>
+          </pre>
+        </Modal>
       )}
     </div>
   );

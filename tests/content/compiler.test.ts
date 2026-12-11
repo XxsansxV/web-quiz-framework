@@ -337,3 +337,15 @@ describe("compileQuiz", () => {
     expect(html).not.toMatch(/<script|onclick|foreignObject/i);
   });
 });
+
+describe("table scroll wrapper", () => {
+  it("wraps tables in a scroll container and keeps only that wrapper class", async () => {
+    const { compileRichText } = await import("../../src/content/compiler");
+    const html = await compileRichText(
+      '| a | b |\n|---|---|\n| 1 | 2 |\n\n<div class="wqf-table-scroll evil" onclick="x">raw</div>',
+    );
+    expect(html).toContain('<div class="wqf-table-scroll"><table>');
+    expect(html).not.toContain("evil");
+    expect(html).not.toContain("onclick");
+  });
+});

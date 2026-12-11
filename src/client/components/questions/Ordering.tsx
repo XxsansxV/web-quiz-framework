@@ -1,10 +1,25 @@
 import type { JSX, TargetedPointerEvent } from "preact";
 import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { resolveCorrectOrder, shuffleOrderingItems } from "../../../engine";
+import type { Answer } from "../../../engine";
 import type { CompiledOrderingQuestion } from "../../../schema";
 import { useTranslate } from "../../i18n";
+import { Icon } from "../Icon";
 import { htmlToText, RichContent } from "../RichContent";
+import { QuestionFrame } from "./Frame";
 import type { QuestionComponentProps } from "./types";
+
+/** The order a learner first sees (deterministic per quiz seed and question). */
+export function initialOrdering(question: CompiledOrderingQuestion, seed: string): Answer {
+  return {
+    type: "ordering",
+    order: shuffleOrderingItems(
+      question.items,
+      resolveCorrectOrder(question),
+      `${seed}:${question.id}`,
+    ).map((item) => item.id),
+  };
+}
 
 /** Keyboard-operable ordering list with move buttons plus pointer drag-and-drop. */
 export function Ordering({
@@ -127,6 +142,12 @@ export function Ordering({
     if (previous === null || list === null) {
       return;
     }
+    if (
+      typeof matchMedia !== "undefined" &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
     for (const child of [...list.children]) {
       const element = child as HTMLElement;
       const id = element.dataset["id"];
@@ -148,19 +169,17 @@ export function Ordering({
 
   const liveId = `wqf-${question.id}-ordering-live`;
   const correctPositions = result?.details?.correctPositions ?? [];
+  const graded = showCorrectAnswer && result !== undefined;
+  const solution = useMemo(() => resolveCorrectOrder(question), [question]);
+  const editable = disabled !== true;
 
   return (
-    <fieldset class="wqf-question wqf-question--ordering" disabled={disabled}>
-      <legend class="wqf-question__prompt">
-        <RichContent html={question.prompt} />
-      </legend>
-      <p class="wqf-question__instruction">{t("question.orderingInstruction")}</p>
+    <QuestionFrame question={question} disabled={disabled}>
+      {editable && <p class="wqf-question__instruction">{t("question.orderingInstruction")}</p>}
       <ol ref={listRef} class="wqf-ordering" aria-describedby={liveId}>
         {presented.map((item, index) => {
-          const isCorrectPosition =
-            showCorrectAnswer && result !== undefined && correctPositions.includes(index);
-          const isWrongPosition =
-            showCorrectAnswer && result !== undefined && !correctPositions.includes(index);
+          const isCorrectPosition = graded && correctPositions.includes(index);
+          const isWrongPosition = graded && !correctPositions.includes(index);
           const classes = [
             "wqf-ordering__item",
             isCorrectPosition ? "wqf-ordering__item--correct" : "",
@@ -177,61 +196,85 @@ export function Ordering({
               data-wqf-nav="ordering"
               tabIndex={disabled ? -1 : 0}
               class={classes}
+              data-wqf-status={
+                isCorrectPosition ? "correct" : isWrongPosition ? "incorrect" : undefined
+              }
               onKeyDown={(event) => {
-                if (event.key === "ArrowLeft") {
+                if (!editable || !event.altKey) {
+                  return;
+                }
+                if (event.key === "ArrowUp") {
                   event.preventDefault();
                   move(index, -1);
-                } else if (event.key === "ArrowRight") {
+                } else if (event.key === "ArrowDown") {
                   event.preventDefault();
                   move(index, 1);
                 }
               }}
             >
-              <span
-                class="wqf-ordering__handle"
-                aria-hidden="true"
-                title={t("question.dragHandle")}
-                onPointerDown={(event) => handlePointerDown(event, index)}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerCancel={resetDrag}
-              >
-                ⠿
-              </span>
+              {editable && (
+                <span
+                  class="wqf-ordering__handle"
+                  aria-hidden="true"
+                  title={t("question.dragHandle")}
+                  onPointerDown={(event) => handlePointerDown(event, index)}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={resetDrag}
+                >
+                  <Icon name="grip" />
+                </span>
+              )}
               <span class="wqf-ordering__position" aria-hidden="true">
                 {index + 1}
               </span>
-              <RichContent html={item.text} class="wqf-ordering__text" />
-              <span class="wqf-ordering__controls">
-                <button
-                  type="button"
-                  class="wqf-ordering__button"
-                  disabled={index === 0}
-                  aria-label={t("question.moveUp", {
-                    item: htmlToText(item.text),
-                    position: index,
-                  })}
-                  onClick={() => {
-                    move(index, -1);
-                  }}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  class="wqf-ordering__button"
-                  disabled={index === presented.length - 1}
-                  aria-label={t("question.moveDown", {
-                    item: htmlToText(item.text),
-                    position: index + 2,
-                  })}
-                  onClick={() => {
-                    move(index, 1);
-                  }}
-                >
-                  ↓
-                </button>
+              <span class="wqf-ordering__body">
+                <RichContent html={item.text} class="wqf-ordering__text" />
+                {isCorrectPosition && (
+                  <span class="wqf-status-label" data-wqf-status="correct">
+                    <Icon name="check" />
+                    {t("question.correctPosition")}
+                  </span>
+                )}
+                {isWrongPosition && (
+                  <span class="wqf-status-label" data-wqf-status="incorrect">
+                    <Icon name="close" />
+                    {t("question.shouldBe", { position: solution.indexOf(item.id) + 1 })}
+                  </span>
+                )}
               </span>
+              {editable && (
+                <span class="wqf-ordering__controls">
+                  <button
+                    type="button"
+                    class="wqf-ordering__button"
+                    disabled={index === 0}
+                    aria-label={t("question.moveUp", {
+                      item: htmlToText(item.text),
+                      position: index,
+                    })}
+                    onClick={() => {
+                      move(index, -1);
+                    }}
+                  >
+                    <Icon name="arrow-up" />
+                  </button>
+                  <button
+                    type="button"
+                    class="wqf-ordering__button"
+                    disabled={index === presented.length - 1}
+                    aria-label={t("question.moveDown", {
+                      item: htmlToText(item.text),
+                      position: index + 2,
+                    })}
+                    onClick={() => {
+                      move(index, 1);
+                    }}
+                  >
+                    <Icon name="arrow-down" />
+                  </button>
+                </span>
+              )}
             </li>
           );
         })}
@@ -239,6 +282,6 @@ export function Ordering({
       <p id={liveId} class="wqf-visually-hidden" aria-live="polite">
         {announcement}
       </p>
-    </fieldset>
+    </QuestionFrame>
   );
 }

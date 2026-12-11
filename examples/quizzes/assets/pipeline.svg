@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 120" width="640" height="120" role="img" aria-labelledby="title">
+  <title id="title">The wqf build pipeline: parse, validate, compile, emit</title>
+  <style>
+    rect { fill: #eff6ff; stroke: #2563eb; stroke-width: 2; }
+    text { font: 600 15px system-ui, sans-serif; fill: #0f172a; text-anchor: middle; }
+    path { stroke: #475569; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" style="fill:#475569;stroke:none" />
+    </marker>
+  </defs>
+  <rect x="8" y="30" width="120" height="60" rx="8" />
+  <text x="68" y="66">Parse</text>
+  <path d="M132 60h40" />
+  <rect x="176" y="30" width="120" height="60" rx="8" />
+  <text x="236" y="66">Validate</text>
+  <path d="M300 60h40" />
+  <rect x="344" y="30" width="120" height="60" rx="8" />
+  <text x="404" y="66">Compile</text>
+  <path d="M468 60h40" />
+  <rect x="512" y="30" width="120" height="60" rx="8" />
+  <text x="572" y="66">Emit</text>
+</svg>

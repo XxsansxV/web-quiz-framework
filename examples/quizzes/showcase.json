@@ -2,8 +2,8 @@
   "schemaVersion": "1.0",
   "id": "showcase-json",
   "title": "Showcase Quiz (JSON)",
-  "description": "All 7 question types with code, math, tables, and media, authored in JSON.",
-  "intro": "This showcase is authored in **JSON**.\n\n| Feature | Covered |\n| --- | --- |\n| Question types | 7 |\n| Rich content | Yes |\n\n![wqf logo](./assets/wqf-logo.svg)",
+  "description": "All 9 question types with code, math, tables, and images, authored in JSON.",
+  "intro": "This showcase is authored in **JSON**.\n\n| Feature | Covered |\n| --- | --- |\n| Question types | 9 |\n| Rich content | Yes |\n\n![wqf logo](./assets/wqf-logo.svg)",
   "category": "Web Engineering",
   "difficulty": "beginner",
   "tags": ["showcase", "json"],
@@ -86,7 +86,8 @@
         { "id": "validate", "text": "Validate against the canonical schema" },
         { "id": "compile", "text": "Compile rich content and sanitize HTML" },
         { "id": "emit", "text": "Emit static HTML and client bundles" }
-      ]
+      ],
+      "explanation": "Sources are parsed, validated, compiled, then emitted.\n\n![The wqf build pipeline: parse, validate, compile, emit](./assets/pipeline.svg)"
     },
     {
       "id": "q7",

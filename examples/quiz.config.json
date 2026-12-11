@@ -1,6 +1,6 @@
 {
   "title": "web-quiz-framework Examples",
-  "description": "Showcase quizzes covering all 7 question types, rich content, and media.",
+  "description": "Showcase quizzes covering all 9 question types, rich content, and images.",
   "quizzesDir": "./quizzes",
   "outDir": "./dist",
   "basePath": "/",

@@ -2,7 +2,7 @@
 schemaVersion: "1.0"
 id: showcase-markdown
 title: Showcase Quiz (Markdown)
-description: All 7 question types with code, math, tables, and media, authored in Markdown.
+description: All 9 question types with code, math, tables, and images, authored in Markdown.
 category: Tooling
 difficulty: intermediate
 tags:
@@ -19,7 +19,7 @@ This showcase is authored in **Markdown**.
 
 | Feature | Covered |
 | --- | --- |
-| Question types | 7 |
+| Question types | 9 |
 | Rich content | Yes |
 
 ![wqf logo](./assets/wqf-logo.svg)
@@ -96,6 +96,12 @@ Order the `wqf` pipeline stages from first to last.
 2. Validate against the canonical schema
 3. Compile rich content and sanitize HTML
 4. Emit static HTML and client bundles
+:::
+
+:::explanation
+Sources are parsed, validated, compiled, then emitted.
+
+![The wqf build pipeline: parse, validate, compile, emit](./assets/pipeline.svg)
 :::
 
 ## CLI Commands {#q7 type=matching points=3 scoring=partial}

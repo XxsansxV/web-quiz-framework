@@ -1,9 +1,10 @@
 import type { JSX } from "preact";
+import type { Answer } from "../../../engine";
 import type { CompiledQuestion } from "../../../schema";
 import { LongAnswer } from "./LongAnswer";
 import { Matching } from "./Matching";
 import { MultiSelect } from "./MultiSelect";
-import { Ordering } from "./Ordering";
+import { initialOrdering, Ordering } from "./Ordering";
 import { ShortAnswer } from "./ShortAnswer";
 import { SingleChoice } from "./SingleChoice";
 import { TerminalOutput } from "./TerminalOutput";
@@ -36,4 +37,12 @@ export function QuestionView(props: QuestionComponentProps<CompiledQuestion>): J
     case "cloze":
       return <Cloze {...props} question={question} />;
   }
+}
+
+/**
+ * The answer a question already shows before the learner touches it, if any:
+ * an ordering question can be checked in its presented order.
+ */
+export function initialAnswer(question: CompiledQuestion, seed: string): Answer | undefined {
+  return question.type === "ordering" ? initialOrdering(question, seed) : undefined;
 }

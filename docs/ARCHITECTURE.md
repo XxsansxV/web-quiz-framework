@@ -71,7 +71,8 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
   2. `remark-math` -> `rehype-katex` (inline `$...$` and block `$$...$$` LaTeX math)
   3. `@shikijs/rehype` (syntax-highlighted code blocks using CSS-variable dual light/dark themes—zero runtime JS required). Unknown fence languages render as plain text with a `W_UNKNOWN_CODE_LANGUAGE` warning. Cloze prompts also pass through a small remark plugin that turns `{{id}}` markers in text into `<span data-wqf-blank>` placeholders, where the client mounts the inputs.
   4. Relative asset pass: locates local media references in `<img>`, `<audio>`, `<video>`, `<source>`, validates that files exist, records copies for the generator, and rewrites URLs to hashed/relative paths. Paths are URL-decoded and must be relative, resolve (after following symlinks) inside the quizzes directory, and have a media extension; anything else fails the build (`E_MEDIA_OUTSIDE_ROOT`, `E_MEDIA_TYPE`), as do missing files (`E_MEDIA_NOT_FOUND`).
-  5. `rehype-sanitize`: Enforces a strict HTML allowlist (preserving KaTeX spans/MathML, Shiki `pre`/`code`/`span` style/class attributes, GFM tables, and safe media elements while stripping `<script>`, event handlers, `javascript:` URIs, `<iframe>`, etc.).
+  5. Table wrapper (`tables.ts`): wraps every `<table>` in `<div class="wqf-table-scroll">` so wide tables scroll inside their own box.
+  6. `rehype-sanitize`: Enforces a strict HTML allowlist (preserving KaTeX spans/MathML, Shiki `pre`/`code`/`span` style/class attributes, GFM tables, and safe media elements while stripping `<script>`, event handlers, `javascript:` URIs, `<iframe>`, etc.).
 - Outputs `CompiledQuiz` objects ready for static serialization.
 - Also exports `compileRichText()` for rendering arbitrary Markdown (the docs site) through the same sanitized pipeline.
 
@@ -103,7 +104,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - Discovers all `.json` and `.md` quiz files in the configured `quizzesDir` (ignoring files prefixed with `_` or inside `assets/`).
 - Runs `parsers` -> `schema` -> `content` pipeline for every quiz and generates unique `slug` routes (failing on duplicate slugs).
 - Uses the prebuilt client assets shipped in the package (or builds `src/client/` with Vite in a source checkout), including KaTeX CSS/fonts only when math was compiled, plus site-level and per-quiz `customCss`.
-- Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`), media assets, favicon/logo, and manifest data into `outDir` (`dist/`).
+- Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`, each starting with a **Skip to content** link to `#wqf-main`), media assets, favicon/logo, and manifest data into `outDir` (`dist/`).
 - Supports `basePath` (e.g., `/my-repo/` for GitHub Pages project sites), `includeSources`, and analytics/footer configuration.
 - `export.ts` writes CSV question tables and SCORM 1.2 content packages; `qti.ts` writes QTI 2.1 packages from the compiled quiz (prompts as XHTML via `content`'s `toQtiXhtml`, with response processing matching the engine's scoring). See GUIDE.md for what QTI can't represent.
 - Provides `dev` mode backed by a Vite preview server with file watching, rebuilds, and SSE live reload. Dev builds go to a temporary directory (removed on exit, never the production `outDir`) and always use base path `/`. The watcher covers the working, config, and quizzes directories, including media files, and a change made during a rebuild queues one more rebuild.
@@ -193,6 +194,7 @@ web-quiz-framework/
 │   │   ├── index.ts
 │   │   ├── compiler.ts
 │   │   ├── sanitize.ts
+│   │   ├── tables.ts
 │   │   └── assets.ts
 │   ├── engine/
 │   │   ├── index.ts
@@ -219,6 +221,9 @@ web-quiz-framework/
 │   │   ├── share.ts
 │   │   ├── storage.ts
 │   │   ├── useColorScheme.ts
+│   │   ├── format.ts            # Number formatting and capitalization for display
+│   │   ├── hooks/
+│   │   │   └── useMediaQuery.ts
 │   │   ├── entries/
 │   │   │   ├── catalog.tsx
 │   │   │   └── quiz.tsx
@@ -233,13 +238,16 @@ web-quiz-framework/
 │   │   │   ├── QuestionFeedback.tsx
 │   │   │   ├── HintToggle.tsx
 │   │   │   ├── RichContent.tsx
-│   │   │   └── questions/
+│   │   │   ├── Modal.tsx            # Native <dialog> wrapper (settings, confirm, source)
+│   │   │   ├── Icon.tsx             # Inline SVG icon set
+│   │   │   └── questions/           # One component per type, plus Frame.tsx and ChoiceOption.tsx
 │   │   └── styles/
 │   │       ├── index.css            # Entry that imports the layers below
 │   │       ├── layers.css
+│   │       ├── reset.css
 │   │       ├── tokens.css
 │   │       ├── base.css
-│   │       ├── components.css
+│   │       ├── components/      # controls, shell, question, results, catalog, flashcards, player
 │   │       ├── print.css
 │   │       └── themes/
 │   │           ├── default.css
@@ -304,7 +312,7 @@ dist/
 
 ### Build-Time XSS Defense
 Because quizzes are authored in Markdown/JSON (potentially from external or LLM-generated sources) and rendered as compiled HTML, `src/content/` **always** runs `rehype-sanitize` as the final rehype plugin:
-- **Allowed**: Standard semantic text, GFM tables, lists, blockquotes, KaTeX MathML/HTML classes, KaTeX's inline `<svg>`/`<path>`/`<line>` (geometry attributes only), Shiki `<pre>`/`<code>`/`<span>` styling attributes, `<figure>`, `<figcaption>`, `<img>`, `<audio>`, `<video>`, `<source>` (with `https:`, `http:`, or relative `./`/`../` URLs).
+- **Allowed**: Standard semantic text, GFM tables (plus the build's own `div.wqf-table-scroll` wrapper; no other `div` class survives), lists, blockquotes, KaTeX MathML/HTML classes, KaTeX's inline `<svg>`/`<path>`/`<line>` (geometry attributes only), Shiki `<pre>`/`<code>`/`<span>` styling attributes, `<figure>`, `<figcaption>`, `<img>`, `<audio>`, `<video>`, `<source>` (with `https:`, `http:`, or relative `./`/`../` URLs).
 - **Stripped**: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, inline `on*` event handlers, `javascript:` / `vbscript:` URLs, and arbitrary HTML attributes.
 - **Inline styles**: only the declarations KaTeX and Shiki emit are kept (`--shiki-*`, colors, sizes, small offsets, borders, and `position: relative`), so content cannot use `position: fixed`, `z-index`, `transform`, or large offsets to cover the page.
 

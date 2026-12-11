@@ -1,0 +1,411 @@
+@layer wqf-components {
+  /* ---------- Buttons ---------- */
+  .wqf-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wqf-space-2);
+    min-height: 2.5rem;
+    padding: var(--wqf-space-2) var(--wqf-space-4);
+    border: 1px solid var(--wqf-border-control);
+    border-radius: var(--wqf-radius-md);
+    background: var(--wqf-surface);
+    color: var(--wqf-text);
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .wqf-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .wqf-button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .wqf-button--primary {
+    background: var(--wqf-accent);
+    border-color: var(--wqf-accent);
+    color: var(--wqf-accent-contrast);
+  }
+
+  .wqf-button--secondary {
+    background: var(--wqf-surface);
+  }
+
+  /* Low-emphasis action (Previous, flashcards from the intro). */
+  .wqf-button--quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--wqf-text-muted);
+  }
+
+  .wqf-button--quiet:disabled {
+    opacity: 0.4;
+  }
+
+  .wqf-button--link {
+    min-height: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--wqf-accent);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .wqf-button--large {
+    min-height: 3rem;
+    padding: var(--wqf-space-3) var(--wqf-space-6);
+    font-size: var(--wqf-text-lg);
+  }
+
+  .wqf-button--small {
+    min-height: 2rem;
+    padding: var(--wqf-space-1) var(--wqf-space-3);
+    font-size: var(--wqf-text-sm);
+  }
+
+  .wqf-button--block {
+    width: 100%;
+  }
+
+  .wqf-button[aria-pressed="true"] {
+    border-color: var(--wqf-accent);
+    background: var(--wqf-accent-tint-strong);
+    color: var(--wqf-text);
+    box-shadow: inset 0 0 0 1px var(--wqf-accent);
+  }
+
+  .wqf-button--danger {
+    border-color: var(--wqf-incorrect);
+    color: var(--wqf-incorrect);
+    background: transparent;
+  }
+
+  /* Compact icon (+ optional label) control used in the top bar and dialogs. */
+  .wqf-icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--wqf-space-2);
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding: var(--wqf-space-1) var(--wqf-space-2);
+    border: 1px solid var(--wqf-border);
+    border-radius: var(--wqf-radius-md);
+    background: var(--wqf-surface);
+    color: var(--wqf-text);
+    font: inherit;
+    font-size: var(--wqf-text-sm);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .wqf-icon-button--quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--wqf-text-muted);
+  }
+
+  .wqf-icon-button:active {
+    transform: translateY(1px);
+  }
+
+  @media (max-width: 480px) {
+    .wqf-icon-button__label {
+      display: none;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .wqf-button:hover:not(:disabled) {
+      border-color: var(--wqf-accent);
+      background: var(--wqf-accent-tint);
+    }
+
+    .wqf-button--primary:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--wqf-accent) 88%, var(--wqf-text));
+      border-color: color-mix(in srgb, var(--wqf-accent) 88%, var(--wqf-text));
+    }
+
+    .wqf-button--quiet:hover:not(:disabled) {
+      border-color: transparent;
+      background: var(--wqf-surface-muted);
+      color: var(--wqf-text);
+    }
+
+    .wqf-button--link:hover:not(:disabled) {
+      background: none;
+      text-decoration-thickness: 2px;
+    }
+
+    .wqf-button--danger:hover:not(:disabled) {
+      border-color: var(--wqf-incorrect);
+      background: var(--wqf-incorrect-bg);
+    }
+
+    .wqf-icon-button:hover {
+      border-color: var(--wqf-accent);
+      color: var(--wqf-accent);
+    }
+
+    .wqf-icon-button--quiet:hover {
+      border-color: transparent;
+      background: var(--wqf-surface-muted);
+      color: var(--wqf-text);
+    }
+  }
+
+  /* ---------- Radio & checkbox ---------- */
+  .wqf-root input[type="radio"],
+  .wqf-root input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0.2rem 0 0;
+    border: 2px solid var(--wqf-border-control);
+    border-radius: var(--wqf-radius-control);
+    background: var(--wqf-surface);
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  /* Radios are always round, whatever the theme's radius. */
+  .wqf-root input[type="radio"] {
+    border-radius: 50%;
+  }
+
+  .wqf-root input[type="radio"]::before {
+    content: "";
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--wqf-accent);
+    transform: scale(0);
+    transition: transform 120ms ease;
+  }
+
+  .wqf-root input[type="checkbox"]::before {
+    content: "";
+    width: 0.35rem;
+    height: 0.6rem;
+    margin-top: -2px;
+    border: solid var(--wqf-accent-contrast);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) scale(0);
+    transition: transform 120ms ease;
+  }
+
+  .wqf-root input[type="radio"]:checked {
+    border-color: var(--wqf-accent);
+  }
+
+  .wqf-root input[type="radio"]:checked::before {
+    transform: scale(1);
+  }
+
+  .wqf-root input[type="checkbox"]:checked {
+    background: var(--wqf-accent);
+    border-color: var(--wqf-accent);
+  }
+
+  .wqf-root input[type="checkbox"]:checked::before {
+    transform: rotate(45deg) scale(1);
+  }
+
+  .wqf-root input[type="radio"]:focus-visible,
+  .wqf-root input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--wqf-accent);
+    outline-offset: 2px;
+  }
+
+  .wqf-root input:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* ---------- Progress ---------- */
+  .wqf-progress {
+    height: 0.4rem;
+    border-radius: var(--wqf-radius-pill);
+    background: var(--wqf-surface-muted);
+    box-shadow: inset 0 0 0 1px var(--wqf-border);
+    overflow: hidden;
+  }
+
+  .wqf-progress__bar {
+    height: 100%;
+    background: var(--wqf-accent);
+    transition: width 160ms ease;
+  }
+
+  .wqf-progress__label {
+    margin: var(--wqf-space-2) 0 0;
+    font-size: var(--wqf-text-sm);
+    color: var(--wqf-text-muted);
+  }
+
+  /* ---------- Badges, tags, metadata ---------- */
+
+  /* Status badge: colored dot and text on a light tint. */
+  .wqf-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    margin: 0;
+    padding: 0.15rem 0.6rem;
+    border-radius: var(--wqf-radius-pill);
+    background: var(--wqf-status-bg, transparent);
+    color: var(--wqf-text);
+    font-size: var(--wqf-text-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .wqf-badge::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--wqf-status, var(--wqf-text-muted));
+  }
+
+  /* Topic tag: outlined pill. */
+  .wqf-tag {
+    display: inline-block;
+    padding: 0 0.55rem;
+    border: 1px solid var(--wqf-border);
+    border-radius: var(--wqf-radius-pill);
+    color: var(--wqf-text-muted);
+    font-size: var(--wqf-text-xs);
+    line-height: 1.6;
+  }
+
+  /* Inline metadata list separated by middle dots. */
+  .wqf-meta {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--wqf-space-2);
+    margin: 0;
+    padding: 0;
+    font-size: var(--wqf-text-sm);
+    color: var(--wqf-text-muted);
+  }
+
+  /* The dot trails each item so a wrapped line never starts with one. */
+  .wqf-meta > li:not(:last-child)::after {
+    content: "·";
+    margin-left: var(--wqf-space-2);
+    color: var(--wqf-border-control);
+  }
+
+  /* Text + icon naming a graded choice (never color alone). */
+  .wqf-status-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    font-size: var(--wqf-text-xs);
+    font-weight: 700;
+    color: var(--wqf-status, var(--wqf-text-muted));
+  }
+
+  /* ---------- Dialogs ---------- */
+  .wqf-dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    max-height: min(85dvh, 40rem);
+    padding: 0;
+    background: var(--wqf-surface);
+    color: var(--wqf-text);
+    border: 1px solid var(--wqf-border);
+    border-radius: var(--wqf-radius-lg);
+    box-shadow: var(--wqf-shadow-lg);
+    overflow: hidden;
+  }
+
+  .wqf-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wqf-dialog::backdrop {
+    background: rgb(15 23 42 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+
+  .wqf-dialog__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wqf-space-4);
+    min-height: 0;
+    padding: 0 var(--wqf-space-5) var(--wqf-space-5);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .wqf-dialog__content > :first-child:not(.wqf-dialog__header) {
+    margin-top: var(--wqf-space-5);
+  }
+
+  .wqf-dialog__content p {
+    margin: 0;
+  }
+
+  /* Sticky header: the title and close button stay visible while content scrolls. */
+  .wqf-dialog__header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--wqf-space-2);
+    margin: 0 calc(-1 * var(--wqf-space-5));
+    padding: var(--wqf-space-3) var(--wqf-space-3) var(--wqf-space-3) var(--wqf-space-5);
+    background: var(--wqf-surface);
+    border-bottom: 1px solid var(--wqf-border);
+  }
+
+  .wqf-dialog__title {
+    margin: 0;
+    font-size: var(--wqf-text-lg);
+  }
+
+  .wqf-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--wqf-space-2);
+  }
+
+  @media (max-width: 640px) {
+    .wqf-dialog {
+      width: 100%;
+      max-width: 100%;
+      max-height: 90dvh;
+      margin: auto 0 0;
+      border-radius: var(--wqf-radius-lg) var(--wqf-radius-lg) 0 0;
+    }
+
+    .wqf-dialog__actions > .wqf-button {
+      flex: 1 1 12rem;
+    }
+  }
+}

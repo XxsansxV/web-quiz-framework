@@ -74,7 +74,11 @@ describe("question components", () => {
   it("renders single-choice as a radio group", () => {
     const html = renderQuestion(0);
     expect(html).toContain("<fieldset");
-    expect(html).toContain("<legend");
+    // The prompt is a block that names the group (a legend would let rich
+    // prompts overflow the card).
+    expect(html).not.toContain("<legend");
+    expect(html).toContain('aria-labelledby="wqf-q1-prompt"');
+    expect(html).toContain('id="wqf-q1-prompt"');
     expect(html.match(/type="radio"/g)).toHaveLength(5);
     expect(html).toContain('name="wqf-q1"');
     expect(html).toContain('for="wqf-q1-a"');
@@ -106,7 +110,19 @@ describe("question components", () => {
     expect(html).toContain("<textarea");
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain("words");
-    expect(html).toContain("Reveal sample answer");
+    // Deferred mode (no per-question check) keeps the sample answer hidden.
+    expect(html).not.toContain("Reveal sample answer");
+    const immediate = render(
+      <QuestionView
+        question={questionAt(4)}
+        answer={undefined}
+        onChange={() => {}}
+        onCheck={() => {}}
+        showCorrectAnswer={false}
+        seed="test-seed"
+      />,
+    );
+    expect(immediate).toContain("Reveal sample answer");
   });
 
   it("renders ordering with keyboard move controls and a live region", () => {
@@ -223,14 +239,16 @@ describe("CatalogApp", () => {
     expect(html).toContain("Not started");
     expect(html).toContain("Start quiz");
     expect(html).toContain("View source (JSON)");
-    expect(html).toContain("{&quot;schemaVersion&quot;:&quot;1.0&quot;}");
+    // The source opens in a dialog instead of growing the card.
+    expect(html).not.toContain("{&quot;schemaVersion&quot;:&quot;1.0&quot;}");
+    expect(html).toContain('<main id="wqf-main"');
   });
 });
 
 describe("QuizApp", () => {
   it("renders the intro page with start, exit, and settings controls", () => {
     const html = render(<QuizApp quiz={quiz} />);
-    expect(html).toContain("Start test");
+    expect(html).toContain("Start quiz");
     expect(html).toContain("7 questions");
     expect(html).toContain('aria-label="Exit quiz"');
     expect(html).toContain('aria-label="Settings"');

@@ -1,14 +1,15 @@
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import type { CompiledQuiz } from "../../schema";
-import { useTranslate } from "../i18n";
-import { studyQueue, type SrsRating } from "../srs";
+import { useTranslate, type Translate } from "../i18n";
+import { scheduleCard, studyQueue, type SrsRating } from "../srs";
 import { loadSrsCards, recordSrsReview, type StorageLike } from "../storage";
 import { RichContent } from "./RichContent";
 import { CorrectAnswerSummary } from "./ResultsView";
 
 export interface FlashcardAppProps {
   quiz: CompiledQuiz;
+  /** Leaves study mode (the top bar's Back button does the same). */
   onExit: () => void;
   /** Injectable for tests; defaults to localStorage. */
   storage?: StorageLike | undefined;
@@ -16,10 +17,23 @@ export interface FlashcardAppProps {
 
 const RATINGS: SrsRating[] = ["again", "hard", "good", "easy"];
 
+/** Short "next review" interval: `10 min`, `5 h`, `3 d`. */
+function formatInterval(milliseconds: number, t: Translate): string {
+  const minutes = Math.max(1, Math.round(milliseconds / 60_000));
+  if (minutes < 60) {
+    return t("flashcards.interval.minutes", { count: minutes });
+  }
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) {
+    return t("flashcards.interval.hours", { count: hours });
+  }
+  return t("flashcards.interval.days", { count: Math.round(hours / 24) });
+}
+
 /** Flip-card study mode backed by spaced-repetition scheduling. */
 export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.Element {
   const t = useTranslate();
-  const [, setCards] = useState(() => loadSrsCards(quiz.slug, storage));
+  const [cards, setCards] = useState(() => loadSrsCards(quiz.slug, storage));
   const [queue] = useState<string[]>(() =>
     studyQueue(
       quiz.questions.map((question) => question.id),
@@ -46,57 +60,94 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
     setIndex(index + 1);
   };
 
+  // Keys 1–4 rate a revealed card (outside text fields).
+  useEffect(() => {
+    if (!revealed || question === undefined) {
+      return;
+    }
+    const handleKey = (event: KeyboardEvent): void => {
+      const target = event.target;
+      if (
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        (target instanceof HTMLElement && target.closest("input, textarea, select") !== null)
+      ) {
+        return;
+      }
+      const rating = RATINGS[Number(event.key) - 1];
+      if (rating !== undefined && /^[1-4]$/.test(event.key)) {
+        event.preventDefault();
+        rate(rating);
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("keydown", handleKey);
+    };
+  });
+
+  const heading = (
+    <h1 class="wqf-flashcards__title" tabIndex={-1} data-wqf-heading>
+      {t("flashcards.title")}
+    </h1>
+  );
+
   if (question === undefined) {
     return (
-      <div class="wqf-flashcards">
-        <p class="wqf-flashcards__empty">{t("flashcards.empty")}</p>
-        {!allMode ? (
-          <button
-            type="button"
-            class="wqf-button wqf-button--primary"
-            onClick={() => {
-              setAllMode(true);
-              setIndex(0);
-              setRevealed(false);
-            }}
-          >
-            {t("flashcards.studyAll")}
-          </button>
-        ) : (
-          <button
-            type="button"
-            class="wqf-button wqf-button--primary"
-            onClick={() => {
-              setIndex(0);
-              setRevealed(false);
-            }}
-          >
-            {t("flashcards.restart")}
-          </button>
-        )}
-        <button type="button" class="wqf-button wqf-button--secondary" onClick={onExit}>
-          {t("flashcards.exit")}
-        </button>
-      </div>
+      <main id="wqf-main" class="wqf-flashcards">
+        <header class="wqf-flashcards__header">{heading}</header>
+        <div class="wqf-card wqf-flashcards__empty">
+          <p>{t("flashcards.empty")}</p>
+          <div class="wqf-flashcards__empty-actions">
+            {!allMode ? (
+              <button
+                type="button"
+                class="wqf-button wqf-button--primary"
+                onClick={() => {
+                  setAllMode(true);
+                  setIndex(0);
+                  setRevealed(false);
+                }}
+              >
+                {t("flashcards.studyAll")}
+              </button>
+            ) : (
+              <button
+                type="button"
+                class="wqf-button wqf-button--primary"
+                onClick={() => {
+                  setIndex(0);
+                  setRevealed(false);
+                }}
+              >
+                {t("flashcards.restart")}
+              </button>
+            )}
+            <button type="button" class="wqf-button wqf-button--secondary" onClick={onExit}>
+              {t("flashcards.exit")}
+            </button>
+          </div>
+        </div>
+      </main>
     );
   }
 
   const questionNumber = quiz.questions.indexOf(question) + 1;
+  const now = Date.now();
   return (
-    <div class="wqf-flashcards">
+    <main id="wqf-main" class="wqf-flashcards">
       <header class="wqf-flashcards__header">
+        {heading}
         <span class="wqf-flashcards__progress">
           {t("flashcards.progress", {
             current: index + 1,
             total: effectiveQueue.length,
           })}
         </span>
-        <button type="button" class="wqf-button wqf-button--secondary" onClick={onExit}>
-          {t("flashcards.exit")}
-        </button>
       </header>
 
-      <article class="wqf-flashcard" aria-live="polite">
+      <article class="wqf-card wqf-flashcard" aria-live="polite">
         <h2 class="wqf-flashcard__title">
           {question.title ?? t("quiz.question", { number: questionNumber })}
         </h2>
@@ -104,14 +155,21 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
 
         {revealed ? (
           <section class="wqf-flashcard__answer" aria-label={t("results.correctAnswer")}>
-            <h3>{t("results.correctAnswer")}</h3>
+            <h3 class="wqf-eyebrow">{t("results.correctAnswer")}</h3>
             <CorrectAnswerSummary question={question} />
-            {question.explanation !== undefined && <RichContent html={question.explanation} />}
+            {question.explanation !== undefined && (
+              <>
+                <h3 class="wqf-eyebrow wqf-flashcard__explanation-title">
+                  {t("results.explanation")}
+                </h3>
+                <RichContent html={question.explanation} />
+              </>
+            )}
           </section>
         ) : (
           <button
             type="button"
-            class="wqf-button wqf-button--primary"
+            class="wqf-button wqf-button--primary wqf-flashcard__reveal"
             onClick={() => {
               setRevealed(true);
             }}
@@ -122,21 +180,34 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
       </article>
 
       {revealed && (
-        <div class="wqf-flashcards__ratings" role="group" aria-label={t("flashcards.rate")}>
-          {RATINGS.map((rating) => (
-            <button
-              key={rating}
-              type="button"
-              class={`wqf-button wqf-button--secondary wqf-flashcards__rating wqf-flashcards__rating--${rating}`}
-              onClick={() => {
-                rate(rating);
-              }}
-            >
-              {t(`flashcards.rating.${rating}`)}
-            </button>
-          ))}
-        </div>
+        <>
+          <div class="wqf-flashcards__ratings" role="group" aria-label={t("flashcards.rate")}>
+            {RATINGS.map((rating, ratingIndex) => {
+              const next = scheduleCard(cards[question.id], rating, now);
+              const interval = formatInterval(next.dueAt - now, t);
+              const label = t(`flashcards.rating.${rating}`);
+              return (
+                <button
+                  key={rating}
+                  type="button"
+                  class={`wqf-button wqf-button--secondary wqf-flashcards__rating wqf-flashcards__rating--${rating}`}
+                  aria-label={t("flashcards.ratingLabel", { rating: label, interval })}
+                  aria-keyshortcuts={String(ratingIndex + 1)}
+                  onClick={() => {
+                    rate(rating);
+                  }}
+                >
+                  <span class="wqf-flashcards__rating-label">{label}</span>
+                  <span class="wqf-flashcards__rating-meta" aria-hidden="true">
+                    <kbd>{ratingIndex + 1}</kbd> · {interval}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p class="wqf-flashcards__hint">{t("flashcards.keyHint")}</p>
+        </>
       )}
-    </div>
+    </main>
   );
 }

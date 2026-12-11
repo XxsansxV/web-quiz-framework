@@ -2,13 +2,16 @@ import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { shuffleMatchingValues } from "../../../engine";
 import type { CompiledMatchingQuestion } from "../../../schema";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useTranslate } from "../../i18n";
+import { Icon } from "../Icon";
 import { htmlToText, RichContent } from "../RichContent";
+import { QuestionFrame } from "./Frame";
 import type { QuestionComponentProps } from "./types";
 
 /**
- * Matching: pick a left item, then a right value. Two columns on wide screens;
- * a one-item-at-a-time accordion on narrow screens.
+ * Matching: pick a left item, then a right value (two columns on wide
+ * screens). At 640px and below each item gets a native `<select>` instead.
  */
 export function Matching({
   question,
@@ -26,24 +29,12 @@ export function Matching({
     [question, seed],
   );
   const [selectedPairId, setSelectedPairId] = useState<string | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isNarrow, setIsNarrow] = useState(
-    () => typeof matchMedia !== "undefined" && matchMedia("(max-width: 640px)").matches,
-  );
+  const isNarrow = useMediaQuery("(max-width: 640px)");
   const containerRef = useRef<HTMLDivElement>(null);
   /** Focus transfer requested by a keyboard activation, applied after render. */
   const pendingFocus = useRef<{ column: "left" | "right"; index: number } | null>(null);
-
-  useEffect(() => {
-    if (typeof matchMedia === "undefined") {
-      return;
-    }
-    const query = matchMedia("(max-width: 640px)");
-    const update = (): void => setIsNarrow(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+  const graded = showCorrectAnswer && result !== undefined;
+  const editable = disabled !== true;
 
   useEffect(() => {
     const pending = pendingFocus.current;
@@ -60,7 +51,7 @@ export function Matching({
   const assign = (pairId: string, value: string): Record<string, string> => {
     const next: Record<string, string> = {};
     for (const [key, assigned] of Object.entries(matches)) {
-      // A right-side card can only belong to one left item.
+      // A right-side value can only belong to one left item.
       if (key !== pairId && assigned !== value) {
         next[key] = assigned;
       }
@@ -76,215 +67,203 @@ export function Matching({
     onChange({ type: "matching", matches: next });
   };
 
-  const activePair = question.pairs[activeIndex] ?? question.pairs[0];
-  const assignAndAdvance = (value: string): void => {
-    if (activePair === undefined) {
-      return;
+  const pairStatus = (assigned: string | undefined, right: string): string | undefined => {
+    if (!graded) {
+      return undefined;
     }
-    const nextMatches = assign(activePair.id, value);
-    const nextIndex = question.pairs.findIndex((pair) => nextMatches[pair.id] === undefined);
-    if (nextIndex >= 0) {
-      setActiveIndex(nextIndex);
-    }
+    return assigned === right ? "correct" : "incorrect";
   };
 
-  return (
-    <fieldset class="wqf-question wqf-question--matching" disabled={disabled}>
-      <legend class="wqf-question__prompt">
-        <RichContent html={question.prompt} />
-      </legend>
-      <p class="wqf-question__instruction">{t("question.matchingInstruction")}</p>
+  const correction = (assigned: string | undefined, right: string): JSX.Element | null => {
+    if (!graded) {
+      return null;
+    }
+    if (assigned === right) {
+      return (
+        <span class="wqf-status-label" data-wqf-status="correct">
+          <Icon name="check" />
+          {t("question.status.correct")}
+        </span>
+      );
+    }
+    return (
+      <span class="wqf-status-label" data-wqf-status="incorrect">
+        <Icon name="close" />
+        {t("question.correctMatch", { text: htmlToText(right) })}
+      </span>
+    );
+  };
 
-      {isNarrow ? (
-        <div class="wqf-matching wqf-matching--accordion" ref={containerRef}>
-          {activePair !== undefined && (
-            <>
-              <p class="wqf-matching__progress">
-                {t("question.matchProgress", {
-                  current: activeIndex + 1,
-                  total: question.pairs.length,
-                })}
-              </p>
-              <div class="wqf-matching__accordion-item">
-                <div class="wqf-matching__accordion-prompt">
-                  <RichContent html={activePair.left} />
-                </div>
-                <p class="wqf-matching__accordion-assigned">
-                  {matches[activePair.id] === undefined ? (
-                    t("question.notMatched")
-                  ) : (
-                    <RichContent html={matches[activePair.id] ?? ""} />
-                  )}
-                </p>
-                <div
-                  class="wqf-matching__column"
-                  role="group"
-                  aria-label={t("question.availableMatches")}
+  if (isNarrow) {
+    return (
+      <QuestionFrame question={question} disabled={disabled}>
+        {editable && (
+          <p class="wqf-question__instruction">{t("question.matchingSelectInstruction")}</p>
+        )}
+        <div class="wqf-matching wqf-matching--select" ref={containerRef}>
+          {question.pairs.map((pair, index) => {
+            const selectId = `wqf-${question.id}-match-${pair.id}`;
+            const assigned = matches[pair.id];
+            return (
+              <div
+                key={pair.id}
+                class="wqf-matching__row"
+                data-wqf-status={pairStatus(assigned, pair.right)}
+              >
+                <label class="wqf-matching__row-label" for={selectId}>
+                  <span class="wqf-matching__index" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <RichContent html={pair.left} class="wqf-matching__label" />
+                </label>
+                <select
+                  id={selectId}
+                  class="wqf-select"
+                  value={assigned ?? ""}
+                  onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    if (value === "") {
+                      clear(pair.id);
+                    } else {
+                      assign(pair.id, value);
+                    }
+                  }}
                 >
+                  <option value="">{t("question.chooseMatch")}</option>
                   {values.map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      class={`wqf-matching__card wqf-matching__card--right${matches[activePair.id] === value ? " wqf-matching__card--assigned" : ""}`}
-                      aria-pressed={matches[activePair.id] === value}
-                      onClick={() => {
-                        assignAndAdvance(value);
-                      }}
-                    >
-                      <RichContent html={value} />
-                    </button>
+                    <option key={value} value={value}>
+                      {htmlToText(value)}
+                    </option>
                   ))}
-                </div>
+                </select>
+                {correction(assigned, pair.right)}
               </div>
-              <div class="wqf-matching__accordion-nav">
-                <button
-                  type="button"
-                  class="wqf-button wqf-button--secondary"
-                  disabled={activeIndex === 0}
-                  onClick={() => {
-                    setActiveIndex(activeIndex - 1);
-                  }}
-                >
-                  {t("question.matchPrevious")}
-                </button>
-                <button
-                  type="button"
-                  class="wqf-button wqf-button--secondary"
-                  disabled={activeIndex >= question.pairs.length - 1}
-                  onClick={() => {
-                    setActiveIndex(activeIndex + 1);
-                  }}
-                >
-                  {t("question.matchNext")}
-                </button>
-              </div>
-            </>
-          )}
+            );
+          })}
         </div>
-      ) : (
-        <div class="wqf-matching" ref={containerRef}>
-          <div class="wqf-matching__column" role="group" aria-label={t("question.itemsToMatch")}>
-            {question.pairs.map((pair, index) => {
-              const assigned = matches[pair.id];
-              const selected = selectedPairId === pair.id;
-              const isCorrect =
-                showCorrectAnswer && result !== undefined && assigned === pair.right;
-              const isWrong =
-                showCorrectAnswer &&
-                result !== undefined &&
-                assigned !== undefined &&
-                assigned !== pair.right;
-              return (
-                <div
-                  key={pair.id}
-                  class={`wqf-matching__pair${selected ? " wqf-matching__pair--selected" : ""}${isCorrect ? " wqf-matching__pair--correct" : ""}${isWrong ? " wqf-matching__pair--incorrect" : ""}`}
+      </QuestionFrame>
+    );
+  }
+
+  return (
+    <QuestionFrame question={question} disabled={disabled}>
+      {editable && <p class="wqf-question__instruction">{t("question.matchingInstruction")}</p>}
+      <div class="wqf-matching" ref={containerRef}>
+        <div class="wqf-matching__column" role="group" aria-label={t("question.itemsToMatch")}>
+          {question.pairs.map((pair, index) => {
+            const assigned = matches[pair.id];
+            const selected = selectedPairId === pair.id;
+            const status = pairStatus(assigned, pair.right);
+            return (
+              <div
+                key={pair.id}
+                class={`wqf-matching__pair${selected ? " wqf-matching__pair--selected" : ""}${status === "correct" ? " wqf-matching__pair--correct" : ""}${status === "incorrect" ? " wqf-matching__pair--incorrect" : ""}`}
+                data-wqf-status={status}
+              >
+                <button
+                  type="button"
+                  class="wqf-matching__card wqf-matching__card--left"
+                  aria-pressed={selected}
+                  data-wqf-nav="matching-left"
+                  onClick={(event) => {
+                    const nextSelected = !selected;
+                    setSelectedPairId(nextSelected ? pair.id : null);
+                    if (nextSelected && event.detail === 0) {
+                      pendingFocus.current = { column: "right", index: 0 };
+                    }
+                  }}
                 >
-                  <button
-                    type="button"
-                    class="wqf-matching__card wqf-matching__card--left"
-                    aria-pressed={selected}
-                    data-wqf-nav="matching-left"
-                    onClick={(event) => {
-                      const nextSelected = !selected;
-                      setSelectedPairId(nextSelected ? pair.id : null);
-                      if (nextSelected && event.detail === 0) {
-                        pendingFocus.current = { column: "right", index: 0 };
-                      }
-                    }}
-                  >
-                    <span class="wqf-matching__index" aria-hidden="true">
-                      {index + 1}
-                    </span>
-                    <span class="wqf-matching__label">
-                      <RichContent html={pair.left} />
-                    </span>
+                  <span class="wqf-matching__index" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <span class="wqf-matching__body">
+                    <RichContent html={pair.left} class="wqf-matching__label" />
                     <span
                       class={`wqf-matching__assigned${assigned === undefined ? " wqf-matching__assigned--empty" : ""}`}
                     >
+                      <Icon name="arrow-right" />
                       {assigned === undefined ? (
                         t("question.notMatched")
                       ) : (
-                        <RichContent html={assigned} />
+                        <RichContent html={assigned} class="wqf-inline" />
                       )}
                     </span>
-                  </button>
-                  {assigned !== undefined && (
-                    <button
-                      type="button"
-                      class="wqf-matching__clear"
-                      aria-label={t("question.clearMatch", { number: index + 1 })}
-                      onClick={() => {
-                        clear(pair.id);
-                      }}
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <div
-            class="wqf-matching__column"
-            role="group"
-            aria-label={t("question.availableMatches")}
-          >
-            {values.map((value) => {
-              const assignedTo = Object.entries(matches).find(
-                ([, matched]) => matched === value,
-              )?.[0];
-              const assignedIndex = question.pairs.findIndex((pair) => pair.id === assignedTo);
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  class={`wqf-matching__card wqf-matching__card--right${assignedTo === undefined ? "" : " wqf-matching__card--assigned"}`}
-                  data-wqf-nav="matching-right"
-                  aria-label={
-                    assignedIndex >= 0
-                      ? t("question.matchAssigned", {
-                          number: assignedIndex + 1,
-                          text: htmlToText(value),
-                        })
-                      : htmlToText(value)
-                  }
-                  onClick={(event) => {
-                    if (selectedPairId === null) {
-                      if (assignedTo !== undefined) {
-                        setSelectedPairId(assignedTo);
-                      }
-                      return;
-                    }
-                    const nextMatches = assign(selectedPairId, value);
-                    const assignedPairId = selectedPairId;
-                    setSelectedPairId(null);
-                    if (event.detail === 0) {
-                      const nextIndex = question.pairs.findIndex(
-                        (pair) => nextMatches[pair.id] === undefined,
-                      );
-                      pendingFocus.current = {
-                        column: "left",
-                        index:
-                          nextIndex >= 0
-                            ? nextIndex
-                            : question.pairs.findIndex((pair) => pair.id === assignedPairId),
-                      };
-                    }
-                  }}
-                >
-                  <RichContent html={value} />
-                  {assignedIndex >= 0 && (
-                    <span class="wqf-matching__index" aria-hidden="true">
-                      {assignedIndex + 1}
-                    </span>
-                  )}
+                    {correction(assigned, pair.right)}
+                  </span>
                 </button>
-              );
-            })}
-          </div>
+                {assigned !== undefined && editable && (
+                  <button
+                    type="button"
+                    class="wqf-icon-button wqf-icon-button--quiet wqf-matching__clear"
+                    aria-label={t("question.clearMatch", { number: index + 1 })}
+                    title={t("question.clearMatch", { number: index + 1 })}
+                    onClick={() => {
+                      clear(pair.id);
+                    }}
+                  >
+                    <Icon name="close" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
-      )}
-    </fieldset>
+
+        <div class="wqf-matching__column" role="group" aria-label={t("question.availableMatches")}>
+          {values.map((value) => {
+            const assignedTo = Object.entries(matches).find(
+              ([, matched]) => matched === value,
+            )?.[0];
+            const assignedIndex = question.pairs.findIndex((pair) => pair.id === assignedTo);
+            return (
+              <button
+                key={value}
+                type="button"
+                class={`wqf-matching__card wqf-matching__card--right${assignedTo === undefined ? "" : " wqf-matching__card--assigned"}`}
+                data-wqf-nav="matching-right"
+                aria-label={
+                  assignedIndex >= 0
+                    ? t("question.matchAssigned", {
+                        number: assignedIndex + 1,
+                        text: htmlToText(value),
+                      })
+                    : htmlToText(value)
+                }
+                onClick={(event) => {
+                  if (selectedPairId === null) {
+                    if (assignedTo !== undefined) {
+                      setSelectedPairId(assignedTo);
+                    }
+                    return;
+                  }
+                  const nextMatches = assign(selectedPairId, value);
+                  const assignedPairId = selectedPairId;
+                  setSelectedPairId(null);
+                  if (event.detail === 0) {
+                    const nextIndex = question.pairs.findIndex(
+                      (pair) => nextMatches[pair.id] === undefined,
+                    );
+                    pendingFocus.current = {
+                      column: "left",
+                      index:
+                        nextIndex >= 0
+                          ? nextIndex
+                          : question.pairs.findIndex((pair) => pair.id === assignedPairId),
+                    };
+                  }
+                }}
+              >
+                <RichContent html={value} class="wqf-matching__label" />
+                {assignedIndex >= 0 && (
+                  <span class="wqf-matching__index" aria-hidden="true">
+                    {assignedIndex + 1}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </QuestionFrame>
   );
 }

@@ -110,6 +110,8 @@ export const wqfSanitizeSchema: Schema = {
       ["ariaHidden", "true"],
       ["aria-hidden", "true"],
     ],
+    // Scroll wrapper added around every table (see tables.ts).
+    div: [...(defaultSchema.attributes?.["div"] ?? []), ["className", "wqf-table-scroll"]],
     pre: ["className", "class", ["style", SAFE_STYLE], "tabIndex", "tabindex"],
     code: ["className", "class", ["style", SAFE_STYLE]],
     math: ["xmlns", "display"],

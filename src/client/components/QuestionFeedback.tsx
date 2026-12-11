@@ -1,6 +1,8 @@
 import type { JSX } from "preact";
 import type { GradeResult, GradeStatus } from "../../engine";
+import { formatNumber } from "../format";
 import { useTranslate, type MessageKey } from "../i18n";
+import { Icon } from "./Icon";
 import { RichContent } from "./RichContent";
 
 const STATUS_KEYS: Record<GradeStatus, MessageKey> = {
@@ -22,14 +24,20 @@ export function QuestionFeedback({ result, explanation }: QuestionFeedbackProps)
   return (
     <div
       class={`wqf-feedback wqf-feedback--${result.status}`}
+      data-wqf-status={result.status}
       aria-live="polite"
       tabIndex={-1}
       data-wqf-feedback
     >
       <p class="wqf-feedback__status">
+        {result.status === "correct" && <Icon name="check" />}
+        {result.status === "incorrect" && <Icon name="close" />}
         <strong>{t(STATUS_KEYS[result.status])}</strong>{" "}
         <span class="wqf-feedback__points">
-          {t("feedback.score", { points: result.points, max: result.maxPoints })}
+          {t("feedback.score", {
+            points: formatNumber(result.points),
+            max: formatNumber(result.maxPoints),
+          })}
         </span>
       </p>
       {explanation !== undefined && (

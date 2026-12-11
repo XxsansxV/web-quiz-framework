@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from "preact/hooks";
 import type { CompiledClozeQuestion } from "../../../schema";
 import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
+import { QuestionFrame } from "./Frame";
 import type { QuestionComponentProps } from "./types";
 
 /** Matches the blank placeholders the content compiler emits, in document order. */
@@ -84,8 +85,7 @@ export function Cloze({
   );
 
   return (
-    <fieldset class="wqf-question wqf-question--cloze" disabled={disabled}>
-      <legend class="wqf-question__prompt">{t("question.fillBlanks")}</legend>
+    <QuestionFrame question={question} disabled={disabled} label={t("question.fillBlanks")}>
       <div class="wqf-cloze" ref={containerRef}>
         <RichContent html={question.prompt} class="wqf-cloze__text" />
         {typeof document === "undefined" && (
@@ -96,6 +96,6 @@ export function Cloze({
           </div>
         )}
       </div>
-    </fieldset>
+    </QuestionFrame>
   );
 }

@@ -63,7 +63,11 @@ export interface UseQuizResult {
   /** Whether a question has been checked (and is therefore locked). */
   isLocked: (questionId: string) => boolean;
   setAnswer: (questionId: string, answer: Answer) => void;
-  check: (questionId: string) => GradeResult;
+  /**
+   * Grades and locks a question. Pass `answer` to record it in the same step
+   * (for example an ordering question checked in its shown order).
+   */
+  check: (questionId: string, answer?: Answer) => GradeResult;
   setFeedbackMode: (mode: FeedbackMode) => void;
   goTo: (index: number) => void;
   next: () => void;
@@ -122,8 +126,9 @@ export function useQuiz({
   }, []);
 
   const check = useCallback(
-    (questionId: string): GradeResult => {
-      const outcome = checkQuestion(session, quiz, questionId);
+    (questionId: string, value?: Answer): GradeResult => {
+      const base = value === undefined ? session : setAnswer(session, questionId, value);
+      const outcome = checkQuestion(base, quiz, questionId);
       setSession(outcome.state);
       return outcome.result;
     },

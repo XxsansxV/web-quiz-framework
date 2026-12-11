@@ -1,60 +1,79 @@
 @layer wqf-tokens {
+  /*
+   * Every color is defined once with light-dark(): the active scheme comes from
+   * `color-scheme` (set from data-wqf-color-scheme in wqf-base), so "auto"
+   * follows the system and "light"/"dark" force a scheme.
+   */
   :root {
-    --wqf-bg: #f8fafc;
-    --wqf-surface: #ffffff;
-    --wqf-surface-muted: #f1f5f9;
-    --wqf-border: #cbd5e1;
-    --wqf-text: #0f172a;
-    --wqf-text-muted: #475569;
-    --wqf-accent: #2563eb;
-    --wqf-accent-contrast: #ffffff;
-    --wqf-correct: #15803d;
-    --wqf-correct-bg: #dcfce7;
-    --wqf-partial: #b45309;
-    --wqf-partial-bg: #fef3c7;
-    --wqf-incorrect: #b91c1c;
-    --wqf-incorrect-bg: #fee2e2;
+    /* Surfaces */
+    --wqf-bg: light-dark(#f8fafc, #0b1120);
+    --wqf-surface: light-dark(#ffffff, #111827);
+    --wqf-surface-muted: light-dark(#f1f5f9, #1e293b);
+
+    /* Borders: decorative dividers vs. the outline of interactive controls (≥ 3:1). */
+    --wqf-border: light-dark(#cbd5e1, #334155);
+    --wqf-border-control: light-dark(#64748b, #94a3b8);
+
+    /* Text */
+    --wqf-text: light-dark(#0f172a, #e2e8f0);
+    --wqf-text-muted: light-dark(#475569, #94a3b8);
+
+    /* Brand */
+    --wqf-accent: light-dark(#2563eb, #60a5fa);
+    --wqf-accent-contrast: light-dark(#ffffff, #0b1120);
+    --wqf-accent-tint: color-mix(in srgb, var(--wqf-accent) 8%, var(--wqf-surface));
+    --wqf-accent-tint-strong: color-mix(in srgb, var(--wqf-accent) 16%, var(--wqf-surface));
+
+    /* Feedback */
+    --wqf-correct: light-dark(#15803d, #4ade80);
+    --wqf-correct-bg: light-dark(#dcfce7, #052e16);
+    --wqf-partial: light-dark(#b45309, #fbbf24);
+    --wqf-partial-bg: light-dark(#fef3c7, #451a03);
+    --wqf-incorrect: light-dark(#b91c1c, #f87171);
+    --wqf-incorrect-bg: light-dark(#fee2e2, #450a0a);
+
+    /* Terminal transcript (terminal-output questions) */
+    --wqf-terminal-bg: #0f172a;
+    --wqf-terminal-fg: #e2e8f0;
+    --wqf-terminal-prompt: #4ade80;
+
+    /* Typography */
     --wqf-font-sans: system-ui, -apple-system, sans-serif;
     --wqf-font-mono: ui-monospace, SFMono-Regular, monospace;
-    --wqf-max-width: 48rem;
+    --wqf-text-xs: 0.75rem;
+    --wqf-text-sm: 0.875rem;
+    --wqf-text-base: 1rem;
+    --wqf-text-lg: 1.125rem;
+    --wqf-text-xl: 1.375rem;
+    --wqf-text-2xl: 1.75rem;
+    --wqf-text-3xl: 2.25rem;
+
+    /* Spacing */
+    --wqf-space-1: 0.25rem;
+    --wqf-space-2: 0.5rem;
+    --wqf-space-3: 0.75rem;
+    --wqf-space-4: 1rem;
+    --wqf-space-5: 1.25rem;
+    --wqf-space-6: 1.5rem;
+    --wqf-space-7: 2rem;
+    --wqf-space-8: 3rem;
+
+    /* Layout */
+    --wqf-width-page: 72rem;
+    --wqf-width-reading: 46rem;
+    --wqf-page-padding: clamp(0.75rem, 4vw, 1.5rem);
+    --wqf-card-padding: clamp(1rem, 3vw, 1.5rem);
+    --wqf-topbar-height: 3.5rem;
+
+    /* Shape */
+    --wqf-radius-control: 0.3rem;
     --wqf-radius-md: 0.5rem;
     --wqf-radius-lg: 0.75rem;
+    --wqf-radius-pill: 999px;
+    --wqf-border-width-card: 1px;
+
+    /* Elevation */
     --wqf-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
-  }
-
-  [data-wqf-color-scheme="dark"] {
-    --wqf-bg: #0b1120;
-    --wqf-surface: #111827;
-    --wqf-surface-muted: #1e293b;
-    --wqf-border: #334155;
-    --wqf-text: #e2e8f0;
-    --wqf-text-muted: #94a3b8;
-    --wqf-accent: #60a5fa;
-    --wqf-accent-contrast: #0b1120;
-    --wqf-correct: #4ade80;
-    --wqf-correct-bg: #052e16;
-    --wqf-partial: #fbbf24;
-    --wqf-partial-bg: #451a03;
-    --wqf-incorrect: #f87171;
-    --wqf-incorrect-bg: #450a0a;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    [data-wqf-color-scheme="auto"] {
-      --wqf-bg: #0b1120;
-      --wqf-surface: #111827;
-      --wqf-surface-muted: #1e293b;
-      --wqf-border: #334155;
-      --wqf-text: #e2e8f0;
-      --wqf-text-muted: #94a3b8;
-      --wqf-accent: #60a5fa;
-      --wqf-accent-contrast: #0b1120;
-      --wqf-correct: #4ade80;
-      --wqf-correct-bg: #052e16;
-      --wqf-partial: #fbbf24;
-      --wqf-partial-bg: #451a03;
-      --wqf-incorrect: #f87171;
-      --wqf-incorrect-bg: #450a0a;
-    }
+    --wqf-shadow-lg: 0 20px 60px rgb(15 23 42 / 0.35);
   }
 }

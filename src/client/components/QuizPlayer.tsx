@@ -4,9 +4,11 @@ import type { CompiledQuiz, FeedbackMode } from "../../schema";
 import { useTranslate } from "../i18n";
 import type { StorageLike } from "../storage";
 import { useQuiz } from "../useQuiz";
+import { formatNumber } from "../format";
 import { HintToggle } from "./HintToggle";
+import { Icon } from "./Icon";
 import { QuestionFeedback } from "./QuestionFeedback";
-import { QuestionView } from "./questions";
+import { initialAnswer, QuestionView } from "./questions";
 
 export interface QuizPlayerProps {
   quiz: CompiledQuiz;
@@ -53,7 +55,8 @@ export function QuizPlayer({
         <section class="wqf-player__summary" aria-labelledby={`wqf-player-results-${quiz.slug}`}>
           <h2 id={`wqf-player-results-${quiz.slug}`}>{t("results.title")}</h2>
           <p class="wqf-results__score">
-            {lastAttempt.score} / {lastAttempt.maxScore} <span>({lastAttempt.percentage}%)</span>
+            {formatNumber(lastAttempt.score)} / {formatNumber(lastAttempt.maxScore)}{" "}
+            <span>({formatNumber(lastAttempt.percentage)}%)</span>
           </p>
           <p class={`wqf-badge ${lastAttempt.passed ? "wqf-badge--passed" : "wqf-badge--failed"}`}>
             {lastAttempt.passed ? t("results.passed") : t("results.notPassed")}
@@ -79,18 +82,27 @@ export function QuizPlayer({
   const result = state.getResult(question.id);
   const canCheck =
     state.feedbackMode === "immediate" && result === undefined && !state.isLocked(question.id);
+  const answer = state.answers[question.id];
+  const fallback =
+    canCheck && answer === undefined ? initialAnswer(question, quiz.slug) : undefined;
+  const isLast = state.currentIndex >= state.questions.length - 1;
+  // One primary action: Check while the question is unchecked, then Next/Finish.
+  const forward = canCheck ? "wqf-button--secondary" : "wqf-button--primary";
 
   return (
     <div class={`wqf-player${className === undefined ? "" : ` ${className}`}`}>
       <header class="wqf-player__header">
-        <span class="wqf-player__counter">
-          {t("quiz.question", { number: state.currentIndex + 1 })}
+        <span class="wqf-eyebrow wqf-player__counter">
+          {t("quiz.position", {
+            current: state.currentIndex + 1,
+            total: state.questions.length,
+          })}
         </span>
         {question.title !== undefined && <h2 class="wqf-player__title">{question.title}</h2>}
       </header>
       <QuestionView
         question={question}
-        answer={state.answers[question.id]}
+        answer={answer}
         onChange={(answer) => state.setAnswer(question.id, answer)}
         result={result}
         disabled={state.isLocked(question.id)}
@@ -101,38 +113,42 @@ export function QuizPlayer({
           quiz.settings.shuffleOptions ? `${state.session.seed}:${question.id}:options` : undefined
         }
       />
-      {question.type !== "long-answer" && canCheck && (
-        <button
-          type="button"
-          class="wqf-button"
-          disabled={state.answers[question.id] === undefined}
-          onClick={() => state.check(question.id)}
-        >
-          {t("quiz.check")}
-        </button>
-      )}
       {question.hint !== undefined && <HintToggle html={question.hint} />}
       {result !== undefined && (
         <QuestionFeedback result={result} explanation={question.explanation} />
       )}
-      <div class="wqf-pagination">
-        <button
-          type="button"
-          class="wqf-button wqf-button--secondary"
-          disabled={state.currentIndex === 0}
-          onClick={state.previous}
-        >
-          {t("quiz.previous")}
-        </button>
-        {state.currentIndex < state.questions.length - 1 ? (
-          <button type="button" class="wqf-button wqf-button--primary" onClick={state.next}>
-            {t("quiz.next")}
-          </button>
-        ) : (
-          <button type="button" class="wqf-button wqf-button--primary" onClick={submit}>
-            {t("quiz.submit")}
+      <div class="wqf-question-card__actions">
+        {question.type !== "long-answer" && canCheck && (
+          <button
+            type="button"
+            class="wqf-button wqf-button--primary"
+            disabled={answer === undefined && fallback === undefined}
+            onClick={() => state.check(question.id, fallback)}
+          >
+            {t("quiz.check")}
           </button>
         )}
+        <nav class="wqf-pagination" aria-label={t("quiz.pagination")}>
+          <button
+            type="button"
+            class="wqf-button wqf-button--quiet wqf-pagination__previous"
+            disabled={state.currentIndex === 0}
+            onClick={state.previous}
+          >
+            <Icon name="arrow-left" />
+            {t("quiz.previous")}
+          </button>
+          {isLast ? (
+            <button type="button" class={`wqf-button ${forward}`} onClick={submit}>
+              {t("quiz.finish")}
+            </button>
+          ) : (
+            <button type="button" class={`wqf-button ${forward}`} onClick={state.next}>
+              {t("quiz.next")}
+              <Icon name="arrow-right" />
+            </button>
+          )}
+        </nav>
       </div>
     </div>
   );
