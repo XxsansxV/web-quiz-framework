@@ -106,7 +106,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`), media assets, favicon/logo, and manifest data into `outDir` (`dist/`).
 - Supports `basePath` (e.g., `/my-repo/` for GitHub Pages project sites), `includeSources`, and analytics/footer configuration.
 - `export.ts` writes CSV question tables, QTI 2.1 packages, and SCORM 1.2 content packages.
-- Provides `dev` mode backed by a Vite preview server with file watching, rebuilds, and SSE live reload.
+- Provides `dev` mode backed by a Vite preview server with file watching, rebuilds, and SSE live reload. Dev builds go to a temporary directory (removed on exit, never the production `outDir`) and always use base path `/`. The watcher covers the working, config, and quizzes directories, including media files, and a change made during a rebuild queues one more rebuild.
 
 ### `src/cli/` — Command-Line Interface (`wqf` / `web-quiz` / `web-quiz-framework`)
 Commands:
@@ -115,7 +115,7 @@ Commands:
 - `wqf import <file.csv|file.txt> [--to json|md] [-o <output>]`: Imports CSV or Anki text Q/A rows as a quiz.
 - `wqf export <quiz> --format <csv|qti|scorm> [-o <path>]`: Exports a question table, a QTI 2.1 package, or a SCORM 1.2 content package.
 - `wqf build [-c quiz.config.json] [-o dist] [--base /]`: Builds the complete static site.
-- `wqf dev [-c quiz.config.json] [--port 4173]`: Starts local preview with live reload.
+- `wqf dev [-c quiz.config.json] [--port 4173]`: Starts local preview with live reload (served from `/`, built into a temporary directory).
 - `wqf init [dir]`: Scaffolds a starter workspace (`quiz.config.json`, sample `.json` and `.md` quizzes, optional `styles/custom.css`).
 
 ---

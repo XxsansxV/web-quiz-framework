@@ -47,6 +47,8 @@ export interface BuildResult {
   outDir: string;
   quizzes: number;
   diagnostics: Diagnostic[];
+  /** Resolved quizzes directory (set on success). */
+  quizzesDir?: string;
 }
 
 interface ManifestChunk {
@@ -745,5 +747,5 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     );
   }
 
-  return { ok: true, outDir, quizzes: compiled.length, diagnostics };
+  return { ok: true, outDir, quizzes: compiled.length, diagnostics, quizzesDir };
 }

@@ -11,7 +11,7 @@ This guide walks through creating a quiz site with `web-quiz-framework`: the wor
 wqf init my-quiz-site
 cd my-quiz-site
 
-# Local preview with live reload
+# Local preview with live reload (served from /, built in a temp folder; dist/ is untouched)
 wqf dev
 
 # Production build into ./dist
