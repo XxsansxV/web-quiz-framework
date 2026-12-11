@@ -39,6 +39,36 @@ function fromBase64Url(value: string): string {
   return new TextDecoder().decode(bytes);
 }
 
+const GRADE_STATUSES: ReadonlySet<string> = new Set<GradeStatus>([
+  "correct",
+  "partial",
+  "incorrect",
+  "unanswered",
+  "needs-self-review",
+]);
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isSharedQuestionResult(value: unknown): value is SharedQuestionResult {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record["id"] === "string" &&
+    typeof record["status"] === "string" &&
+    GRADE_STATUSES.has(record["status"]) &&
+    isFiniteNumber(record["points"]) &&
+    isFiniteNumber(record["max"])
+  );
+}
+
+/**
+ * Validates a decoded payload. Links are built client-side, so a valid shape
+ * says nothing about authenticity; the UI labels shared results as unverified.
+ */
 function isSharedResult(value: unknown): value is SharedResult {
   if (typeof value !== "object" || value === null) {
     return false;
@@ -48,11 +78,12 @@ function isSharedResult(value: unknown): value is SharedResult {
     record["v"] === 1 &&
     typeof record["quiz"] === "string" &&
     typeof record["title"] === "string" &&
-    typeof record["score"] === "number" &&
-    typeof record["maxScore"] === "number" &&
-    typeof record["percentage"] === "number" &&
+    isFiniteNumber(record["score"]) &&
+    isFiniteNumber(record["maxScore"]) &&
+    isFiniteNumber(record["percentage"]) &&
     typeof record["passed"] === "boolean" &&
     Array.isArray(record["results"]) &&
+    record["results"].every(isSharedQuestionResult) &&
     (record["completedAt"] === undefined || typeof record["completedAt"] === "string")
   );
 }

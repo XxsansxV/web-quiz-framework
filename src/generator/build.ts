@@ -704,7 +704,7 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   writeFileSync(
     join(outDir, "index.html"),
     renderCatalogPage({
-      site: config,
+      site: { ...config, basePath },
       data: catalogData,
       assets: catalogAssets,
       faviconHref,
@@ -737,7 +737,7 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     writeFileSync(
       join(quizDir, "index.html"),
       renderQuizPage({
-        site: config,
+        site: { ...config, basePath },
         quiz: entry.compiled,
         assets: pageAssets(manifest, basePath, "quiz", quizStylesheets),
         faviconHref,

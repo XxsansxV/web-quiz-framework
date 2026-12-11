@@ -4,6 +4,7 @@ import { QuizApp } from "../components/QuizApp";
 import { SharedResultView } from "../components/SharedResultView";
 import { createMessages, MessagesProvider, type UiMessagesConfig } from "../i18n";
 import { sharedResultFromHash } from "../share";
+import { setStorageNamespace } from "../storage";
 import "../styles/index.css";
 
 function readEmbeddedJson<T>(id: string): T | undefined {
@@ -21,6 +22,7 @@ function readEmbeddedJson<T>(id: string): T | undefined {
 const root = document.getElementById("wqf-root");
 const quiz = readEmbeddedJson<CompiledQuiz>("wqf-quiz-data");
 const ui = readEmbeddedJson<UiMessagesConfig>("wqf-ui-data");
+setStorageNamespace(ui?.storageNamespace ?? "");
 const shared = sharedResultFromHash(location.hash);
 if (root !== null && quiz !== undefined) {
   render(

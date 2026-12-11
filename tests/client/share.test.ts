@@ -45,4 +45,13 @@ describe("shared results", () => {
       "https://example.com/quizzes/demo/#wqf-result=",
     );
   });
+
+  it("rejects payloads with malformed question entries", () => {
+    for (const results of [[null], [{ id: "q1", status: "hacked", points: 1, max: 1 }], [{}]]) {
+      expect(decodeSharedResult(encodeSharedResult({ ...result, results } as SharedResult))).toBe(
+        undefined,
+      );
+    }
+    expect(decodeSharedResult(btoa(JSON.stringify({ ...result, score: "1e999" })))).toBeUndefined();
+  });
 });

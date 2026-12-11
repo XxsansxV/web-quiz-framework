@@ -163,6 +163,8 @@ function uiDataScript(site: SiteConfig): string {
   return `<script type="application/json" id="wqf-ui-data">${embedJson({
     locale: site.locale,
     messages: site.messages,
+    // Keeps localStorage separate from other sites on the same origin.
+    storageNamespace: site.basePath,
   })}</script>`;
 }
 

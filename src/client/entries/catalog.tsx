@@ -1,6 +1,7 @@
 import { render } from "preact";
 import { CatalogApp, type CatalogData } from "../components/CatalogApp";
 import { createMessages, MessagesProvider, type UiMessagesConfig } from "../i18n";
+import { setStorageNamespace } from "../storage";
 import "../styles/index.css";
 
 function readEmbeddedJson<T>(id: string): T | undefined {
@@ -18,6 +19,7 @@ function readEmbeddedJson<T>(id: string): T | undefined {
 const root = document.getElementById("wqf-root");
 const data = readEmbeddedJson<CatalogData>("wqf-catalog-data");
 const ui = readEmbeddedJson<UiMessagesConfig>("wqf-ui-data");
+setStorageNamespace(ui?.storageNamespace ?? "");
 if (root !== null && data !== undefined) {
   render(
     <MessagesProvider messages={createMessages(ui?.messages)}>

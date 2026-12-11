@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   attemptHistoryToCsv,
   attemptHistoryToJson,
@@ -18,6 +18,7 @@ import {
   saveFeedbackMode,
   saveProgress,
   updateMissedQuestions,
+  setStorageNamespace,
   type StorageLike,
 } from "../../src/client/storage";
 import { completeSession, createSession, setAnswer } from "../../src/engine";
@@ -242,5 +243,42 @@ describe("client storage", () => {
     clearAllData(storage);
     expect(storage.getItem("wqf:color-scheme")).toBeNull();
     expect(storage.getItem("other")).toBe("keep");
+  });
+});
+
+describe("per-site storage namespaces", () => {
+  afterEach(() => {
+    setStorageNamespace("/");
+  });
+
+  it("keeps root sites on the original keys", () => {
+    setStorageNamespace("/");
+    expect(progressKey("a")).toBe("wqf:progress:v1:a");
+  });
+
+  it("keeps sub-path sites apart and only clears their own keys", () => {
+    const storage = new MemoryStorage();
+    setStorageNamespace("/site-a/", storage);
+    expect(progressKey("a")).toBe("wqf@/site-a/:progress:v1:a");
+    saveColorScheme("dark", storage);
+
+    setStorageNamespace("/site-b/", storage);
+    expect(loadColorScheme(storage)).toBeUndefined();
+    saveColorScheme("light", storage);
+    clearAllData(storage);
+    expect(storage.getItem("wqf@/site-b/:color-scheme")).toBeNull();
+    expect(storage.getItem("wqf@/site-a/:color-scheme")).toBe("dark");
+  });
+
+  it("copies old unscoped data once, and never back after clearing", () => {
+    const storage = new MemoryStorage();
+    storage.setItem("wqf:progress:v1:a", "saved");
+    setStorageNamespace("/repo/", storage);
+    expect(storage.getItem("wqf@/repo/:progress:v1:a")).toBe("saved");
+    expect(storage.getItem("wqf:progress:v1:a")).toBe("saved");
+
+    clearAllData(storage);
+    setStorageNamespace("/repo/", storage);
+    expect(storage.getItem("wqf@/repo/:progress:v1:a")).toBeNull();
   });
 });

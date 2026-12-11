@@ -313,7 +313,7 @@ Quiz files may come from untrusted sources, so the build never reads or publishe
 - `wqf build` deletes and recreates `outDir`. It refuses (`E_UNSAFE_OUT_DIR`) when `outDir` is the filesystem root or home directory, contains the working directory, config directory, or `quizzesDir`, or is a non-empty directory not created by an earlier build (marked with a `.wqf-build` file).
 
 ### Client-Side Persistence (`localStorage`)
-Progress is stored locally per quiz under `wqf:progress:v1:<quizSlug>`:
+Progress is stored locally per quiz under `wqf:progress:v1:<quizSlug>`. Every key below uses the `wqf:` prefix on sites served from `/`; sites under a sub-path use `wqf@<basePath>:` instead (e.g. `wqf@/my-repo/:progress:v1:<quizSlug>`), so two sites on one origin keep separate data and **Clear all local data** only clears its own site. The first visit to a sub-path site copies any older unscoped `wqf:` keys into its namespace (copied, not moved).
 
 ```json
 {
@@ -354,4 +354,5 @@ Progress is stored locally per quiz under `wqf:progress:v1:<quizSlug>`:
   - `wqf:missed:v1:<quizSlug>` — missed-question review queue.
   - `wqf:history:v1:<quizSlug>` — capped attempt history (JSON/CSV export).
   - `wqf:srs:v1:<quizSlug>` — flashcard spaced-repetition state.
+- Shared result links (`#wqf-result=...`) are encoded client-side, so they can't be verified; the shared view validates the payload's shape and labels it as unverified.
 - Because grading is 100% client-side, answer keys are included in the compiled quiz payload; this is an explicit v1 design choice (no server-side anti-cheat).

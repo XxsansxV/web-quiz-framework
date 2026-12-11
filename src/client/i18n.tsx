@@ -143,7 +143,8 @@ export const EN_MESSAGES = {
   "results.reviewMissed": "Review missed only",
 
   "shared.title": "Shared result",
-  "shared.note": "This result was shared from another attempt. Answers are not included.",
+  "shared.note":
+    "Shared from another attempt and not verified: anyone with a link can create one. Answers are not included.",
   "shared.takeQuiz": "Take this quiz",
 
   "catalog.search": "Search",
@@ -199,6 +200,8 @@ export type Translate = (key: MessageKey, values?: Record<string, string | numbe
 export interface UiMessagesConfig {
   locale?: string;
   messages?: Record<string, string>;
+  /** The site's base path, used to scope `localStorage` keys. */
+  storageNamespace?: string;
 }
 
 export const MessagesContext = createContext<Messages>({ ...EN_MESSAGES });

@@ -9,9 +9,55 @@ import {
 import type { ColorScheme, FeedbackMode, QuizDocument } from "../schema";
 import { scheduleCard, type SrsCardState, type SrsRating } from "./srs";
 
-const PROGRESS_PREFIX = "wqf:progress:v1:";
-const COLOR_SCHEME_KEY = "wqf:color-scheme";
-const FEEDBACK_MODE_KEY = "wqf:feedback-mode";
+/** Site scope for keys; `""` means the original unscoped `wqf:` keys. */
+let storageNamespace = "";
+
+/**
+ * Full `localStorage` key for a framework key suffix. Sites served from `/` use
+ * `wqf:<suffix>`; sites under a sub-path use `wqf@<basePath>:<suffix>`, so two
+ * sites on one origin (e.g. `user.github.io/a/` and `/b/`) keep separate data.
+ */
+function storageKey(suffix: string): string {
+  return storageNamespace === "" ? `wqf:${suffix}` : `wqf@${storageNamespace}:${suffix}`;
+}
+
+/**
+ * Scopes every key to one site (its base path). On the first visit with a
+ * namespace, data saved under the old unscoped keys is copied over (never
+ * moved) so existing progress carries forward.
+ */
+export function setStorageNamespace(
+  namespace: string,
+  storage: StorageLike | undefined = defaultStorage(),
+): void {
+  storageNamespace = namespace === "/" ? "" : namespace;
+  if (storageNamespace === "" || storage === undefined) {
+    return;
+  }
+  const marker = storageKey("namespace-migrated");
+  if (
+    storage.getItem(marker) !== null ||
+    storage.key === undefined ||
+    storage.length === undefined
+  ) {
+    return;
+  }
+  const legacyKeys: string[] = [];
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index);
+    if (key !== null && key.startsWith("wqf:")) {
+      legacyKeys.push(key);
+    }
+  }
+  for (const key of legacyKeys) {
+    const target = storageKey(key.slice("wqf:".length));
+    const value = storage.getItem(key);
+    if (value !== null && storage.getItem(target) === null) {
+      storage.setItem(target, value);
+    }
+  }
+  storage.setItem(marker, "1");
+}
 
 /** Minimal `localStorage` surface, injectable for tests and SSR. */
 export interface StorageLike {
@@ -39,7 +85,7 @@ function defaultStorage(): StorageLike | undefined {
 
 /** localStorage key for a quiz's progress snapshot. */
 export function progressKey(quizSlug: string): string {
-  return `${PROGRESS_PREFIX}${quizSlug}`;
+  return storageKey(`progress:v1:${quizSlug}`);
 }
 
 /** Stable short hash used to detect incompatible quiz changes. */
@@ -153,7 +199,7 @@ export function loadProgressSummary(
 export function loadColorScheme(
   storage: StorageLike | undefined = defaultStorage(),
 ): ColorScheme | undefined {
-  const value = storage?.getItem(COLOR_SCHEME_KEY);
+  const value = storage?.getItem(storageKey("color-scheme"));
   return value === "light" || value === "dark" || value === "auto" ? value : undefined;
 }
 
@@ -161,14 +207,14 @@ export function saveColorScheme(
   scheme: ColorScheme,
   storage: StorageLike | undefined = defaultStorage(),
 ): void {
-  storage?.setItem(COLOR_SCHEME_KEY, scheme);
+  storage?.setItem(storageKey("color-scheme"), scheme);
 }
 
 /** Global feedback-mode preference applied to newly started quizzes. */
 export function loadFeedbackMode(
   storage: StorageLike | undefined = defaultStorage(),
 ): FeedbackMode | undefined {
-  const value = storage?.getItem(FEEDBACK_MODE_KEY);
+  const value = storage?.getItem(storageKey("feedback-mode"));
   return value === "immediate" || value === "deferred" ? value : undefined;
 }
 
@@ -176,16 +222,14 @@ export function saveFeedbackMode(
   mode: FeedbackMode,
   storage: StorageLike | undefined = defaultStorage(),
 ): void {
-  storage?.setItem(FEEDBACK_MODE_KEY, mode);
+  storage?.setItem(storageKey("feedback-mode"), mode);
 }
 
-const MISSED_PREFIX = "wqf:missed:v1:";
-const HISTORY_PREFIX = "wqf:history:v1:";
 const HISTORY_LIMIT = 20;
 
 /** localStorage key for a quiz's missed-question queue. */
 export function missedKey(quizSlug: string): string {
-  return `${MISSED_PREFIX}${quizSlug}`;
+  return storageKey(`missed:v1:${quizSlug}`);
 }
 
 export function loadMissedQuestions(
@@ -235,7 +279,7 @@ export function updateMissedQuestions(
 
 /** localStorage key for a quiz's attempt history. */
 export function historyKey(quizSlug: string): string {
-  return `${HISTORY_PREFIX}${quizSlug}`;
+  return storageKey(`history:v1:${quizSlug}`);
 }
 
 export function loadAttemptHistory(
@@ -304,11 +348,9 @@ export function attemptHistoryToCsv(attempts: readonly AttemptSummary[]): string
   return ["completedAt,score,maxScore,percentage,passed", ...rows].join("\n") + "\n";
 }
 
-const SRS_PREFIX = "wqf:srs:v1:";
-
 /** localStorage key for a quiz's spaced-repetition state. */
 export function srsKey(quizSlug: string): string {
-  return `${SRS_PREFIX}${quizSlug}`;
+  return storageKey(`srs:v1:${quizSlug}`);
 }
 
 function parseCardState(value: unknown): SrsCardState | undefined {
@@ -397,18 +439,23 @@ export function clearAllData(storage: StorageLike | undefined = defaultStorage()
     return;
   }
   if (storage.key !== undefined && storage.length !== undefined) {
+    // Only this site's keys: "wqf:" for root sites, "wqf@<base>:" otherwise.
+    const prefix = storageKey("");
     const keys: string[] = [];
     for (let index = 0; index < storage.length; index += 1) {
       const key = storage.key(index);
-      if (key !== null && key.startsWith("wqf:")) {
+      if (key !== null && key.startsWith(prefix)) {
         keys.push(key);
       }
     }
     for (const key of keys) {
-      storage.removeItem(key);
+      // Keep the migration marker, or the next visit would copy old data back.
+      if (key !== storageKey("namespace-migrated")) {
+        storage.removeItem(key);
+      }
     }
     return;
   }
-  storage.removeItem(COLOR_SCHEME_KEY);
-  storage.removeItem(FEEDBACK_MODE_KEY);
+  storage.removeItem(storageKey("color-scheme"));
+  storage.removeItem(storageKey("feedback-mode"));
 }
