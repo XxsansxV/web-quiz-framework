@@ -1,7 +1,9 @@
 export { buildSite, normalizeBasePath } from "./build";
 export type { BuildOptions, BuildResult } from "./build";
 
-export { answerSummary, quizToCsv, writeQtiPackage, writeScormPackage } from "./export";
+export { answerSummary, quizToCsv, writeScormPackage } from "./export";
+export { writeQtiPackage } from "./qti";
+export type { QtiExportOptions, QtiExportResult } from "./qti";
 export type { ExportFormat, ExportResult } from "./export";
 
 export { startDevServer } from "./dev";

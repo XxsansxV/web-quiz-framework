@@ -1,11 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { extname } from "node:path";
-import {
-  quizToCsv,
-  writeQtiPackage,
-  writeScormPackage,
-  type ExportFormat,
-} from "../../generator/export";
+import { dirname, extname, resolve } from "node:path";
+import { quizToCsv, writeScormPackage, type ExportFormat } from "../../generator/export";
+import { writeQtiPackage } from "../../generator/qti";
 import { parseQuizJson } from "../../parsers/json";
 import { parseQuizMarkdown } from "../../parsers/markdown";
 import { resolveQuizSlug, type QuizDocument } from "../../schema";
@@ -30,7 +26,7 @@ function readQuiz(input: string): QuizDocument | undefined {
 }
 
 /** Runs `wqf export` and returns the process exit code. */
-export function runExport(input: string, options: ExportCommandOptions): number {
+export async function runExport(input: string, options: ExportCommandOptions): Promise<number> {
   const write =
     options.write ??
     ((text: string): void => {
@@ -67,8 +63,18 @@ export function runExport(input: string, options: ExportCommandOptions): number 
   }
 
   const outDir = options.output ?? `${resolveQuizSlug(quiz)}-${options.format}`;
-  const result =
-    options.format === "qti" ? writeQtiPackage(quiz, outDir) : writeScormPackage(quiz, outDir);
+  if (options.format === "qti") {
+    const qti = await writeQtiPackage(quiz, outDir, { sourceDir: dirname(resolve(input)) });
+    for (const issue of qti.issues) {
+      writeError(`wqf export: ${issue.severity ?? "error"} [${issue.code}] ${issue.message}\n`);
+    }
+    if (qti.files.length === 0) {
+      return 1;
+    }
+    write(`Wrote ${qti.files.length} file(s) to ${qti.output}\n`);
+    return 0;
+  }
+  const result = writeScormPackage(quiz, outDir);
   write(`Wrote ${result.files.length} file(s) to ${result.output}\n`);
   return 0;
 }

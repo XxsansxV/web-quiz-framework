@@ -85,7 +85,7 @@ npm refuses to fetch a package with the same name as the current project. Run it
 A relative media path in a quiz doesn't exist on disk. Check the path is relative to the quiz file.
 
 **Can I import or export to other tools?**
-Yes: `wqf import` reads CSV or Anki text exports; `wqf export --format csv|qti|scorm` writes a question table, a QTI 2.1 package, or a SCORM 1.2 content package. SCORM export is content-only (no LMS completion tracking).
+Yes: `wqf import` reads CSV or Anki text exports; `wqf export --format csv|qti|scorm` writes a question table, a QTI 2.1 package, or a SCORM 1.2 content package. SCORM export is content-only (no LMS completion tracking). QTI export scores most question types like the framework does; short-answer regexes and long-answer grading don't carry over (see the guide's CLI section).
 
 ## Contributing
 

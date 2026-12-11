@@ -1,8 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { quizToCsv, writeQtiPackage, writeScormPackage } from "../../src/generator/export";
+import { quizToCsv, writeScormPackage } from "../../src/generator/export";
+import { writeQtiPackage } from "../../src/generator/qti";
 import { QuizDocumentSchema } from "../../src/schema";
 
 const quiz = QuizDocumentSchema.parse({
@@ -48,13 +49,13 @@ describe("export", () => {
     expect(csv).toContain("true-false");
   });
 
-  it("writes a QTI 2.1 package", () => {
+  it("writes a QTI 2.1 package", async () => {
     const outDir = join(dir, "qti");
-    const result = writeQtiPackage(quiz, outDir);
+    const result = await writeQtiPackage(quiz, outDir, { sourceDir: dir });
     expect(existsSync(join(outDir, "imsmanifest.xml"))).toBe(true);
     expect(existsSync(join(outDir, "assessment-test.xml"))).toBe(true);
-    expect(existsSync(join(outDir, "items", "q1.xml"))).toBe(true);
-    const item = readFileSync(join(outDir, "items", "q1.xml"), "utf8");
+    expect(existsSync(join(outDir, "items", "Q_q1.xml"))).toBe(true);
+    const item = readFileSync(join(outDir, "items", "Q_q1.xml"), "utf8");
     expect(item).toContain("choiceInteraction");
     expect(item).toContain("correctResponse");
     expect(result.files).toContain("assessment-test.xml");
@@ -91,5 +92,135 @@ describe("export", () => {
     expect(row).toContain(`"'=HYPERLINK(""https://evil.example"",""click"")"`);
     expect(row).toContain("'@SUM(1)");
     expect(row).toContain(",1,");
+  });
+
+  it("exports QTI with valid identifiers, compiled content, settings, and scoring", async () => {
+    writeFileSync(join(dir, "diagram.png"), "png");
+    const rich = QuizDocumentSchema.parse({
+      schemaVersion: "1.0",
+      id: "rich",
+      title: "Rich & <QTI>",
+      settings: { shuffleOptions: true, shuffleQuestions: true },
+      questions: [
+        {
+          id: "1st",
+          type: "multi-select",
+          prompt: "**Pick** $x^2$ ![d](diagram.png)",
+          scoring: "partial",
+          options: [
+            { id: "a b", text: "`A`" },
+            { id: "2", text: "B" },
+            { id: "c", text: "C" },
+          ],
+          correctOptionIds: ["a b", "2"],
+        },
+        {
+          id: "fill",
+          type: "cloze",
+          prompt: "Port {{port}} uses {{proto}}.",
+          scoring: "exact",
+          blanks: [
+            { id: "port", acceptedAnswers: ["443"] },
+            { id: "proto", acceptedAnswers: ["HTTPS", "TLS"], caseSensitive: true },
+          ],
+        },
+        {
+          id: "pairs",
+          type: "matching",
+          prompt: "Match.",
+          scoring: "partial",
+          pairs: [
+            { id: "p1", left: "a", right: "1" },
+            { id: "p2", left: "b", right: "2" },
+          ],
+          distractors: ["3"],
+        },
+        {
+          id: "order",
+          type: "ordering",
+          prompt: "Order.",
+          scoring: "partial",
+          items: [
+            { id: "x", text: "X" },
+            { id: "y", text: "Y" },
+          ],
+        },
+        {
+          id: "short",
+          type: "short-answer",
+          prompt: "Header?",
+          acceptedAnswers: ["Content-Type", "a < b"],
+        },
+      ],
+    });
+    const outDir = join(dir, "rich-qti");
+    const result = await writeQtiPackage(rich, outDir, { sourceDir: dir });
+    const read = (file: string): string => readFileSync(join(outDir, file), "utf8");
+
+    expect(result.issues).toEqual([]);
+    expect(result.files).toContain("items/Q_1st.xml");
+    expect(result.files.some((file) => /^media\/.+-diagram\.png$/.test(file))).toBe(true);
+
+    const multi = read("items/Q_1st.xml");
+    expect(multi).toContain('shuffle="true"');
+    expect(multi).toContain(
+      '<simpleChoice identifier="O_a_b"><p><code>A</code></p></simpleChoice>',
+    );
+    expect(multi).toContain('<mapEntry mapKey="O_c" mappedValue="-0.5"/>');
+    expect(multi).toContain("<strong>Pick</strong>");
+    expect(multi).toContain('<math xmlns="http://www.w3.org/1998/Math/MathML">');
+    expect(multi).toMatch(/<img src="\.\.\/media\/[^"]+-diagram\.png" alt="d" \/>/);
+    expect(multi).not.toMatch(/style=|data-|katex-html/);
+
+    const cloze = read("items/Q_fill.xml");
+    expect(cloze).toContain(
+      'Port <textEntryInteraction responseIdentifier="RESPONSE_port" expectedLength="15"></textEntryInteraction> uses',
+    );
+    expect(cloze).toContain('<mapEntry mapKey="TLS" mappedValue="1" caseSensitive="true"/>');
+    expect(cloze).toContain('<equal toleranceMode="exact">');
+
+    const matching = read("items/Q_pairs.xml");
+    expect(matching).toContain('baseType="directedPair"');
+    expect(matching).toContain('<mapEntry mapKey="L_p1 R_p1" mappedValue="0.5"/>');
+    expect(matching).toContain('identifier="R_distractor-1"');
+
+    const ordering = read("items/Q_order.xml");
+    expect(ordering).toContain('<orderInteraction responseIdentifier="RESPONSE" shuffle="true">');
+    expect(ordering).toContain('<index n="2">');
+
+    expect(read("items/Q_short.xml")).toContain('mapKey="a &lt; b"');
+
+    const test = read("assessment-test.xml");
+    expect(test).toContain('identifier="T_rich" title="Rich &amp; &lt;QTI&gt;"');
+    expect(test).toContain('<ordering shuffle="true" />');
+
+    const idMap = JSON.parse(read("wqf-id-map.json")) as {
+      items: Record<string, { question: string; choices: Record<string, string> }>;
+    };
+    expect(idMap.items["Q_1st"]).toEqual({
+      question: "1st",
+      choices: { O_a_b: "a b", O_2: "2", O_c: "c" },
+    });
+  });
+
+  it("does not write a QTI package when media is missing", async () => {
+    const missing = QuizDocumentSchema.parse({
+      schemaVersion: "1.0",
+      id: "missing",
+      title: "Missing",
+      questions: [
+        {
+          id: "q1",
+          type: "true-false",
+          prompt: "![x](nope.png)",
+          correctAnswer: true,
+        },
+      ],
+    });
+    const outDir = join(dir, "missing-qti");
+    const result = await writeQtiPackage(missing, outDir, { sourceDir: dir });
+    expect(result.files).toEqual([]);
+    expect(result.issues.map((issue) => issue.code)).toContain("E_MEDIA_NOT_FOUND");
+    expect(existsSync(outDir)).toBe(false);
   });
 });

@@ -85,7 +85,9 @@
   },
   "dependencies": {
     "@shikijs/rehype": "^4.6.1",
+    "hast-util-from-html": "^2.1.0",
     "hast-util-sanitize": "^5.0.2",
+    "hast-util-to-html": "^9.0.7",
     "katex": "^0.16.47",
     "rehype-katex": "^7.0.1",
     "rehype-raw": "^7.0.0",

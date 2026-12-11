@@ -105,7 +105,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - Uses the prebuilt client assets shipped in the package (or builds `src/client/` with Vite in a source checkout), including KaTeX CSS/fonts only when math was compiled, plus site-level and per-quiz `customCss`.
 - Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`), media assets, favicon/logo, and manifest data into `outDir` (`dist/`).
 - Supports `basePath` (e.g., `/my-repo/` for GitHub Pages project sites), `includeSources`, and analytics/footer configuration.
-- `export.ts` writes CSV question tables, QTI 2.1 packages, and SCORM 1.2 content packages.
+- `export.ts` writes CSV question tables and SCORM 1.2 content packages; `qti.ts` writes QTI 2.1 packages from the compiled quiz (prompts as XHTML via `content`'s `toQtiXhtml`, with response processing matching the engine's scoring). See GUIDE.md for what QTI can't represent.
 - Provides `dev` mode backed by a Vite preview server with file watching, rebuilds, and SSE live reload. Dev builds go to a temporary directory (removed on exit, never the production `outDir`) and always use base path `/`. The watcher covers the working, config, and quizzes directories, including media files, and a change made during a rebuild queues one more rebuild.
 
 ### `src/cli/` — Command-Line Interface (`wqf` / `web-quiz` / `web-quiz-framework`)

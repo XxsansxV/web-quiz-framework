@@ -247,7 +247,7 @@ function runImportCommand(args: readonly string[]): number {
   });
 }
 
-function runExportCommand(args: readonly string[]): number {
+async function runExportCommand(args: readonly string[]): Promise<number> {
   let parsed;
   try {
     parsed = parseArgs({

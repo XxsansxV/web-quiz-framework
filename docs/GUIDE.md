@@ -366,6 +366,12 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 
 `validate` exits `0` when everything is valid and `1` with file/line/column diagnostics otherwise.
 
+**QTI export.** `--format qti` writes `imsmanifest.xml`, `assessment-test.xml`, one `items/Q_<id>.xml` per question, the quiz's media under `media/`, and `wqf-id-map.json`. Content is exported as compiled XHTML (math as MathML, code without highlighting). QTI identifiers must start with a letter, so ids get prefixes (`Q_` questions, `O_` options, `I_` ordering items, `L_`/`R_` matching sides) and other characters become `_`; `wqf-id-map.json` maps them back. `shuffleOptions` and `shuffleQuestions` carry over, and ordering items are always shuffled. Scoring matches the framework for choice, true/false, ordering, matching, and cloze questions (including `scoring: partial`). What QTI can't express:
+
+- Short-answer regexes (`regexPattern`) are not exported; only `acceptedAnswers` are scored, and whitespace isn't normalized.
+- Long-answer questions have no automatic scoring (keyword mode included); they're for manual marking.
+- Question pools, hints, explanations, and feedback mode are not exported.
+
 ## 11. Troubleshooting
 
 | Diagnostic | Fix |
