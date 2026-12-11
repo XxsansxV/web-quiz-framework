@@ -61,8 +61,13 @@ test("the catalog feedback preference applies to a newly started quiz", async ({
 test("phones get a filter disclosure and no horizontal scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
-  await page.getByText("Filters", { exact: true }).click();
+  const toggle = page.getByRole("button", { name: "Filters" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByLabel("Category")).toBeVisible();
+  // The open panel stays compact instead of filling the screen.
+  const panel = await page.locator("#wqf-filter-panel").boundingBox();
+  expect(panel?.height ?? 0).toBeLessThan(200);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );

@@ -11,7 +11,7 @@ This document specifies the learner experience, accessibility requirements, feed
 - **Header**: logo, site title and description, and a **Settings** button (shared with the quiz runner) that opens the settings dialog with appearance (`Auto` / `Light` / `Dark`, persisted in `localStorage`), the default feedback mode applied to newly started quizzes, and a confirmed **Clear all local data** action. On phones the title and description wrap below the logo and Settings button.
 - **Controls**:
   - Instant search box filtering by title, description, or tags.
-  - Category, difficulty (`beginner` / `intermediate` / `advanced`), and tag selects shown inline beside the search on wide screens, and inside a **Filters** disclosure at `<= 640px`. A status row below shows the result count and each enabled filter as a removable chip (plus **Clear all**).
+  - Category, difficulty (`beginner` / `intermediate` / `advanced`), and tag selects shown inline beside the search on wide screens. At `<= 640px` a **Filters** button (with a count of enabled filters, `aria-expanded`) sits beside the search and opens the selects below as a compact two-column panel. A status row below shows the result count and each enabled filter as a removable chip (plus **Clear all**).
 - **Quiz Cards**:
   - The whole card is one link (the title link is stretched over the card), so there is a single tab stop per quiz. The description is clamped to three lines.
   - A metadata line (`·`-separated: question count, estimated minutes, capitalized difficulty, category) and outlined tag chips.
@@ -116,7 +116,7 @@ Every question is a `<fieldset>` whose accessible name comes from its rendered p
 
 Radio and checkbox controls are custom-drawn (not just accent-colored native inputs) with clear checked, focus-visible, hover, and disabled states. Radios are always round; checkboxes follow `--wqf-radius-control`. Interactive outlines use `--wqf-border-control` (at least 3:1 against the surface). Icons are inline SVGs (`aria-hidden`), always paired with a text label or an `aria-label`.
 
-**Touch:** `:hover` styles apply only under `@media (hover: hover) and (pointer: fine)`, so taps don't leave cards stuck in a hover state; `:active` and `:focus-visible` feedback still apply. When the shown question changes (previous/next, navigator, layout switch), the new card scrolls into view.
+**Hover and press:** `:hover` styles apply only under `@media (any-hover: hover)`, so phones don't leave cards stuck in a hover state while desktops (including touchscreen laptops, which can report a coarse primary pointer) still get them. Every clickable surface (buttons, options, settings choices, navigator items, catalog cards) also has a pressed `:active` state and a `:focus-visible` ring. When the shown question changes (previous/next, navigator, layout switch), the new card scrolls into view.
 
 **Breakpoints:** `480px` (compact buttons and spacing), `640px` (dialogs become bottom sheets, matching uses selects, catalog filters collapse), `1100px` (question panel becomes a sidebar).
 

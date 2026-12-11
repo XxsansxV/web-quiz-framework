@@ -463,7 +463,7 @@
     color: var(--wqf-text-muted);
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  @media (any-hover: hover) {
     .wqf-rich a:hover {
       text-decoration-thickness: 2px;
     }

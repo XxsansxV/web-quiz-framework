@@ -46,6 +46,7 @@
     display: flex;
     flex: 2 1 16rem;
     flex-direction: column;
+    min-width: 0;
   }
 
   .wqf-filter-field {
@@ -55,28 +56,56 @@
     min-width: 0;
   }
 
-  .wqf-filter-menu {
-    flex: 1 1 100%;
+  /*
+   * Phones: search and the Filters toggle share a row; the selects open
+   * below as a compact two-column grid instead of a full-height stack.
+   */
+  .wqf-filter-toggle {
+    flex: none;
+    gap: var(--wqf-space-1);
   }
 
-  .wqf-filter-menu > summary {
-    list-style: none;
-    user-select: none;
+  .wqf-filter-toggle[aria-expanded="true"] {
+    border-color: var(--wqf-accent);
+    background: var(--wqf-accent-tint);
   }
 
-  .wqf-filter-menu > summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .wqf-filter-menu[open] > summary .wqf-icon {
+  .wqf-filter-toggle[aria-expanded="true"] .wqf-icon {
     transform: rotate(180deg);
   }
 
-  .wqf-filter-menu__panel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--wqf-space-3);
-    margin-top: var(--wqf-space-3);
+  .wqf-filter-toggle__count {
+    min-width: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: var(--wqf-radius-pill);
+    background: var(--wqf-accent);
+    color: var(--wqf-accent-contrast);
+    font-size: var(--wqf-text-xs);
+    line-height: 1.25rem;
+  }
+
+  .wqf-filter-panel {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--wqf-space-2) var(--wqf-space-3);
+    padding: var(--wqf-space-3);
+    border: 1px solid var(--wqf-border);
+    border-radius: var(--wqf-radius-md);
+    background: var(--wqf-surface);
+  }
+
+  .wqf-filter-panel[hidden] {
+    display: none;
+  }
+
+  .wqf-filter-panel > .wqf-filter-field {
+    flex: none;
+  }
+
+  /* An odd last field (e.g. Tag) takes the full row. */
+  .wqf-filter-panel > .wqf-filter-field:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .wqf-catalog-status {
@@ -268,11 +297,31 @@
     .wqf-catalog-header__title {
       font-size: var(--wqf-text-xl);
     }
+
+    .wqf-search {
+      flex-basis: 0;
+    }
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  /* Pressing the card (its covering link) gives immediate feedback. */
+  .wqf-quiz-card:has(.wqf-quiz-card__link:active) {
+    border-color: var(--wqf-accent);
+    background: var(--wqf-accent-tint-strong);
+    transform: translateY(1px);
+  }
+
+  .wqf-quiz-card {
+    transition:
+      border-color 0.12s ease,
+      background-color 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+
+  @media (any-hover: hover) {
     .wqf-quiz-card:hover {
       border-color: var(--wqf-accent);
+      background: var(--wqf-accent-tint);
+      box-shadow: 0 4px 14px rgb(15 23 42 / 0.08);
     }
 
     .wqf-quiz-card:hover .wqf-quiz-card__link {

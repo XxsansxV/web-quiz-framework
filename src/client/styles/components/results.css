@@ -264,7 +264,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  @media (any-hover: hover) {
     .wqf-review-card__header:hover .wqf-review-card__title {
       color: var(--wqf-accent);
     }

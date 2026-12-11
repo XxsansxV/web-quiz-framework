@@ -25,7 +25,24 @@
   }
 
   .wqf-button:active:not(:disabled) {
+    border-color: var(--wqf-accent);
+    background: var(--wqf-accent-tint-strong);
     transform: translateY(1px);
+  }
+
+  .wqf-button--primary:active:not(:disabled) {
+    background: color-mix(in srgb, var(--wqf-accent) 78%, var(--wqf-text));
+    border-color: color-mix(in srgb, var(--wqf-accent) 78%, var(--wqf-text));
+  }
+
+  .wqf-button--quiet:active:not(:disabled),
+  .wqf-button--link:active:not(:disabled) {
+    border-color: transparent;
+  }
+
+  .wqf-button--danger:active:not(:disabled) {
+    border-color: var(--wqf-incorrect);
+    background: var(--wqf-incorrect-bg);
   }
 
   .wqf-button--primary {
@@ -126,7 +143,7 @@
     }
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  @media (any-hover: hover) {
     .wqf-button:hover:not(:disabled) {
       border-color: var(--wqf-accent);
       background: var(--wqf-accent-tint);

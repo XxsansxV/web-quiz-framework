@@ -78,6 +78,7 @@ interface ActiveFilter {
 export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
   const t = useTranslate();
   const [search, setSearch] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [category, setCategory] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
   const [tag, setTag] = useState("all");
@@ -276,13 +277,26 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
           </label>
           {hasFilterFields &&
             (narrow ? (
-              <details class="wqf-filter-menu">
-                <summary class="wqf-button wqf-button--secondary">
+              <>
+                <button
+                  type="button"
+                  class="wqf-button wqf-button--secondary wqf-filter-toggle"
+                  aria-expanded={filtersOpen}
+                  aria-controls="wqf-filter-panel"
+                  onClick={() => {
+                    setFiltersOpen((open) => !open);
+                  }}
+                >
                   {t("catalog.filters")}
+                  {activeFilters.length > 0 && (
+                    <span class="wqf-filter-toggle__count">{activeFilters.length}</span>
+                  )}
                   <Icon name="chevron-down" />
-                </summary>
-                <div class="wqf-filter-menu__panel">{filterFields}</div>
-              </details>
+                </button>
+                <div id="wqf-filter-panel" class="wqf-filter-panel" hidden={!filtersOpen}>
+                  {filterFields}
+                </div>
+              </>
             ) : (
               filterFields
             ))}

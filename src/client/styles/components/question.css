@@ -162,7 +162,7 @@
     background: var(--wqf-text);
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  @media (any-hover: hover) {
     .wqf-question:not(.wqf-question--locked) .wqf-option:not(:has(input:checked)):hover {
       border-color: var(--wqf-accent);
       background: var(--wqf-accent-tint);
@@ -483,7 +483,7 @@
     transform: translateY(1px);
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  @media (any-hover: hover) {
     .wqf-ordering__button:hover:not(:disabled) {
       border-color: var(--wqf-accent);
       background: var(--wqf-accent-tint);
@@ -648,7 +648,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  @media (any-hover: hover) {
     .wqf-matching__card:hover:not(:disabled) {
       border-color: var(--wqf-accent);
     }
