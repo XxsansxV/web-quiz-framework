@@ -42,7 +42,7 @@ This document specifies the learner experience, accessibility requirements, feed
 - **Question pools**: questions sharing a `pool` are alternates; each attempt presents `settings.pools[pool]` of them (default `1`). The seeded draw is persisted with the attempt so reloads keep the same questions and retries rotate them.
 - **Exam timer**: when `settings.timeLimitSeconds` is set, the countdown starts when answering begins, is shown in the top bar (red under a minute, never above the limit), survives reloads, and auto-submits at zero.
 - **Hints**: Questions with a `hint` display a **Show hint** toggle button. Opening a hint never deducts points in v1.
-- **Study & print**: The intro and results screens offer a spaced-repetition **flashcard** mode (not the answering sidebar), and the settings dialog has a **Print / handout** action that renders every question before opening the print dialog (with a dedicated print stylesheet).
+- **Study & print**: The intro and results screens offer a spaced-repetition **flashcard** mode (not the answering sidebar), and the settings dialog has a **Print / handout** action that renders every question before opening the print dialog (with a dedicated print stylesheet). Flashcard rating buttons (**Again**, **Hard**, **Good**, **Easy**, keys `1`–`4`) are each tinted and outlined in their own feedback color (incorrect, partial, accent, correct) and preview the next review interval.
 
 ### 1.3 Immediate vs. Deferred Feedback & Mid-Quiz Switching
 The mode is chosen from the **Settings** dialog, which explains each option. The framework prioritizes **non-destructive feedback switching** so learners can change modes at any point without losing work:
@@ -116,7 +116,7 @@ Every question is a `<fieldset>` whose accessible name comes from its rendered p
 
 Radio and checkbox controls are custom-drawn (not just accent-colored native inputs) with clear checked, focus-visible, hover, and disabled states. Radios are always round; checkboxes follow `--wqf-radius-control`. Interactive outlines use `--wqf-border-control` (at least 3:1 against the surface). Icons are inline SVGs (`aria-hidden`), always paired with a text label or an `aria-label`.
 
-**Hover and press:** `:hover` styles apply only under `@media (any-hover: hover)`, so phones don't leave cards stuck in a hover state while desktops (including touchscreen laptops, which can report a coarse primary pointer) still get them. Every clickable surface (buttons, options, settings choices, navigator items, catalog cards) also has a pressed `:active` state and a `:focus-visible` ring. When the shown question changes (previous/next, navigator, layout switch), the new card scrolls into view.
+**Hover and press:** `:hover` styles apply only under `@media (any-hover: hover)`, so phones don't leave cards stuck in a hover state while desktops (including touchscreen laptops, which can report a coarse primary pointer) still get them. Every clickable surface (buttons, options, settings choices, navigator items, catalog cards) also has a pressed `:active` state and a `:focus-visible` ring. Every clickable element shows a pointer cursor (set once in `wqf-reset`); disabled controls show `not-allowed`. When the shown question changes (previous/next, navigator, layout switch), the new card scrolls into view.
 
 **Breakpoints:** `480px` (compact buttons and spacing), `640px` (dialogs become bottom sheets, matching uses selects, catalog filters collapse), `1100px` (question panel becomes a sidebar).
 

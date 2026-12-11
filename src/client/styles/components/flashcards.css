@@ -64,10 +64,37 @@
     }
   }
 
+  /*
+   * Rating buttons: each is tinted with its own color and outlined in a
+   * softer shade of it, instead of a neutral outline plus a colored bar.
+   */
   .wqf-flashcards__rating {
+    --wqf-rating: var(--wqf-accent);
     flex-direction: column;
     gap: 0.15rem;
-    border-top-width: 3px;
+    border-color: color-mix(in srgb, var(--wqf-rating) 40%, var(--wqf-surface));
+    background: color-mix(in srgb, var(--wqf-rating) 9%, var(--wqf-surface));
+    color: var(--wqf-text);
+  }
+
+  .wqf-flashcards__rating--again {
+    --wqf-rating: var(--wqf-incorrect);
+  }
+
+  .wqf-flashcards__rating--hard {
+    --wqf-rating: var(--wqf-partial);
+  }
+
+  .wqf-flashcards__rating--good {
+    --wqf-rating: var(--wqf-accent);
+  }
+
+  .wqf-flashcards__rating--easy {
+    --wqf-rating: var(--wqf-correct);
+  }
+
+  .wqf-flashcards__rating-label {
+    color: color-mix(in srgb, var(--wqf-rating) 70%, var(--wqf-text));
   }
 
   .wqf-flashcards__rating-meta {
@@ -76,20 +103,26 @@
     color: var(--wqf-text-muted);
   }
 
-  .wqf-flashcards__rating--again {
-    border-top-color: var(--wqf-incorrect);
+  .wqf-flashcards__rating-meta kbd {
+    border: 0;
+    background: color-mix(in srgb, var(--wqf-rating) 30%, var(--wqf-surface));
+    color: var(--wqf-text);
   }
 
-  .wqf-flashcards__rating--hard {
-    border-top-color: var(--wqf-partial);
+  @media (any-hover: hover) {
+    .wqf-flashcards__rating:hover:not(:disabled) {
+      border-color: var(--wqf-rating);
+      background: color-mix(in srgb, var(--wqf-rating) 16%, var(--wqf-surface));
+    }
   }
 
-  .wqf-flashcards__rating--good {
-    border-top-color: var(--wqf-accent);
+  .wqf-flashcards__rating:active:not(:disabled) {
+    border-color: var(--wqf-rating);
+    background: color-mix(in srgb, var(--wqf-rating) 24%, var(--wqf-surface));
   }
 
-  .wqf-flashcards__rating--easy {
-    border-top-color: var(--wqf-correct);
+  .wqf-flashcards__rating:focus-visible {
+    outline-color: var(--wqf-rating);
   }
 
   .wqf-flashcards__hint {

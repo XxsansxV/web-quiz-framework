@@ -17,6 +17,28 @@
     color: inherit;
   }
 
+  /*
+   * Everything clickable shows a pointer, whatever the browser's default;
+   * components can still override (e.g. grab handles, locked options).
+   */
+  :where(.wqf-root)
+    :where(
+      button,
+      summary,
+      select,
+      a[href],
+      [role="button"],
+      label:has(> input[type="radio"], > input[type="checkbox"]),
+      input[type="radio"],
+      input[type="checkbox"]
+    ) {
+    cursor: pointer;
+  }
+
+  :where(.wqf-root) :where(button, select, input):disabled {
+    cursor: not-allowed;
+  }
+
   .wqf-root img,
   .wqf-root svg,
   .wqf-root video {
