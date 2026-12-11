@@ -115,9 +115,9 @@ Compiling Markdown, math, and code at build time removes heavy parsers from the 
 | `:::rubric` | `long-answer` | `- [2] Criterion` |
 | `:::keywords` | `long-answer` | `- caching (weight=2)` |
 | `:::order` | `ordering` | Numbered list in the correct order |
-| `:::pairs` | `matching` | `` - left :: right `` |
+| `:::pairs` | `matching` | `` - left :: right `` (`\::` for a literal `::` on the left) |
 | `:::distractors` | `matching` | Extra right-side values |
-| `:::blanks` | `cloze` | `- {#id} answer, alternative` per blank, optionally ending in `(caseSensitive=true placeholder="...")` |
+| `:::blanks` | `cloze` | `- {#id} answer, alternative` per blank (`\,` for a literal comma), optionally ending in `(caseSensitive=true placeholder="...")` |
 | `:::hint` | any | Markdown hint |
 | `:::explanation` | any | Markdown explanation |
 
@@ -375,6 +375,8 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 | `E_RUBRIC_TOTAL_MISMATCH` | Rubric points must sum to the question's `points` |
 | `E_MEDIA_NOT_FOUND` | The relative image/audio/video path does not exist next to the quiz |
 | `W_UNKNOWN_CODE_LANGUAGE` | A code block's language isn't known to Shiki (check for typos); it is shown unhighlighted |
+| `W_UNANCHORED_REGEX` | A short-answer regex without `^...$` matches anywhere (`443` accepts `14435`); anchor it unless that's intended |
+| `E_UNSUPPORTED_REGEX_FLAGS` | Markdown `/pattern/flags` supports no flags (case-insensitivity comes from `caseSensitive`) |
 | `E_CLOZE_BLANK_NOT_RENDERED` | A cloze `{{id}}` appears only inside code or math, so no input would be shown |
 | `E_MEDIA_OUTSIDE_ROOT` | Media paths must be relative and stay inside `quizzesDir` |
 | `E_MEDIA_TYPE` | Only image, audio, video, and `.vtt` files can be embedded |

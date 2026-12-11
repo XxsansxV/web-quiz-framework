@@ -163,6 +163,7 @@ Free-text single-line input validated against accepted strings and/or a regular 
   - Input $x$ is optionally trimmed and whitespace-collapsed, then lowercased if `caseSensitive === false`.
   - Each `acceptedAnswers` entry undergoes the exact same normalization.
   - Matches if normalized $x$ equals any normalized accepted answer, OR matches `new RegExp(regexPattern, caseSensitive ? "" : "i")` (tested on trimmed/normalized input).
+  - The regex matches **anywhere** in the answer (`RegExp.test`), so `443` also accepts `14435`. Anchor patterns with `^...$` to require a full match (e.g. `^(443|https)$`); `wqf validate` warns `W_UNANCHORED_REGEX` otherwise.
   - Score: `matched ? points : 0`.
 
 ```json
@@ -369,13 +370,13 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
 | Directive | Used By | Syntax Inside Container |
 | --- | --- | --- |
 | `:::options` | `single-choice`, `multi-select`, `true-false`, `terminal-output` | GFM task list (exactly one `[x]` for `single-choice`, `true-false`, and `terminal-output`): `- [x] Correct` / `- [ ] Incorrect`. Optional custom option ID prefix `{#optId}` or auto-assigned `opt-1`, `opt-2`, ... For `true-false`, exact 2 items map to `labels` and `correctAnswer`. |
-| `:::answers` | `short-answer` | Bullet list of accepted answers (`- Content-Type`). Optional `:::regex` container or `/pattern/` item for `regexPattern`. |
-| `:::blanks` | `cloze` | Bullet list mapping blank ids to comma-separated accepted answers: `- {#port} 443, https`. An optional trailing group sets per-blank options: `- {#port} 443 (caseSensitive=true placeholder="port number")`. |
+| `:::answers` | `short-answer` | Bullet list of accepted answers (`- Content-Type`). Optional `:::regex` container or `/pattern/` item for `regexPattern`. Flags are not supported (`E_UNSUPPORTED_REGEX_FLAGS`) except `/…/i`, which is redundant with the default case-insensitive matching. Write `\/text/` for a literal answer that starts with `/`. |
+| `:::blanks` | `cloze` | Bullet list mapping blank ids to comma-separated accepted answers: `- {#port} 443, https`. An optional trailing group sets per-blank options: `- {#port} 443 (caseSensitive=true placeholder="port number")`. Write `\,` for a comma inside an answer: `- {#n} 1\,000, 1000`. |
 | `:::sample-answer` | `long-answer` | Arbitrary rich Markdown for `sampleAnswer`. |
 | `:::rubric` | `long-answer` | Bullet list with point weights: `- [2] Criterion description`. |
-| `:::keywords` | `long-answer` | Bullet list of keywords with optional weight: `- caching (weight=2)` or `- caching`. |
+| `:::keywords` | `long-answer` | Bullet list of keywords with optional settings: `- caching (weight=2)`, `- Cache (weight=2 caseSensitive=true)`, or `- caching`. A trailing group is read as settings only when it contains just `weight`/`caseSensitive`, so `- f(x)` is the term `f(x)`. |
 | `:::order` | `ordering` | Ordered list (`1. First`, `2. Second`, ...) written in canonical `correctOrder`. |
-| `:::pairs` | `matching` | Bullet list separated by `::`: `` - `wqf build` :: Generates static site ``. |
+| `:::pairs` | `matching` | Bullet list separated by the first `::`: `` - `wqf build` :: Generates static site ``. Write `\::` for a literal `::` on the left side. |
 | `:::distractors` | `matching` | Bullet list of non-matching right-side strings. |
 | `:::hint` | Any | Arbitrary rich Markdown for `hint`. |
 | `:::explanation` | Any | Arbitrary rich Markdown for `explanation`. |

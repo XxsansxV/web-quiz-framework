@@ -1,5 +1,6 @@
 import { QuizDocumentSchema, type QuizDocument } from "../schema";
 import type { Diagnostic } from "./diagnostics";
+import { lintQuiz } from "./lint";
 import { issueToDiagnostic } from "./schema-diagnostics";
 
 export interface ParseJsonOptions {
@@ -116,5 +117,5 @@ export function parseQuizJson(source: string, options: ParseJsonOptions = {}): J
     };
   }
 
-  return { ok: true, quiz: result.data, diagnostics: [] };
+  return { ok: true, quiz: result.data, diagnostics: lintQuiz(result.data, options.file) };
 }

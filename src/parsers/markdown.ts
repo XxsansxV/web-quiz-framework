@@ -13,6 +13,7 @@ import {
   type QuestionType,
 } from "../schema";
 import type { Diagnostic } from "./diagnostics";
+import { lintQuiz } from "./lint";
 import { issueToDiagnostic } from "./schema-diagnostics";
 
 export interface ParseMarkdownOptions {
@@ -58,7 +59,9 @@ const ATTRIBUTE_BLOCK = /\{([^}]*)\}\s*$/;
 const ID_TOKEN = /(?:^|\s)#([A-Za-z0-9_-]+)/;
 const ATTRIBUTE_ENTRY = /([A-Za-z][\w-]*)=("[^"]*"|'[^']*'|[^\s]+)/g;
 const ID_PREFIX = /^\{#([A-Za-z0-9_-]+)\}\s*/;
-const TRAILING_PAREN_GROUP = /\s*\(([^)]*)\)\s*$/;
+/** Trailing `(weight=2 caseSensitive=true)` settings on a keyword. */
+const KEYWORD_SETTINGS_GROUP =
+  /\s*\(((?:\s*(?:weight|caseSensitive)=(?:"[^"]*"|'[^']*'|[^\s)"']+))+)\s*\)\s*$/;
 /**
  * Trailing `(caseSensitive=true placeholder="...")` settings on a cloze blank.
  * Only groups made entirely of known keys match, so answers such as `f(x)`
@@ -290,6 +293,48 @@ function rawDirectiveContent(node: ContainerDirectiveNode, source: string): stri
   return lines.slice(1, -1).join("\n").trim();
 }
 
+/**
+ * A list item's text exactly as written (after the list marker), with
+ * continuation-line indentation removed. Answer lists use this instead of
+ * re-serialized Markdown so escapes such as `\,` survive and values are not
+ * rewritten (`[x]` would otherwise come back as `\[x]`).
+ */
+function rawItemText(item: ListItem, source: string): string {
+  const first = item.children[0];
+  const start = first?.position?.start.offset;
+  const end = item.position?.end.offset;
+  if (first === undefined || start === undefined || end === undefined) {
+    return stringifyNodes(item.children);
+  }
+  const indent = " ".repeat(Math.max((first.position?.start.column ?? 1) - 1, 0));
+  return source
+    .slice(start, end)
+    .split("\n")
+    .map((line, index) => (index > 0 && line.startsWith(indent) ? line.slice(indent.length) : line))
+    .join("\n")
+    .trim();
+}
+
+/** Splits on `separator` except where it is escaped with a backslash. */
+function splitUnescaped(text: string, separator: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === "\\" && text.startsWith(separator, index + 1)) {
+      current += separator;
+      index += separator.length;
+    } else if (text.startsWith(separator, index)) {
+      parts.push(current);
+      current = "";
+      index += separator.length - 1;
+    } else {
+      current += text[index];
+    }
+  }
+  parts.push(current);
+  return parts;
+}
+
 function stripIdPrefix(text: string, fallbackId: string): { id: string; text: string } {
   const match = ID_PREFIX.exec(text);
   if (match?.[1] !== undefined) {
@@ -342,21 +387,28 @@ function parseAnswersDirective(
   node: ContainerDirectiveNode,
   source: string,
   diagnostics: Diagnostic[],
-): { acceptedAnswers: string[]; regexPattern?: string } {
+): { acceptedAnswers: string[]; regexPattern?: string; regexFlags?: string } {
   const acceptedAnswers: string[] = [];
   let regexPattern: string | undefined;
+  let regexFlags: string | undefined;
   for (const child of node.children) {
     if (child.type === "list") {
       for (const item of child.children) {
-        const text = stringifyNodes(item.children);
+        const text = rawItemText(item, source);
         if (text === "") {
           continue;
         }
-        const regexMatch = /^\/([\s\S]+)\/[a-z]*$/.exec(text);
+        // `\/literal/` is an answer that happens to look like a regex.
+        if (text.startsWith("\\/")) {
+          acceptedAnswers.push(splitUnescaped(text.slice(1), ",").join(","));
+          continue;
+        }
+        const regexMatch = /^\/([\s\S]+)\/([a-z]*)$/.exec(text);
         if (regexMatch?.[1] !== undefined) {
           regexPattern = regexMatch[1];
+          regexFlags = regexMatch[2] ?? "";
         } else {
-          acceptedAnswers.push(text);
+          acceptedAnswers.push(splitUnescaped(text, ",").join(","));
         }
       }
     } else if (child.type === "containerDirective" && child.name === "regex") {
@@ -370,7 +422,12 @@ function parseAnswersDirective(
       });
     }
   }
-  return regexPattern === undefined ? { acceptedAnswers } : { acceptedAnswers, regexPattern };
+  if (regexPattern === undefined) {
+    return { acceptedAnswers };
+  }
+  return regexFlags === undefined || regexFlags === ""
+    ? { acceptedAnswers, regexPattern }
+    : { acceptedAnswers, regexPattern, regexFlags };
 }
 
 interface ClozeBlankInput {
@@ -382,6 +439,7 @@ interface ClozeBlankInput {
 
 function parseBlanksDirective(
   node: ContainerDirectiveNode,
+  source: string,
   diagnostics: Diagnostic[],
 ): ClozeBlankInput[] {
   const list = findList(node);
@@ -396,7 +454,7 @@ function parseBlanksDirective(
   }
   const blanks: ClozeBlankInput[] = [];
   list.children.forEach((item, index) => {
-    const stripped = stripIdPrefix(stringifyNodes(item.children), `blank-${index + 1}`);
+    const stripped = stripIdPrefix(rawItemText(item, source), `blank-${index + 1}`);
     const { id } = stripped;
     let text = stripped.text;
     const settings: Record<string, string> = {};
@@ -409,8 +467,8 @@ function parseBlanksDirective(
       }
       text = text.slice(0, group.index).trim();
     }
-    const acceptedAnswers = text
-      .split(",")
+    // Answers are comma-separated; `\,` is a literal comma.
+    const acceptedAnswers = splitUnescaped(text, ",")
       .map((answer) => answer.trim())
       .filter((answer) => answer !== "");
     if (acceptedAnswers.length === 0) {
@@ -470,6 +528,7 @@ function parseRubricDirective(
 
 function parseKeywordsDirective(
   node: ContainerDirectiveNode,
+  source: string,
   diagnostics: Diagnostic[],
 ): { term: string; weight: number; caseSensitive: boolean }[] {
   const list = findList(node);
@@ -484,18 +543,19 @@ function parseKeywordsDirective(
   }
   const keywords: { term: string; weight: number; caseSensitive: boolean }[] = [];
   list.children.forEach((item, index) => {
-    let text = stringifyNodes(item.children);
+    let text = rawItemText(item, source);
     const settings: Record<string, string> = {};
-    let group = TRAILING_PAREN_GROUP.exec(text);
+    // Only a trailing group made of known settings is read, so a term such as
+    // `f(x)` keeps its parentheses.
+    let group = KEYWORD_SETTINGS_GROUP.exec(text);
     while (group?.[1] !== undefined) {
-      for (const entry of group[1].split(/\s+/)) {
-        const [key, value] = entry.split("=");
-        if (key !== undefined && value !== undefined) {
-          settings[key] = value;
+      for (const match of group[1].matchAll(ATTRIBUTE_ENTRY)) {
+        if (match[1] !== undefined && match[2] !== undefined) {
+          settings[match[1]] = unquote(match[2]);
         }
       }
       text = text.slice(0, group.index).trim();
-      group = TRAILING_PAREN_GROUP.exec(text);
+      group = KEYWORD_SETTINGS_GROUP.exec(text);
     }
     if (text === "") {
       diagnostics.push({
@@ -536,6 +596,7 @@ function parseOrderDirective(
 
 function parsePairsDirective(
   node: ContainerDirectiveNode,
+  source: string,
   diagnostics: Diagnostic[],
 ): { id: string; left: string; right: string }[] {
   const list = findList(node);
@@ -550,9 +611,10 @@ function parsePairsDirective(
   }
   const pairs: { id: string; left: string; right: string }[] = [];
   list.children.forEach((item, index) => {
-    const { id, text } = stripIdPrefix(stringifyNodes(item.children), `pair-${index + 1}`);
-    const separator = text.indexOf("::");
-    if (separator < 0) {
+    const { id, text } = stripIdPrefix(rawItemText(item, source), `pair-${index + 1}`);
+    // The first unescaped `::` separates the sides; `\::` is a literal `::`.
+    const [left, ...rest] = splitUnescaped(text, "::");
+    if (left === undefined || rest.length === 0) {
       diagnostics.push({
         severity: "error",
         code: "E_INVALID_PAIR",
@@ -561,11 +623,7 @@ function parsePairsDirective(
       });
       return;
     }
-    pairs.push({
-      id,
-      left: text.slice(0, separator).trim(),
-      right: text.slice(separator + 2).trim(),
-    });
+    pairs.push({ id, left: left.trim(), right: rest.join("::").trim() });
   });
   return pairs;
 }
@@ -765,11 +823,24 @@ function parseQuestion(
     case "short-answer": {
       const answersNode = take("answers");
       if (answersNode !== undefined) {
-        const { acceptedAnswers, regexPattern } = parseAnswersDirective(
+        const { acceptedAnswers, regexPattern, regexFlags } = parseAnswersDirective(
           answersNode,
           source,
           diagnostics,
         );
+        // Flags are not stored; only `i` is meaningful, and it must agree with
+        // caseSensitive (which already controls case-insensitive matching).
+        if (
+          regexFlags !== undefined &&
+          (/[^i]/.test(regexFlags) || question["caseSensitive"] === true)
+        ) {
+          diagnostics.push({
+            severity: "error",
+            code: "E_UNSUPPORTED_REGEX_FLAGS",
+            message: `Regex flags "${regexFlags}" are not supported; matching is case-insensitive unless caseSensitive=true, and no other flags apply`,
+            ...positionOf(answersNode),
+          });
+        }
         question["acceptedAnswers"] = acceptedAnswers;
         if (regexPattern !== undefined) {
           question["regexPattern"] = regexPattern;
@@ -788,7 +859,7 @@ function parseQuestion(
       }
       const keywords = take("keywords");
       if (keywords !== undefined) {
-        question["keywords"] = parseKeywordsDirective(keywords, diagnostics);
+        question["keywords"] = parseKeywordsDirective(keywords, source, diagnostics);
       }
       break;
     }
@@ -802,7 +873,7 @@ function parseQuestion(
     case "matching": {
       const pairs = take("pairs");
       if (pairs !== undefined) {
-        question["pairs"] = parsePairsDirective(pairs, diagnostics);
+        question["pairs"] = parsePairsDirective(pairs, source, diagnostics);
       }
       const distractors = take("distractors");
       if (distractors !== undefined) {
@@ -846,7 +917,7 @@ function parseQuestion(
     case "cloze": {
       const blanksNode = take("blanks");
       if (blanksNode !== undefined) {
-        question["blanks"] = parseBlanksDirective(blanksNode, diagnostics);
+        question["blanks"] = parseBlanksDirective(blanksNode, source, diagnostics);
       }
       break;
     }
@@ -930,5 +1001,5 @@ export function parseQuizMarkdown(
   if (!validation.success || diagnostics.length > 0) {
     return { ok: false, diagnostics };
   }
-  return { ok: true, quiz: validation.data, diagnostics: [] };
+  return { ok: true, quiz: validation.data, diagnostics: lintQuiz(validation.data, options.file) };
 }

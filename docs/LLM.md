@@ -104,6 +104,8 @@ Which HTTP header specifies the media type of the request body?
 :::
 ```
 
+For a pattern, add a `/^...$/` item to `:::answers`. Always anchor it with `^` and `$`: an unanchored pattern matches anywhere in the answer. Escape a comma in a cloze answer as `\,` and a `::` in a matching pair's left side as `\::`.
+
 ### `long-answer` (keyword mode)
 
 ```markdown

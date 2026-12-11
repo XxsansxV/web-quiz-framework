@@ -105,10 +105,23 @@ function optionsBlock(
   return directive("options", items.join("\n"));
 }
 
+/** Escapes `\,` so the parser doesn't read it as an escaped comma. */
+function escapeBackslashComma(text: string): string {
+  return text.replace(/\\,/g, "\\\\,");
+}
+
+/** An accepted answer as a list item: `\/x/` keeps `/x/` from reading as a regex. */
+function answerText(answer: string): string {
+  const text = escapeBackslashComma(answer);
+  return text.startsWith("/") ? `\\${text}` : text;
+}
+
 function answersBlock(question: ShortAnswerQuestion): string {
   const parts: string[] = [];
   if (question.acceptedAnswers.length > 0) {
-    parts.push(question.acceptedAnswers.map((answer) => listItem("- ", answer)).join("\n"));
+    parts.push(
+      question.acceptedAnswers.map((answer) => listItem("- ", answerText(answer))).join("\n"),
+    );
   }
   if (question.regexPattern !== undefined) {
     parts.push(directive("regex", question.regexPattern));
@@ -178,14 +191,22 @@ function blankText(blank: ClozeQuestion["blanks"][number]): string {
   if (blank.placeholder !== undefined) {
     settings.push(`placeholder=${attributeValue(blank.placeholder)}`);
   }
-  const answers = blank.acceptedAnswers.join(", ");
+  // Commas separate answers, so a comma inside an answer is written as `\,`.
+  const answers = blank.acceptedAnswers
+    .map((answer) => escapeBackslashComma(answer).replace(/(?<!\\),/g, "\\,"))
+    .join(", ");
   return settings.length === 0 ? answers : `${answers} (${settings.join(" ")})`;
 }
 
 function pairItems(pairs: MatchingQuestion["pairs"]): string {
   return pairs
     .map((pair, index) =>
-      listItem("- ", `${pair.left} :: ${pair.right}`, idPrefix(pair.id, `pair-${index + 1}`)),
+      listItem(
+        "- ",
+        // The first `::` separates the sides, so one inside `left` is escaped.
+        `${pair.left.replace(/::/g, "\\::")} :: ${pair.right}`,
+        idPrefix(pair.id, `pair-${index + 1}`),
+      ),
     )
     .join("\n");
 }

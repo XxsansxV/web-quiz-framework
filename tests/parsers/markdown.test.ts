@@ -384,4 +384,97 @@ describe("Markdown <-> JSON parity", () => {
     ]);
     expect(question?.type === "ordering" && question.correctOrder).toBeUndefined();
   });
+
+  it("round-trips answers containing separators and Markdown punctuation", () => {
+    const jsonQuiz = parseJsonOrThrow(
+      JSON.stringify({
+        schemaVersion: "1.0",
+        id: "separators",
+        title: "Separators",
+        questions: [
+          {
+            id: "short",
+            type: "short-answer",
+            prompt: "Path?",
+            acceptedAnswers: ["/usr/bin/", "[x]", "2*3*4", "a, b", "C:\\path\\,x"],
+          },
+          {
+            id: "fill",
+            type: "cloze",
+            prompt: "{{n}}",
+            blanks: [{ id: "n", acceptedAnswers: ["1,000", "1 000", "f(x)"] }],
+          },
+          {
+            id: "pairs",
+            type: "matching",
+            prompt: "Match.",
+            pairs: [
+              { id: "p1", left: "`std::vector`", right: "C++ :: container" },
+              { id: "p2", left: "list", right: "Python" },
+            ],
+          },
+          {
+            id: "words",
+            type: "long-answer",
+            prompt: "Explain.",
+            gradingMode: "keyword",
+            keywords: [{ term: "f(x)" }, { term: "cache", weight: 2, caseSensitive: true }],
+          },
+        ],
+      }),
+    );
+    expect(parseMarkdownOrThrow(serializeQuizToMarkdown(jsonQuiz))).toEqual(jsonQuiz);
+  });
+
+  it("rejects regex flags that would be silently ignored", () => {
+    const quizWith = (heading: string, regex: string) =>
+      [
+        "---",
+        'schemaVersion: "1.0"',
+        "id: flags",
+        "title: Flags",
+        "---",
+        "",
+        heading,
+        "",
+        "P",
+        "",
+        ":::answers",
+        `- ${regex}`,
+        ":::",
+      ].join("\n");
+    const codes = (source: string) => {
+      const result = parseQuizMarkdown(source);
+      return result.ok ? [] : result.diagnostics.map((diagnostic) => diagnostic.code);
+    };
+    expect(codes(quizWith("## {#q1 type=short-answer}", "/^ab$/m"))).toContain(
+      "E_UNSUPPORTED_REGEX_FLAGS",
+    );
+    expect(codes(quizWith("## {#q1 type=short-answer caseSensitive=true}", "/^ab$/i"))).toContain(
+      "E_UNSUPPORTED_REGEX_FLAGS",
+    );
+    expect(codes(quizWith("## {#q1 type=short-answer}", "/^ab$/i"))).toEqual([]);
+  });
+
+  it("warns about unanchored regular expressions", () => {
+    const result = parseQuizJson(
+      JSON.stringify({
+        schemaVersion: "1.0",
+        id: "anchors",
+        title: "Anchors",
+        questions: [
+          { id: "loose", type: "short-answer", prompt: "Port?", regexPattern: "443" },
+          { id: "tight", type: "short-answer", prompt: "Port?", regexPattern: "^443$" },
+        ],
+      }),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({
+        severity: "warning",
+        code: "W_UNANCHORED_REGEX",
+        path: "questions[0].regexPattern",
+      }),
+    ]);
+  });
 });

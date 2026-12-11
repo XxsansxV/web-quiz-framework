@@ -215,8 +215,8 @@ function loadQuizzes(
       extname(file).toLowerCase() === ".md"
         ? parseQuizMarkdown(source, { file: displayPath })
         : parseQuizJson(source, { file: displayPath });
+    diagnostics.push(...result.diagnostics);
     if (!result.ok) {
-      diagnostics.push(...result.diagnostics);
       continue;
     }
     loaded.push({
