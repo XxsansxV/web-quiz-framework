@@ -26,6 +26,8 @@ import { wqfSanitizeSchema } from "./sanitize";
 export interface CompileQuizOptions {
   /** Directory of the quiz source file; relative media resolves against it. */
   sourceDir: string;
+  /** Media must stay inside this directory (defaults to `sourceDir`). */
+  assetRoot?: string;
   /** Defaults to the quiz's id/slug. */
   quizSlug?: string;
   /** URL prefix for media, relative to the quiz page (default `../../assets/media/<slug>/`). */
@@ -324,6 +326,7 @@ export async function compileQuiz(
     .use(rehypeMediaAssets, {
       quizSlug,
       sourceDir: options.sourceDir,
+      assetRoot: options.assetRoot ?? options.sourceDir,
       mediaUrlBase: options.mediaUrlBase ?? `../../assets/media/${quizSlug}/`,
       assets,
       issues,

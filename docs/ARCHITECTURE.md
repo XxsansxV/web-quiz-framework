@@ -70,7 +70,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
   1. `remark-parse` + `remark-gfm` (tables, strikethrough, task lists, autolinks)
   2. `remark-math` -> `rehype-katex` (inline `$...$` and block `$$...$$` LaTeX math)
   3. `@shikijs/rehype` (syntax-highlighted code blocks using CSS-variable dual light/dark themes—zero runtime JS required)
-  4. Relative asset pass: locates local media references in `<img>`, `<audio>`, `<video>`, `<source>`, validates that files exist, records copies for the generator, and rewrites URLs to hashed/relative paths. Missing local assets fail the build with a clear diagnostic.
+  4. Relative asset pass: locates local media references in `<img>`, `<audio>`, `<video>`, `<source>`, validates that files exist, records copies for the generator, and rewrites URLs to hashed/relative paths. Paths are URL-decoded and must be relative, resolve (after following symlinks) inside the quizzes directory, and have a media extension; anything else fails the build (`E_MEDIA_OUTSIDE_ROOT`, `E_MEDIA_TYPE`), as do missing files (`E_MEDIA_NOT_FOUND`).
   5. `rehype-sanitize`: Enforces a strict HTML allowlist (preserving KaTeX spans/MathML, Shiki `pre`/`code`/`span` style/class attributes, GFM tables, and safe media elements while stripping `<script>`, event handlers, `javascript:` URIs, `<iframe>`, etc.).
 - Outputs `CompiledQuiz` objects ready for static serialization.
 - Also exports `compileRichText()` for rendering arbitrary Markdown (the docs site) through the same sanitized pipeline.
@@ -306,6 +306,11 @@ dist/
 Because quizzes are authored in Markdown/JSON (potentially from external or LLM-generated sources) and rendered as compiled HTML, `src/content/` **always** runs `rehype-sanitize` as the final rehype plugin:
 - **Allowed**: Standard semantic text, GFM tables, lists, blockquotes, KaTeX MathML/HTML classes, Shiki `<pre>`/`<code>`/`<span>` styling attributes, `<figure>`, `<figcaption>`, `<img>`, `<audio>`, `<video>`, `<source>` (with `https:`, `http:`, or relative `./`/`../` URLs).
 - **Stripped**: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, inline `on*` event handlers, `javascript:` / `vbscript:` URLs, and arbitrary HTML attributes.
+
+### Build-Time File Safety
+Quiz files may come from untrusted sources, so the build never reads or publishes files outside the project:
+- Media and per-quiz `customCss` must resolve inside `quizzesDir`; per-quiz and site `customCss` must be `.css` files.
+- `wqf build` deletes and recreates `outDir`. It refuses (`E_UNSAFE_OUT_DIR`) when `outDir` is the filesystem root or home directory, contains the working directory, config directory, or `quizzesDir`, or is a non-empty directory not created by an earlier build (marked with a `.wqf-build` file).
 
 ### Client-Side Persistence (`localStorage`)
 Progress is stored locally per quiz under `wqf:progress:v1:<quizSlug>`:

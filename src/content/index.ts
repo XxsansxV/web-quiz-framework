@@ -1,4 +1,4 @@
-export { rehypeMediaAssets } from "./assets";
+export { isInsideDirectory, MEDIA_EXTENSIONS, rehypeMediaAssets } from "./assets";
 export type { MediaAsset, MediaAssetIssue, MediaAssetOptions } from "./assets";
 
 export { compileQuiz, compileRichText } from "./compiler";

@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -162,5 +162,70 @@ describe("compileQuiz", () => {
     expect(html).toContain('src="https://example.com/a.png"');
     expect(html).toContain('src="/assets/b.png"');
     expect(result.assets).toEqual([]);
+  });
+
+  describe("media path safety", () => {
+    function codes(result: { issues: { code: string }[] }): string[] {
+      return result.issues.map((issue) => issue.code);
+    }
+
+    it("rejects absolute paths and paths that leave the asset root", async () => {
+      const quizDir = join(dir, "quizzes");
+      mkdirSync(quizDir);
+      writeFileSync(join(dir, "secret.png"), "secret");
+      const quiz = quizWithPrompt(
+        ["![a](/etc/passwd.png)", "", "![b](../secret.png)", "", '<img src="../secret.png">'].join(
+          "\n",
+        ),
+      );
+      const result = await compileQuiz(quiz, { sourceDir: quizDir, assetRoot: quizDir });
+      expect(result.assets).toEqual([]);
+      expect(codes(result)).toEqual([
+        "E_MEDIA_OUTSIDE_ROOT",
+        "E_MEDIA_OUTSIDE_ROOT",
+        "E_MEDIA_OUTSIDE_ROOT",
+      ]);
+    });
+
+    it("rejects files that are not media", async () => {
+      writeFileSync(join(dir, "notes.txt"), "text");
+      const result = await compileQuiz(quizWithPrompt("![x](./notes.txt)"), { sourceDir: dir });
+      expect(result.assets).toEqual([]);
+      expect(codes(result)).toEqual(["E_MEDIA_TYPE"]);
+    });
+
+    it("rejects symlinks that lead outside the asset root", async () => {
+      const quizDir = join(dir, "quizzes");
+      mkdirSync(quizDir);
+      writeFileSync(join(dir, "outside.png"), "secret");
+      symlinkSync(join(dir, "outside.png"), join(quizDir, "link.png"));
+      const result = await compileQuiz(quizWithPrompt("![x](./link.png)"), {
+        sourceDir: quizDir,
+        assetRoot: quizDir,
+      });
+      expect(result.assets).toEqual([]);
+      expect(codes(result)).toEqual(["E_MEDIA_OUTSIDE_ROOT"]);
+    });
+
+    it("allows shared assets elsewhere inside the asset root", async () => {
+      mkdirSync(join(dir, "nested"));
+      mkdirSync(join(dir, "assets"));
+      writeFileSync(join(dir, "assets", "shared.png"), "png");
+      const result = await compileQuiz(quizWithPrompt("![x](../assets/shared.png)"), {
+        sourceDir: join(dir, "nested"),
+        assetRoot: dir,
+      });
+      expect(result.issues).toEqual([]);
+      expect(result.assets).toHaveLength(1);
+    });
+
+    it("finds files whose names contain spaces", async () => {
+      writeFileSync(join(dir, "my image.png"), "png");
+      const result = await compileQuiz(quizWithPrompt("![x](<./my image.png>)"), {
+        sourceDir: dir,
+      });
+      expect(result.issues).toEqual([]);
+      expect(result.assets[0]?.targetPath).toMatch(/-my-image\.png$/);
+    });
   });
 });

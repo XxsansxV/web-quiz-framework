@@ -166,7 +166,7 @@ Prompts, options, hints, explanations, sample answers, and rubric criteria suppo
 <video controls src="./assets/demo.mp4"></video>
 ```
 
-Relative media paths resolve against the quiz file's directory. Files are content-hashed, copied into the output site, and rewritten automatically. Everything is compiled and sanitized at build time, so the browser ships no Markdown, math, or highlighting runtime.
+Relative media paths resolve against the quiz file's directory and must stay inside `quizzesDir` (a shared `quizzes/assets/` folder is fine). Only image, audio, video, and caption files (`png`, `jpg`, `jpeg`, `gif`, `webp`, `avif`, `svg`, `mp3`, `ogg`, `oga`, `wav`, `m4a`, `mp4`, `m4v`, `webm`, `ogv`, `vtt`) are accepted. Files are content-hashed, copied into the output site, and rewritten automatically. Everything is compiled and sanitized at build time, so the browser ships no Markdown, math, or highlighting runtime.
 
 ### Question pools, variants & exam mode
 
@@ -221,7 +221,7 @@ The results screen also provides:
 | `title` | `"Web Quiz Framework"` | Site title |
 | `description` | `""` | Catalog subtitle |
 | `quizzesDir` | `"./quizzes"` | Where quiz files live |
-| `outDir` | `"./dist"` | Build output |
+| `outDir` | `"./dist"` | Build output (deleted and recreated on each build; must be empty or an earlier build's output) |
 | `basePath` | `"/"` | URL prefix (e.g. `"/my-repo/"` on GitHub Pages) |
 | `theme` | `"default"` | `default`, `minimal`, or `vibrant` |
 | `colorScheme` | `"auto"` | `auto` (browser preference), `light`, or `dark` |
@@ -257,7 +257,7 @@ Custom CSS wins without `!important` because it is appended to the last cascade 
 
 Core tokens include `--wqf-bg`, `--wqf-surface`, `--wqf-text`, `--wqf-accent`, `--wqf-correct`, `--wqf-partial`, `--wqf-incorrect`, `--wqf-radius-md`, and `--wqf-font-sans`.
 
-Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON; a string or an ordered array of paths) to load stylesheets only on that quiz's page - not on its catalog card. They are appended to `@layer wqf-overrides` after the site-level custom CSS. `settings.colorScheme` (or `theme`) can likewise override the site appearance for that quiz.
+Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON; a string or an ordered array of `.css` paths inside `quizzesDir`) to load stylesheets only on that quiz's page - not on its catalog card. They are appended to `@layer wqf-overrides` after the site-level custom CSS. `settings.colorScheme` (or `theme`) can likewise override the site appearance for that quiz.
 
 ### 8.1 Translating the UI
 
@@ -374,6 +374,10 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 | `E_UNKNOWN_OPTION_ID` | `correctOptionId(s)` must exist in `options` |
 | `E_RUBRIC_TOTAL_MISMATCH` | Rubric points must sum to the question's `points` |
 | `E_MEDIA_NOT_FOUND` | The relative image/audio/video path does not exist next to the quiz |
+| `E_MEDIA_OUTSIDE_ROOT` | Media paths must be relative and stay inside `quizzesDir` |
+| `E_MEDIA_TYPE` | Only image, audio, video, and `.vtt` files can be embedded |
+| `E_UNSAFE_OUT_DIR` | `outDir` would delete the project or an unrelated folder; pick an empty or dedicated folder |
+| `E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT` | A quiz's `customCss` must stay inside `quizzesDir` |
 | `E_DUPLICATE_SLUG` | Two quizzes resolve to the same `slug` (set an explicit `slug`) |
 | `E_CUSTOM_CSS_NOT_FOUND` | `customCss` in the config points at a missing file |
 | `E_JSON_SYNTAX` | Malformed JSON; the diagnostic includes line and column |

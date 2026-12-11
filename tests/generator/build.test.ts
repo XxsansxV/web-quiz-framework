@@ -456,4 +456,62 @@ describe("buildSite", () => {
     expect(result.ok).toBe(false);
     expect(result.diagnostics[0]?.code).toBe("E_QUIZZES_DIR_NOT_FOUND");
   });
+
+  describe("output directory safety", () => {
+    it("refuses an output directory that contains the project", async () => {
+      writeWorkspace(dir);
+      for (const outDir of [".", "..", "quizzes"]) {
+        const result = await buildSite({ cwd: dir, outDir });
+        expect(result.ok).toBe(false);
+        expect(result.diagnostics[0]?.code).toBe("E_UNSAFE_OUT_DIR");
+      }
+      expect(existsSync(join(dir, "quizzes", "alpha.json"))).toBe(true);
+    });
+
+    it("refuses a non-empty directory that no build created", async () => {
+      writeWorkspace(dir);
+      mkdirSync(join(dir, "dist"));
+      writeFileSync(join(dir, "dist", "keep.txt"), "important");
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      expect(result.diagnostics[0]?.code).toBe("E_UNSAFE_OUT_DIR");
+      expect(readFileSync(join(dir, "dist", "keep.txt"), "utf8")).toBe("important");
+    });
+
+    it("replaces its own earlier output", async () => {
+      writeWorkspace(dir);
+      expect((await buildSite({ cwd: dir })).ok).toBe(true);
+      expect(existsSync(join(dir, "dist", ".wqf-build"))).toBe(true);
+      expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    });
+  });
+
+  describe("per-quiz customCss safety", () => {
+    function writeQuizCss(customCss: string): void {
+      writeFileSync(
+        join(dir, "quizzes", "alpha.json"),
+        JSON.stringify({ ...alphaQuiz, customCss }),
+      );
+    }
+
+    it("rejects stylesheets outside the quizzes directory", async () => {
+      writeWorkspace(dir);
+      writeFileSync(join(dir, "outside.css"), "body{}");
+      writeQuizCss("../outside.css");
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      expect(result.diagnostics.map((entry) => entry.code)).toContain(
+        "E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT",
+      );
+    });
+
+    it("rejects files that are not stylesheets", async () => {
+      writeWorkspace(dir);
+      writeFileSync(join(dir, "quizzes", "secrets.env"), "TOKEN=x");
+      writeQuizCss("./secrets.env");
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      expect(result.diagnostics.map((entry) => entry.code)).toContain("E_QUIZ_CUSTOM_CSS_TYPE");
+    });
+  });
 });

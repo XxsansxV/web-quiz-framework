@@ -10,10 +10,11 @@ import {
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { dirname, extname, join, relative, resolve } from "node:path";
+import { homedir } from "node:os";
+import { dirname, extname, join, parse, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as viteBuild } from "vite";
-import { compileQuiz, type MediaAsset } from "../content";
+import { compileQuiz, isInsideDirectory, type MediaAsset } from "../content";
 import { issueToDiagnostic } from "../parsers/schema-diagnostics";
 import type { Diagnostic } from "../parsers/diagnostics";
 import { parseQuizJson } from "../parsers/json";
@@ -251,9 +252,43 @@ function uniqueBySlug(
   return unique;
 }
 
+/** Written into every output directory so later builds know it is safe to replace. */
+const BUILD_MARKER = ".wqf-build";
+
+/**
+ * Why `outDir` must not be deleted, or `undefined` when it is safe: it must not
+ * be the filesystem root or home directory, must not contain the project, and
+ * if it already has files they must come from an earlier build.
+ */
+function unsafeOutDirReason(outDir: string, protectedDirs: readonly string[]): string | undefined {
+  if (outDir === parse(outDir).root) {
+    return "it is the filesystem root";
+  }
+  if (outDir === resolve(homedir())) {
+    return "it is your home directory";
+  }
+  for (const dir of protectedDirs) {
+    if (isInsideDirectory(outDir, dir)) {
+      return `it contains ${dir}`;
+    }
+  }
+  if (!existsSync(outDir)) {
+    return undefined;
+  }
+  const entries = readdirSync(outDir);
+  const previousBuild =
+    entries.includes(BUILD_MARKER) ||
+    (entries.includes("index.html") && entries.includes("assets"));
+  if (entries.length > 0 && !previousBuild) {
+    return "it is not empty and was not created by wqf build";
+  }
+  return undefined;
+}
+
 async function compileQuizzes(
   quizzes: readonly LoadedQuiz[],
   cwd: string,
+  quizzesDir: string,
   diagnostics: Diagnostic[],
 ): Promise<CompiledQuizEntry[]> {
   const compiled: CompiledQuizEntry[] = [];
@@ -263,6 +298,7 @@ async function compileQuizzes(
       const result = await compileQuiz(entry.quiz, {
         quizSlug: entry.slug,
         sourceDir: dirname(entry.file),
+        assetRoot: quizzesDir,
       });
       for (const issue of result.issues) {
         diagnostics.push({
@@ -409,6 +445,15 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
   const customCssContents: string[] = [];
   for (const customCssFile of toPathList(config.customCss)) {
     const customCssPath = resolve(configDir, customCssFile);
+    if (extname(customCssPath).toLowerCase() !== ".css") {
+      diagnostics.push({
+        severity: "error",
+        code: "E_CUSTOM_CSS_TYPE",
+        message: `customCss must be a .css file: ${customCssPath}`,
+        file: customCssPath,
+      });
+      continue;
+    }
     if (!existsSync(customCssPath)) {
       diagnostics.push({
         severity: "error",
@@ -489,6 +534,17 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     return { ok: false, outDir, quizzes: 0, diagnostics };
   }
 
+  const outDirProblem = unsafeOutDirReason(outDir, [cwd, configDir, quizzesDir]);
+  if (outDirProblem !== undefined) {
+    diagnostics.push({
+      severity: "error",
+      code: "E_UNSAFE_OUT_DIR",
+      message: `Refusing to use ${outDir} as the output directory: ${outDirProblem}. The build deletes and recreates it.`,
+      file: outDir,
+    });
+    return { ok: false, outDir, quizzes: 0, diagnostics };
+  }
+
   const files = discoverQuizFiles(quizzesDir, diagnostics);
   const loaded = uniqueBySlug(loadQuizzes(files, cwd, diagnostics), cwd, diagnostics);
 
@@ -502,6 +558,24 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     const contents: string[] = [];
     for (const cssFile of cssFiles) {
       const quizCssPath = resolve(dirname(entry.file), cssFile);
+      if (extname(quizCssPath).toLowerCase() !== ".css") {
+        diagnostics.push({
+          severity: "error",
+          code: "E_QUIZ_CUSTOM_CSS_TYPE",
+          message: `Per-quiz customCss must be a .css file: ${cssFile}`,
+          file: displayPath,
+        });
+        continue;
+      }
+      if (!isInsideDirectory(quizzesDir, quizCssPath)) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT",
+          message: `Per-quiz customCss "${cssFile}" points outside the quizzes directory (${quizzesDir})`,
+          file: displayPath,
+        });
+        continue;
+      }
       if (!existsSync(quizCssPath)) {
         diagnostics.push({
           severity: "error",
@@ -527,13 +601,14 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     }
   }
 
-  const compiled = await compileQuizzes(loaded, cwd, diagnostics);
+  const compiled = await compileQuizzes(loaded, cwd, quizzesDir, diagnostics);
   if (diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
     return { ok: false, outDir, quizzes: compiled.length, diagnostics };
   }
 
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
+  writeFileSync(join(outDir, BUILD_MARKER), "Generated by web-quiz-framework; safe to delete.\n");
 
   const frameworkRoot = fileURLToPath(new URL("../../", import.meta.url));
   try {
