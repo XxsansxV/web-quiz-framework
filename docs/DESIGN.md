@@ -11,7 +11,7 @@ This document specifies the learner experience, accessibility requirements, feed
 - **Controls**:
   - Instant search box filtering by title, description, or tags.
   - A single **Filters** menu containing category, difficulty (`beginner` / `intermediate` / `advanced`), and tag selects. Enabled filters appear beside it as removable chips with `✕` buttons (plus **Clear all**).
-  - A **Settings** button (shared with the quiz runner) offering appearance (`Auto` / `Light` / `Dark`, persisted in `localStorage`) and the default feedback mode applied to newly started quizzes.
+  - A **Settings** button (shared with the quiz runner) that opens the settings dialog with appearance (`Auto` / `Light` / `Dark`, persisted in `localStorage`), the default feedback mode applied to newly started quizzes, and a confirmed **Clear all local data** action.
 - **Quiz Cards**:
   - Display title, description, category/difficulty badge, question count, estimated minutes, and tags.
   - Read `wqf:progress:v1:<quizSlug>` from `localStorage` to display live learner status:
@@ -24,10 +24,12 @@ This document specifies the learner experience, accessibility requirements, feed
 
 ### 1.2 Quiz Runner (`quizzes/<slug>/index.html`)
 - **Top Bar**: Exit control (returns to the catalog), quiz title, optional exam countdown (`timeLimitSeconds`), and a **Settings** button on the right.
-- **Settings Popover** (top right; closes on outside click or `Escape`):
+- **Settings dialog** (a native `<dialog>` modal, shown as a bottom sheet on narrow screens; closes with its `✕` button, a backdrop click, or `Escape`):
   - **Appearance**: `Auto` (follows the browser/OS preference), `Light`, or `Dark`, persisted in `localStorage`.
   - **Feedback**: `Immediate` or `Deferred` (when `settings.allowFeedbackModeToggle` is `true`), each with a one-line description of what it does.
-- **Intro Screen**: When `quiz.intro` exists and there is no saved progress, the quiz opens on a dedicated intro page (title, metadata, rich intro content) with a **Start test** button. Resuming saved progress skips it.
+  - **Print / handout**: renders every question and opens the print dialog.
+  - **Saved data**: confirmed **Clear this quiz's data** and **Clear all local data** actions.
+- **Intro Screen**: When `quiz.intro` exists, the quiz opens on a dedicated intro page (title, metadata, rich intro content). It shows **Start test**, or **Resume test** plus **Start over** when there is saved progress, and a **Study with flashcards** button. Quizzes without an intro open straight into answering; a completed attempt opens on the results screen.
 - **Focused Workspace**: While taking the test, the interface shows only the question area and a sidebar—no catalog navigation.
   - **Sidebar** (sticky; stays in place while long questions scroll): question navigator with per-question state, progress bar, answered count, and the **Finish & View Results** / **Submit Quiz** action.
   - `"paginated"` (default): focused single-question card with `Previous` / `Next question` buttons.
@@ -36,10 +38,10 @@ This document specifies the learner experience, accessibility requirements, feed
 - **Question pools**: questions sharing a `pool` are alternates; each attempt presents `settings.pools[pool]` of them (default `1`). The seeded draw is persisted with the attempt so reloads keep the same questions and retries rotate them.
 - **Exam timer**: when `settings.timeLimitSeconds` is set, the countdown starts when answering begins, is shown in the top bar (red under a minute), survives reloads, and auto-submits at zero.
 - **Hints**: Questions with a `hint` display a **Show Hint** toggle button. Opening a hint never deducts points in v1.
-- **Study & print**: The intro and sidebar offer a spaced-repetition **flashcard** mode, and the settings menu has a **Print / handout** action that renders every question before opening the print dialog (with a dedicated print stylesheet).
+- **Study & print**: The intro and results screens offer a spaced-repetition **flashcard** mode (not the answering sidebar), and the settings dialog has a **Print / handout** action that renders every question before opening the print dialog (with a dedicated print stylesheet).
 
 ### 1.3 Immediate vs. Deferred Feedback & Mid-Quiz Switching
-The mode is chosen from the **Settings** popover, which explains each option. The framework prioritizes **non-destructive feedback switching** so learners can change modes at any point without losing work:
+The mode is chosen from the **Settings** dialog, which explains each option. The framework prioritizes **non-destructive feedback switching** so learners can change modes at any point without losing work:
 
 - **In `immediate` mode**:
   - Each question provides a **Check Answer** button (for `long-answer` in `self-assessment` mode, **Reveal Sample Answer & Rubric**).
@@ -76,6 +78,7 @@ The mode is chosen from the **Settings** popover, which explains each option. Th
 - **Performance by tag**: earned/max points per question tag, weakest first.
 - **Attempt history** (last 20) with JSON/CSV export, and a **Copy share link** action that encodes the attempt summary into the URL fragment (`#wqf-result=...`) for a read-only shared view.
 - **Missed-question queue**: non-correct questions are persisted in `localStorage`, removed once answered correctly, and surfaced as a badge on the catalog card.
+- **Study with flashcards**: opens the spaced-repetition flashcard mode for this quiz.
 - **Shared results**: a share link encodes the attempt summary (scores plus per-question status, never answers) in the URL fragment; opening it renders a read-only shared result with a link to take the quiz.
 
 ---
@@ -92,7 +95,7 @@ Every interactive control must be fully operable via **keyboard only**, follow s
 | `short-answer` | Labeled `<input type="text">` (`aria-label` / `<label>`) with `Enter` triggering **Check Answer** in `immediate` mode (when appropriate). Displays subtle normalization hint only if `caseSensitive` is `true`. |
 | `long-answer` | Labeled `<textarea>` with live `aria-live="polite"` word counter when `minWords`/`maxWords` are configured. Self-assessment rubric checkboxes are standard keyboard-focusable `<input type="checkbox">` elements. |
 | `ordering` | Each item card includes explicit keyboard-focusable **Move Up (`↑`)** and **Move Down (`↓`)** `<button>` controls with descriptive `aria-label` (e.g., `"Move 'Validate schema' up to position 2"`), plus pointer drag-and-drop with a visible handle, a FLIP slide animation when items swap, and a live region announcing the new position (`"Moved to position 2 of 4"`). Never drag-and-drop only. |
-| `matching` | Two-column card layout (stacks cleanly on mobile `< 640px`). Select a left card, then a right card (shuffled values plus distractors); each right value is used once and matched cards show their pair index. Cards are native `<button>`s, so `Tab`/`Enter`/`Space` work and arrow keys move focus within a column. |
+| `matching` | Two-column card layout on wide screens; at `<= 640px` it becomes an accordion showing one left item at a time with its right-side choices underneath. Select a left card, then a right card (shuffled values plus distractors); each right value is used once and matched cards show their pair index. Cards are native `<button>`s, so `Tab`/`Enter`/`Space` work and arrow keys move focus within a column. |
 | `terminal-output` | Terminal transcript in a monospace block (with a shell prompt) followed by radio output cards. Keyboard behavior matches `single-choice`. |
 | `cloze` | Inline text inputs interleaved with the prompt text. Each input is labelled `Blank N`; `Arrow Up`/`Arrow Down` move between blanks while `Tab` leaves the question. |
 
@@ -105,6 +108,8 @@ Every interactive control must be fully operable via **keyboard only**, follow s
 - `Ctrl`/`Cmd + Enter` goes to the next question; `Shift + Enter` goes to the previous one.
 
 Radio and checkbox controls are custom-drawn (not just accent-colored native inputs) with clear checked, focus-visible, hover, and disabled states.
+
+**Touch:** `:hover` styles apply only under `@media (hover: hover) and (pointer: fine)`, so taps don't leave cards stuck in a hover state; `:active` and `:focus-visible` feedback still apply. When the shown question changes (previous/next, navigator, layout switch), the new card scrolls into view.
 
 ---
 
@@ -122,7 +127,7 @@ All styles are scoped with `.wqf-` classes and structured with CSS `@layer` so u
 - `wqf-base`: Typography, spacing rhythm, container layout, focus rings.
 - `wqf-components`: Quiz cards, option rows, ordering buttons, matching grid, progress bar, badges, catalog filters.
 - `wqf-theme`: Preset overrides (`[data-wqf-theme="minimal"]`, `[data-wqf-theme="vibrant"]`).
-- `wqf-overrides`: User-supplied `customCss` file from `quiz.config.json` is automatically wrapped or appended into `@layer wqf-overrides`.
+- `wqf-overrides`: Site-level `customCss` from `quiz.config.json`, then any per-quiz `customCss` (each a path or an ordered array of paths), concatenated inside `@layer wqf-overrides`.
 
 ### 3.2 Core Design Tokens (`--wqf-*`)
 
@@ -156,7 +161,7 @@ Every preset supports both **light** and **dark** modes:
 3. **`vibrant`**: Bold rounded geometry, saturated gradient header accents, expressive feedback badges, and lively option states.
 
 ### 3.4 Customizing via `quiz.config.json`
-Site authors can configure global theme defaults and inject a custom stylesheet:
+Site authors can configure global theme defaults and inject custom stylesheets (`customCss` accepts one path or an ordered array). A quiz can override the site with `settings.theme` (where `"default"` inherits the site theme) and `settings.colorScheme`:
 
 ```json
 {

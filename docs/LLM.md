@@ -20,7 +20,8 @@ Rules:
 - Each question starts with a level-2 heading ending in an attribute block:
   ## Title {#unique-id type=<question type> points=<number>}
 - Put the question prompt as Markdown between the heading and the directives.
-- Use :::options for choice types, :::answers for short-answer, :::order for ordering,
+- Use :::options for choice types and terminal-output (which also needs command="..." on
+  the heading), :::answers for short-answer, :::order for ordering,
   :::pairs and :::distractors for matching, :::blanks for cloze, and
   :::sample-answer / :::rubric for long-answer self-assessment.
 - Every choice question needs at least 2 options; mark correct options with [x].

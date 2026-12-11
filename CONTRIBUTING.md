@@ -64,7 +64,7 @@ Update all affected layers in one change:
 3. `src/content/compiler.ts` (compile any rich-text field).
 4. `src/engine/` (grading, shuffling, answer validation).
 5. `src/client/components/questions/` (component, accessibility, review rendering).
-6. `docs/SCHEMA.md` and `docs/DESIGN.md` (and `README.md` if the type list changes).
+6. `docs/SCHEMA.md` and `docs/DESIGN.md` (plus `README.md`, `docs/GUIDE.md`, and `docs/LLM.md` if the type list or Markdown syntax changes).
 7. Tests: schema, Markdown/JSON parity, grading edge cases, UI behavior.
 
 ### Changing CLI flags or commands
@@ -91,7 +91,7 @@ Update the theme CSS files and `docs/DESIGN.md`.
 
 ## Commits and Pull Requests
 
-- Keep commits focused and describe the behavior change (this repo's history prefixes AI-authored commits with `(ft. OpenCode)`).
+- Keep commits focused and describe the behavior change (AI-authored commits are prefixed with the tool that wrote them, e.g. `(ft. OpenCode)` or `(ft. Claude)`).
 - Reference the phase or doc section when relevant.
 - Include docs and tests with the implementation, not as a follow-up.
 - Do not commit build output (`bin/`, `dist/`, `examples/dist/`, coverage or Playwright artifacts) — they are gitignored.

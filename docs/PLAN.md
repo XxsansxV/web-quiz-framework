@@ -93,6 +93,7 @@ Tracked after the v1 phases completed. Every item recorded below is complete unl
 - [x] **Docs site UX** - heading anchors, a per-page table of contents, previous/next links, search, and code copy buttons.
 - [x] **Authoring/tutorial content** - `TUTORIAL.md`, `FAQ.md`, and worked examples.
 - [x] **API reference** - generated TypeDoc reference for the client, engine, and schema entry points (`npm run build:api`).
+- [x] **Docs consistency pass** - README, AGENTS, CONTRIBUTING, and `docs/*` re-checked against the source (settings dialog, flashcard entry points, all 9 types in Markdown docs, file tree, diagnostics format, Markdown-only field limits).
 - [x] **Docs navigation cleanup** - short labels via `NAV_LABELS` (`Home`, `Tutorial`, `Guide`, `LLM prompting`, `FAQ`, `Schema`, `Design`, `Architecture`, `Plan`, `Agents`, `Contributing`) grouped under *Getting started*, *Authoring*, *Internals*, and *Project*; active highlighting, global search, and the mobile layout still work.
 
 ### Site Polish

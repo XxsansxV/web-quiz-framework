@@ -24,11 +24,13 @@ Inside this repository the CLI runs through `npm run dev -- <command>` (for exam
 
 ```text
 my-quiz-site/
+├── package.json            # dev/build/validate scripts, pinned framework version
+├── .gitignore              # node_modules/ and dist/
 ├── quiz.config.json        # Site configuration
 ├── quizzes/                # One .json or .md file per quiz
 │   ├── welcome.json
 │   ├── welcome.md
-│   └── assets/             # Local media referenced by quizzes
+│   └── assets/             # Local media referenced by quizzes (create as needed)
 │       └── diagram.png
 ├── styles/
 │   └── custom.css          # Optional user overrides
@@ -100,14 +102,14 @@ Compiling Markdown, math, and code at build time removes heavy parsers from the 
 ```
 
 - `#id` (required) sets the question id.
-- `type` (required): `single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, or `matching`.
+- `type` (required): `single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, `matching`, `terminal-output`, or `cloze`.
 - Optional: `points`, `scoring=exact|partial`, `grading=self-assessment|keyword`, `caseSensitive`, `trim`, `normalizeWhitespace`, `minWords`, `maxWords`, `pool`, `command`, `shell`, `tags=a,b`, `answer=true|false`.
 
 ### Directives
 
 | Directive | Used by | Contents |
 | --- | --- | --- |
-| `:::options` | `single-choice`, `multi-select`, `true-false` | Task list: `- [x] Correct`, `- [ ] Incorrect` |
+| `:::options` | `single-choice`, `multi-select`, `true-false`, `terminal-output` | Task list: `- [x] Correct`, `- [ ] Incorrect` |
 | `:::answers` | `short-answer` | Bullet list of accepted answers; nested `:::regex` for a pattern |
 | `:::sample-answer` | `long-answer` | Markdown model answer |
 | `:::rubric` | `long-answer` | `- [2] Criterion` |
@@ -119,7 +121,9 @@ Compiling Markdown, math, and code at build time removes heavy parsers from the 
 | `:::hint` | any | Markdown hint |
 | `:::explanation` | any | Markdown explanation |
 
-List items in `:::options`, `:::order`, `:::pairs`, and `:::rubric` accept an optional `{#id}` prefix when you need a custom element id.
+List items in `:::options`, `:::order`, `:::pairs`, `:::rubric`, and `:::blanks` accept an optional `{#id}` prefix when you need a custom element id (for `:::blanks` it must match the `{{id}}` marker in the prompt).
+
+A few fields have no Markdown syntax (`placeholder`, per-blank cloze options, explicit `correctOrder`); see [SCHEMA.md](./SCHEMA.md) §5.2.
 
 ## 4. Authoring a Quiz in JSON
 

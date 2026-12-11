@@ -31,6 +31,8 @@ cd my-quiz-site
 
 ```text
 my-quiz-site/
+├── package.json
+├── .gitignore
 ├── quiz.config.json
 ├── quizzes/
 │   ├── welcome.json

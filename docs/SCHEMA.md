@@ -38,7 +38,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `showCorrectAnswer` | `boolean` | `true` | Whether to reveal the correct answer alongside feedback/review. |
 | `allowRetry` | `boolean` | `true` | Whether the learner can restart/retry the quiz after completion. |
 | `layout` | `"paginated" \| "scroll"` | `"paginated"` | One question at a time (`"paginated"`) or single scrollable page (`"scroll"`). |
-| `theme` | `"default" \| "minimal" \| "vibrant"` | `"default"` | Optional per-quiz theme override (defaults to site config). |
+| `theme` | `"default" \| "minimal" \| "vibrant"` | `"default"` | Per-quiz theme override. `"default"` means "inherit the site `theme`", so a quiz cannot force the `default` preset on a site configured with another one. |
 | `colorScheme` | `"auto" \| "light" \| "dark"` | `undefined` | Optional per-quiz appearance override (falls back to site config). |
 | `timeLimitSeconds` | `number` | `undefined` | Optional whole-quiz countdown (exam mode); the attempt auto-submits at zero. |
 | `pools` | `Record<string, number>` | `{}` | Questions drawn per named pool each attempt (default `1` for each named pool). |
@@ -186,8 +186,8 @@ Open-ended written response graded entirely client-side via either interactive *
 - **Fields**:
   - `gradingMode`: `"self-assessment" | "keyword"` (default `"self-assessment"`).
   - `sampleAnswer`: `string` (required when `gradingMode === "self-assessment"`, optional for `"keyword"`) — Rich Markdown model response shown after submission / during self-review.
-  - `rubric`: `{ id: string; criterion: string; points: number }[]` (optional; used in `"self-assessment"` mode). If provided, `sum(rubric[].points)` should match or scale cleanly; specifically, Zod requires `rubric[].points > 0` and validates `sum(rubric[].points) === question.points` when `rubric` is specified.
-  - `keywords`: `{ term: string; weight?: number; caseSensitive?: boolean }[]` (required and non-empty when `gradingMode === "keyword"`). `weight` defaults to `1` (`> 0`).
+  - `rubric`: `{ id: string; criterion: string; points: number }[]` (optional; used in `"self-assessment"` mode). Every `rubric[].points` must be `> 0`, and `sum(rubric[].points)` must equal `question.points`.
+  - `keywords`: `{ term: string; weight?: number; caseSensitive?: boolean }[]` (required and non-empty when `gradingMode === "keyword"`). `weight` defaults to `1` (`> 0`); `caseSensitive` defaults to `false`.
   - `minWords`: `number` (optional, integer `>= 0`).
   - `maxWords`: `number` (optional, integer `>= minWords`).
   - `placeholder`: `string` (optional).
@@ -341,7 +341,7 @@ Fill-in-the-blank prompt. `prompt` contains `{{blankId}}` markers where inputs a
 Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attribute blocks** + **CommonMark container directives (`:::name`)**. Using `:::directive` blocks guarantees that bullet lists, numbered lists, code blocks, math, and tables inside a question's `prompt` never collide with answer definitions.
 
 ### 5.1 Document Structure
-1. **YAML Frontmatter (`--- ... ---`)**: Mirrors top-level `QuizDocument` metadata (`schemaVersion: "1.0"`, `id`, `title`, `description`, `category`, `difficulty`, `tags`, `author`, `estimatedMinutes`, `settings`).
+1. **YAML Frontmatter (`--- ... ---`)**: Mirrors top-level `QuizDocument` metadata (`schemaVersion: "1.0"`, `id`, `slug`, `title`, `description`, `category`, `difficulty`, `tags`, `author`, `estimatedMinutes`, `customCss`, `settings`). `intro` and `questions` come from the document body, not the frontmatter.
 2. **Optional Intro**: Any Markdown content between frontmatter and the first `##` question heading becomes `quiz.intro`.
 3. **Questions**: Each question starts with a level-2 heading ending with an attribute block:
    ```markdown
@@ -352,20 +352,22 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
    - Key-value attributes inside `{...}` map to question configuration:
      - `type=...` (required; one of the question types)
      - `points=2` (optional, default `1`)
-     - `scoring=partial|exact` (for `multi-select`, `ordering`, `matching`)
+     - `scoring=partial|exact` (for `multi-select`, `ordering`, `matching`, `cloze`)
      - `grading=self-assessment|keyword` (for `long-answer`)
      - `caseSensitive=true|false`, `trim=true|false`, `normalizeWhitespace=true|false` (for `short-answer`)
      - `minWords=15`, `maxWords=300` (for `long-answer`)
-     - `command="echo hi"`, `shell=zsh` (for `terminal-output`)
+     - `answer=true|false` (for `true-false`; alternative to `:::options`)
+     - `command="echo hi"` (required), `shell=zsh` (for `terminal-output`)
      - `pool=security` (question pool membership)
      - `tags=http,basics` (comma-separated)
+   - Any other attribute is rejected with `E_UNKNOWN_ATTRIBUTE`.
    - Any Markdown inside the question block outside `:::directive` containers becomes `question.prompt`.
 
 ### 5.2 Directive Containers
 
 | Directive | Used By | Syntax Inside Container |
 | --- | --- | --- |
-| `:::options` | `single-choice`, `multi-select`, `true-false` | GFM task list: `- [x] Correct` / `- [ ] Incorrect`. Optional custom option ID prefix `{#optId}` or auto-assigned `opt-1`, `opt-2`, ... For `true-false`, exact 2 items map to `labels` and `correctAnswer`. |
+| `:::options` | `single-choice`, `multi-select`, `true-false`, `terminal-output` | GFM task list (exactly one `[x]` for `single-choice`, `true-false`, and `terminal-output`): `- [x] Correct` / `- [ ] Incorrect`. Optional custom option ID prefix `{#optId}` or auto-assigned `opt-1`, `opt-2`, ... For `true-false`, exact 2 items map to `labels` and `correctAnswer`. |
 | `:::answers` | `short-answer` | Bullet list of accepted answers (`- Content-Type`). Optional `:::regex` container or `/pattern/` item for `regexPattern`. |
 | `:::blanks` | `cloze` | Bullet list mapping blank ids to accepted answers: `- {#port} 443, https`. |
 | `:::sample-answer` | `long-answer` | Arbitrary rich Markdown for `sampleAnswer`. |
@@ -381,6 +383,8 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
 
 > **List item ids**: Inside `:::options`, `:::order`, `:::pairs`, `:::rubric`, and `:::blanks`, a list item may start with an optional `{#id}` prefix to control the generated element id (e.g. `- [x] {#opt-a} Answer`, `1. {#step-1} First`, `- {#p1} left :: right`, `- [2] {#r1} Criterion`, `- {#port} 443`). Ids are auto-assigned (`opt-1`, `item-1`, `pair-1`, `r1`, `blank-1`) when omitted. For `cloze`, the id must match a `{{id}}` marker in the prompt and is used in the input's accessible name.
 
+> **Fields without Markdown syntax**: `placeholder` (`short-answer`, `long-answer`), per-blank `caseSensitive` and `placeholder` (`cloze`, whose Markdown blanks are always case-insensitive), and an explicit `correctOrder` (`ordering`; write the `:::order` list in the correct order instead) can only be set in `.json`. Use JSON when a quiz needs them.
+
 ### 5.3 Complete End-to-End Markdown Example
 
 ```markdown
@@ -388,7 +392,7 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
 schemaVersion: "1.0"
 id: web-fundamentals-demo
 title: Web Fundamentals & Tooling Quiz
-description: Demonstrates all 7 graded question types and rich content.
+description: Demonstrates all 9 question types and rich content.
 category: Web Engineering
 difficulty: beginner
 tags:
@@ -485,6 +489,24 @@ Match each CLI command to its purpose:
 :::distractors
 - Starts a hosted SQL database
 :::
+
+## Echo Output {#q8 type=terminal-output points=1 command="echo hello"}
+
+What does this command print?
+
+:::options
+- [x] `hello`
+- [ ] `echo hello`
+:::
+
+## HTTPS Port {#q9 type=cloze points=2}
+
+The default HTTPS port is {{port}} and its URL scheme is {{scheme}}.
+
+:::blanks
+- {#port} 443
+- {#scheme} https
+:::
 ```
 
 ---
@@ -494,8 +516,8 @@ Match each CLI command to its purpose:
 Every validation failure emits a structured diagnostic containing file path, source location (line/column when available), machine code, JSON path, and human-readable fix message:
 
 ```text
-quizzes/intro.md:42:1  error [E_INVALID_OPTION_COUNT]  questions[2].options
-  "single-choice" requires at least 2 options (found 1).
+quizzes/intro.md:42:1  error  [E_TOO_SMALL]  questions[2].options
+  "single-choice" requires at least 2 options
 ```
 
 Key cross-field invariants enforced by Zod `.superRefine()`:

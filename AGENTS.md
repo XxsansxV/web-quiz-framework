@@ -58,14 +58,14 @@ Whenever you modify or extend a core contract, update **all** affected layers to
 
 - **Adding or modifying a question field or type**:
   1. `src/schema/` (Zod definition + regenerate `schemas/quiz.schema.json`)
-  2. `src/parsers/markdown.ts` (directive/attribute parsing & serialization in `convert`)
+  2. `src/parsers/markdown.ts` (directive/attribute parsing) and `src/parsers/serializer.ts` (Markdown output for `convert`)
   3. `src/content/` (compile any new rich-content fields)
   4. `src/engine/` (grading logic, shuffle handling, validation of answer payloads)
   5. `src/client/` (question component + accessibility + review rendering)
-  6. `docs/SCHEMA.md` (canonical JSON + Markdown spec) and `docs/DESIGN.md` (if UX changed)
+  6. `docs/SCHEMA.md` (canonical JSON + Markdown spec) and `docs/DESIGN.md` (if UX changed); `README.md`, `docs/GUIDE.md`, and `docs/LLM.md` when the type list or Markdown syntax changes
   7. Unit tests covering schema, `.md` parity, grading formulas, and UI behavior
 - **Adding or changing a CLI flag/command**:
-  - Update `src/cli/`, `README.md`, and `docs/ARCHITECTURE.md`.
+  - Update `src/cli/`, `README.md`, `docs/ARCHITECTURE.md`, and `docs/GUIDE.md`.
 - **Adding or changing a `--wqf-*` token or theme preset**:
   - Update theme CSS files and `docs/DESIGN.md`.
 - **Completing a roadmap milestone**:

@@ -90,13 +90,13 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 
 ### `src/client/` — Preact Runtime UI
 - Lightweight Preact + TSX UI compiled via Vite into static browser bundles:
-  - **Catalog / Index App**: Search, a combined filter menu with removable chips, settings menu (appearance + default feedback mode), logo/footer support, and quiz cards with progress, best-score, review badges, and an expandable source viewer.
-  - **Quiz Runner App**: Focused workspace with intro page, sticky side navigator, top-bar exit/settings, exam countdown, immediate/deferred feedback, paginated or scroll layouts, hints, print mode, per-question checking, self-assessment review, and results/review.
+  - **Catalog / Index App**: Search, a combined filter menu with removable chips, a settings dialog (appearance, default feedback mode, clear all local data), logo/footer support, and quiz cards with progress, best-score, review badges, and an expandable source viewer.
+  - **Quiz Runner App**: Focused workspace with intro page, sticky side navigator, a top bar with exit and a settings dialog (appearance, feedback mode, print, clear data), exam countdown, immediate/deferred feedback, paginated or scroll layouts, hints, print mode, per-question checking, self-assessment review, and results/review.
   - **Question Components**: Dedicated, keyboard-accessible components for every type.
-  - **Flashcard App**: Spaced-repetition study mode backed by `src/client/srs.ts`.
+  - **Flashcard App**: Spaced-repetition study mode backed by `src/client/srs.ts`, launched from the intro and results screens.
 - Reads pre-compiled `CompiledQuiz` JSON embedded in `<script type="application/json" id="wqf-quiz-data">` (or fetched from sibling JSON) so each quiz page loads instantaneously with no runtime Markdown/KaTeX/Shiki compilation.
 - Supporting client modules: `i18n.tsx` (message catalogue + overrides), `storage.ts` (`localStorage` contracts), `srs.ts`, `share.ts`, and `useColorScheme.ts`.
-- Also ships an embeddable API: `useQuiz`, `QuizProvider`, `useQuizContext`, and the UI components are exported from the package (`web-quiz-framework`, plus `./engine` and `./schema` subpaths) so other Preact/React sites can reuse the client and pure engine.
+- Also ships an embeddable API: `QuizPlayer` (a compact batteries-included player), `useQuiz`, `QuizProvider`, `useQuizContext`, and the UI components are exported from the package (`web-quiz-framework`, plus `./engine` and `./schema` subpaths) so other Preact/React sites can reuse the client and pure engine.
 
 ### `src/generator/` — Static Site Generator, Exporters & Dev Server
 - Loads `quiz.config.json` (defaults applied if omitted; paths resolve relative to the config file).
@@ -145,10 +145,12 @@ web-quiz-framework/
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── DESIGN.md
+│   ├── FAQ.md
 │   ├── GUIDE.md
 │   ├── LLM.md
 │   ├── PLAN.md
-│   └── SCHEMA.md
+│   ├── SCHEMA.md
+│   └── TUTORIAL.md
 ├── schemas/
 │   └── quiz.schema.json          # Generated from the Zod schema
 ├── examples/
@@ -163,6 +165,7 @@ web-quiz-framework/
 ├── src/
 │   ├── cli/
 │   │   ├── index.ts
+│   │   ├── version.ts
 │   │   └── commands/
 │   │       ├── build.ts
 │   │       ├── convert.ts
@@ -222,6 +225,7 @@ web-quiz-framework/
 │   │   ├── components/
 │   │   │   ├── CatalogApp.tsx
 │   │   │   ├── QuizApp.tsx
+│   │   │   ├── QuizPlayer.tsx
 │   │   │   ├── ResultsView.tsx
 │   │   │   ├── SharedResultView.tsx
 │   │   │   ├── FlashcardApp.tsx
@@ -231,6 +235,7 @@ web-quiz-framework/
 │   │   │   ├── RichContent.tsx
 │   │   │   └── questions/
 │   │   └── styles/
+│   │       ├── index.css            # Entry that imports the layers below
 │   │       ├── layers.css
 │   │       ├── tokens.css
 │   │       ├── base.css

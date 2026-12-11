@@ -99,7 +99,7 @@ All contributors—human or AI agent—should read the documentation below befor
 - **Schema & Validation**: Zod + generated JSON Schema (`schemas/quiz.schema.json`)
 - **Markdown & Rich Content**: `unified`, `remark-parse`, `remark-frontmatter`, `remark-gfm`, `remark-directive`, `remark-math`, `rehype-katex`, `@shikijs/rehype`, `rehype-sanitize`
 - **Client UI**: Preact + pure framework-agnostic TypeScript engine (`src/engine/`)
-- **Embeddable API**: `useQuiz`, `QuizProvider`, `useQuizContext`, plus component and engine subpath exports (`web-quiz-framework`, `./engine`, `./schema`, `./styles.css`)
+- **Embeddable API**: `QuizPlayer`, `useQuiz`, `QuizProvider`, `useQuizContext`, and the question components, plus subpath exports (`web-quiz-framework`, `./client`, `./engine`, `./schema`, `./styles.css`)
 - **Build & Test**: Vite, `tsup` / `tsc`, Vitest, Playwright
 
 ---
