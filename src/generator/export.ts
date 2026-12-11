@@ -21,8 +21,10 @@ function escapeXml(value: string): string {
 }
 
 function csvField(value: string | number): string {
-  const text = String(value);
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  const raw = String(value);
+  // A leading =, +, -, or @ makes spreadsheets evaluate the cell as a formula.
+  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 /** Human-readable correct answer for exports and handouts. */

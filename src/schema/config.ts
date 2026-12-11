@@ -8,6 +8,9 @@ export type ThemeName = (typeof THEME_NAMES)[number];
 export const COLOR_SCHEMES = ["auto", "light", "dark"] as const;
 export type ColorScheme = (typeof COLOR_SCHEMES)[number];
 
+/** Footer links may be http(s), mailto, or relative URLs (no `javascript:` etc.). */
+const SAFE_LINK = /^(?:https?:|mailto:|(?![a-zA-Z][a-zA-Z0-9+.-]*:))/;
+
 /** One stylesheet path or an ordered list of them. */
 export const StylesheetPathsSchema = z.union([
   z.string().min(1),
@@ -38,7 +41,10 @@ export const SiteConfigSchema = z.object({
       z
         .object({
           label: z.string().min(1),
-          href: z.string().min(1),
+          href: z
+            .string()
+            .min(1)
+            .regex(SAFE_LINK, "Footer link href must be an http(s), mailto, or relative URL"),
           icon: z.enum(["github", "npm", "link"]).optional(),
         })
         .strict(),

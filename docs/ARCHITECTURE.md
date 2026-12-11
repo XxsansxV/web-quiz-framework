@@ -304,8 +304,9 @@ dist/
 
 ### Build-Time XSS Defense
 Because quizzes are authored in Markdown/JSON (potentially from external or LLM-generated sources) and rendered as compiled HTML, `src/content/` **always** runs `rehype-sanitize` as the final rehype plugin:
-- **Allowed**: Standard semantic text, GFM tables, lists, blockquotes, KaTeX MathML/HTML classes, Shiki `<pre>`/`<code>`/`<span>` styling attributes, `<figure>`, `<figcaption>`, `<img>`, `<audio>`, `<video>`, `<source>` (with `https:`, `http:`, or relative `./`/`../` URLs).
+- **Allowed**: Standard semantic text, GFM tables, lists, blockquotes, KaTeX MathML/HTML classes, KaTeX's inline `<svg>`/`<path>`/`<line>` (geometry attributes only), Shiki `<pre>`/`<code>`/`<span>` styling attributes, `<figure>`, `<figcaption>`, `<img>`, `<audio>`, `<video>`, `<source>` (with `https:`, `http:`, or relative `./`/`../` URLs).
 - **Stripped**: `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, inline `on*` event handlers, `javascript:` / `vbscript:` URLs, and arbitrary HTML attributes.
+- **Inline styles**: only the declarations KaTeX and Shiki emit are kept (`--shiki-*`, colors, sizes, small offsets, borders, and `position: relative`), so content cannot use `position: fixed`, `z-index`, `transform`, or large offsets to cover the page.
 
 ### Build-Time File Safety
 Quiz files may come from untrusted sources, so the build never reads or publishes files outside the project:

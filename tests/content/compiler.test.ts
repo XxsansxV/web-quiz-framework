@@ -310,4 +310,30 @@ describe("compileQuiz", () => {
       expect(html).toMatch(/<li>item <span[^>]*data-wqf-blank="b"/);
     });
   });
+
+  it("keeps KaTeX's inline SVG and rejects styles that could overlay the page", async () => {
+    const math = await compileQuiz(quizWithPrompt("$$\\sqrt{x} \\xrightarrow{abc}$$"), {
+      sourceDir: dir,
+    });
+    const mathHtml = math.quiz.questions[0]?.prompt ?? "";
+    expect(mathHtml).toContain("<svg");
+    expect(mathHtml).toContain("<path d=");
+
+    const evil = await compileQuiz(
+      quizWithPrompt(
+        [
+          '<span style="position:fixed;inset:0;z-index:99">cover</span>',
+          '<span style="position:relative;top:-9999em">far</span>',
+          '<span style="display:block;transform:scale(9)">big</span>',
+          '<span style="color:red">fine</span>',
+          '<svg><script>alert(1)</script><path d="M0 0" onclick="alert(1)"/><foreignObject/></svg>',
+        ].join(" "),
+      ),
+      { sourceDir: dir },
+    );
+    const html = evil.quiz.questions[0]?.prompt ?? "";
+    expect(html).not.toMatch(/position:fixed|z-index|9999em|transform|display:block/);
+    expect(html).toContain('style="color:red"');
+    expect(html).not.toMatch(/<script|onclick|foreignObject/i);
+  });
 });

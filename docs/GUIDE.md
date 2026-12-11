@@ -228,9 +228,9 @@ The results screen also provides:
 | `customCss` | — | Stylesheet(s) injected into `@layer wqf-overrides` (string or string[]) |
 | `favicon` | built-in inline icon | Browser tab icon (path relative to the config file) |
 | `logo` | — | Image shown beside the catalog title (path relative to the config file) |
-| `footerText` | framework attribution | Custom footer sentence (replaces the default "Built with…") |
+| `footerText` | framework attribution | Custom footer sentence as plain text (HTML is escaped; replaces the default "Built with…") |
 | `footerLink` | `true` | Link the default attribution to the framework repository |
-| `footerLinks` | `[]` | `{ label, href, icon? }` footer links (`icon`: `github`, `npm`, or `link`) |
+| `footerLinks` | `[]` | `{ label, href, icon? }` footer links (`icon`: `github`, `npm`, or `link`; `href` must be http(s), mailto, or relative) |
 | `analyticsSnippet` | — | Trusted HTML/JS injected before `</body>` (analytics hook) |
 | `locale` | `"en"` | BCP-47 tag for `<html lang>` and the UI language |
 | `messages` | `{}` | Overrides for framework UI strings (see below) |

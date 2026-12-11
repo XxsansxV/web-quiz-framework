@@ -170,7 +170,7 @@ function uiDataScript(site: SiteConfig): string {
 
 function footer(site: SiteConfig): string {
   const attribution =
-    site.footerText ??
+    (site.footerText === undefined ? undefined : escapeHtml(site.footerText)) ??
     (site.footerLink
       ? `Built with <a href="${FRAMEWORK_REPOSITORY}">web-quiz-framework</a> ${escapeHtml(PACKAGE_VERSION)}`
       : `Built with web-quiz-framework ${escapeHtml(PACKAGE_VERSION)}`);

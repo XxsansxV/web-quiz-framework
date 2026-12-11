@@ -72,4 +72,24 @@ describe("export", () => {
     expect(html).toContain("Export Demo");
     expect(html).toContain("Answer");
   });
+
+  it("neutralizes spreadsheet formulas in CSV cells", () => {
+    const formulaQuiz = QuizDocumentSchema.parse({
+      schemaVersion: "1.0",
+      id: "formula",
+      title: "Formula",
+      questions: [
+        {
+          id: "q1",
+          type: "short-answer",
+          prompt: '=HYPERLINK("https://evil.example","click")',
+          acceptedAnswers: ["@SUM(1)"],
+        },
+      ],
+    });
+    const row = quizToCsv(formulaQuiz).split("\n")[1] ?? "";
+    expect(row).toContain(`"'=HYPERLINK(""https://evil.example"",""click"")"`);
+    expect(row).toContain("'@SUM(1)");
+    expect(row).toContain(",1,");
+  });
 });

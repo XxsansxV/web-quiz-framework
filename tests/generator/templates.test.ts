@@ -74,4 +74,18 @@ describe("footer", () => {
     expect(html).toContain('class="wqf-footer__link"');
     expect(html).toContain("<svg");
   });
+
+  it("escapes footer text and rejects script links", () => {
+    const html = renderFooter({ footerText: "<img src=x onerror=alert(1)> & co" });
+    expect(html).toContain("&lt;img src=x onerror=alert(1)&gt; &amp; co");
+    expect(
+      SiteConfigSchema.safeParse({ footerLinks: [{ label: "x", href: "javascript:alert(1)" }] })
+        .success,
+    ).toBe(false);
+    for (const href of ["https://a.example", "mailto:a@example.com", "./docs/", "/about"]) {
+      expect(SiteConfigSchema.safeParse({ footerLinks: [{ label: "x", href }] }).success).toBe(
+        true,
+      );
+    }
+  });
 });

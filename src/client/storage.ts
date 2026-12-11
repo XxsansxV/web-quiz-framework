@@ -335,8 +335,10 @@ function csvField(value: string | number | boolean | undefined): string {
   if (value === undefined) {
     return "";
   }
-  const text = String(value);
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  const raw = String(value);
+  // A leading =, +, -, or @ makes spreadsheets evaluate the cell as a formula.
+  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 export function attemptHistoryToCsv(attempts: readonly AttemptSummary[]): string {
