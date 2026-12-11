@@ -8,22 +8,25 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+# Read-only by default; each job asks for exactly what it needs. Dependency
+# install scripts are skipped (`--ignore-scripts`), and actions are pinned to
+# commit SHAs (Dependabot keeps the pins and version comments current).
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
-  publish:
-    name: Publish to npm
+  verify:
+    name: Verify
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
-          registry-url: https://registry.npmjs.org
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Verify tag matches package version
         run: |
           tag="${GITHUB_REF_NAME#v}"
@@ -35,9 +38,36 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run lint
-      # Authenticates via npm Trusted Publishing (OIDC); no NPM_TOKEN needed.
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm Trusted Publishing (OIDC) and provenance; no NPM_TOKEN needed.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # No cache here: the publishing job never restores files another job saved.
+      - run: npm ci --ignore-scripts
+      # Runs this package's own prepublishOnly (the build), not dependency scripts.
       - run: npm publish --provenance --access public
+
+  github-release:
+    name: Create GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" --generate-notes
+        run: gh release create "${{ github.ref_name }}" --repo "${{ github.repository }}" --generate-notes
