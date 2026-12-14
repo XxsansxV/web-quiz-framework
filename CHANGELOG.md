@@ -2,6 +2,22 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
+## Unreleased
+
+### Upgrading
+
+The package exports were trimmed to what the docs present as the API, before 1.0 freezes them (PLAN R3). If you imported one of the removed names, copy it into your code or open an issue describing what you use it for.
+
+- **`web-quiz-framework/schema` no longer exports Zod schemas** (`QuizDocumentSchema`, `SiteConfigSchema`, the per-question and settings schemas), nor `DEFAULT_SITE_CONFIG`, `HEX_COLOR_PATTERN`, `QUIZ_ID_PATTERN`, or `QUESTION_ID_PATTERN`. Use `validateQuiz(input)` (new) instead of `QuizDocumentSchema.safeParse`, `parseSiteConfig(input)` instead of `SiteConfigSchema.parse`, and `parseSiteConfig({})` for the defaults.
+- **`web-quiz-framework/engine`** no longer exports the per-type graders (`gradeSingleChoice` … `gradeCloze`; use `gradeQuestion`), the registries `QUESTION_GRADERS` and `ANSWER_VALIDATORS`, the shuffle and PRNG helpers (`shuffle*`, `createRng`, `mulberry32`, `fnv1a`, `selectPoolQuestionIds`, `Rng`, `PoolMember`), `resolveCorrectOrder`, `countWords`, `normalizeShortAnswer`, `ShortAnswerNormalizationOptions`, or `QuestionGrader`.
+- **`web-quiz-framework`** no longer exports `CatalogApp`, `FlashcardApp`, `SettingsMenu` (and their props, `CatalogData`, `CatalogQuizEntry`), `htmlToText`, `dispatchQuizEvent` (listening to `wqf:*` events is the API), `formatMessage`, `useColorScheme`, or `resolveColorScheme`.
+
+### Added
+
+- `validateQuiz(input)` in `web-quiz-framework/schema`: checks a JSON quiz and returns `{ ok: true, quiz }` or `{ ok: false, issues }` with the codes `wqf validate` prints.
+- `W_CONFIG_UNKNOWN_KEY`: an unknown field in `quiz.config.json` (often a typo) is reported as a warning instead of being dropped silently.
+- `RichContent`, `MessagesProvider`, `createMessages`, and `useTranslate` are documented as API (GUIDE §8), with the rule that `RichContent` only takes compiled quiz HTML.
+
 ## 0.8.1 - 2026-12-14
 
 ### Fixed

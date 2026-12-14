@@ -1,11 +1,36 @@
 {
   "$schema": "https://typedoc.org/schema.json",
   "name": "web-quiz-framework API",
-  "entryPoints": ["src/client/index.ts", "src/engine/index.ts", "src/schema/index.ts"],
+  "entryPoints": ["src/client/index.ts", "src/engine/public.ts", "src/schema/public.ts"],
   "entryPointStrategy": "resolve",
   "out": "docs-site/api",
   "readme": "none",
   "excludePrivate": true,
   "excludeInternal": true,
-  "tsconfig": "tsconfig.json"
+  "tsconfig": "tsconfig.json",
+  "intentionallyNotExported": [
+    "BaseQuestionSchema",
+    "ClozeBlankSchema",
+    "ClozeQuestionSchema",
+    "FontFileSchema",
+    "FontSchema",
+    "IntegritySettingsSchema",
+    "KeyBase",
+    "KeywordSchema",
+    "LongAnswerQuestionSchema",
+    "MatchingQuestionSchema",
+    "MultiSelectQuestionSchema",
+    "OrderingQuestionSchema",
+    "QuestionSchema",
+    "QuizDocumentSchema",
+    "QuizSettingsSchema",
+    "RubricCriterionSchema",
+    "ShortAnswerQuestionSchema",
+    "SingleChoiceQuestionSchema",
+    "SiteConfigSchema",
+    "TerminalOutputQuestionSchema",
+    "TrueFalseQuestionSchema",
+    "WithoutKey",
+    "WordBounds"
+  ]
 }

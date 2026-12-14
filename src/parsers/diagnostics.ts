@@ -1,3 +1,5 @@
+export { formatPath } from "../schema/validate";
+
 export const DIAGNOSTIC_SEVERITIES = ["error", "warning", "info"] as const;
 
 export type DiagnosticSeverity = (typeof DIAGNOSTIC_SEVERITIES)[number];
@@ -16,17 +18,6 @@ export interface Diagnostic {
   line?: number;
   column?: number;
   path?: string;
-}
-
-/** Renders a dotted/bracketed schema path, e.g. `questions[2].options`. */
-export function formatPath(segments: readonly PropertyKey[]): string {
-  return segments.reduce<string>((result, segment, index) => {
-    if (typeof segment === "number") {
-      return `${result}[${segment}]`;
-    }
-    const key = String(segment);
-    return index === 0 ? key : `${result}.${key}`;
-  }, "");
 }
 
 /** Renders one diagnostic in the human-readable CLI format. */

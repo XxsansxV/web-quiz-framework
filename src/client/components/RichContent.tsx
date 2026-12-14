@@ -22,8 +22,12 @@ export function htmlToText(html: string): string {
 }
 
 /**
- * Renders pre-sanitized HTML and enhances code blocks with a copy button.
- * Never accepts unsanitized input: compilation + sanitization happen at build time.
+ * Renders compiled quiz HTML (a prompt, option, or explanation from a
+ * `CompiledQuiz`) and adds a copy button to code blocks.
+ *
+ * The HTML is inserted as-is. Only pass HTML the build produced: it is
+ * sanitized at build time, and `RichContent` does not sanitize it again.
+ * Never pass user input or HTML from another source.
  */
 export function RichContent({ html, class: className }: RichContentProps): JSX.Element {
   const t = useTranslate();

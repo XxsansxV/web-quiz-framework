@@ -67,9 +67,17 @@ if (
   typeof root.useQuiz !== "function" ||
   typeof client.QuizProvider !== "function" ||
   typeof engine.gradeQuestion !== "function" ||
-  typeof schema.QuizDocumentSchema?.parse !== "function"
+  typeof schema.validateQuiz !== "function"
 ) {
   throw new Error("library exports are incomplete");
+}
+// Zod stays internal: no schema objects in the public entry points.
+if ("QuizDocumentSchema" in schema || "QUESTION_GRADERS" in engine || "CatalogApp" in root) {
+  throw new Error("internal exports leaked into the package");
+}
+const checked = schema.validateQuiz({ schemaVersion: "1.0", id: "x", title: "X", questions: [] });
+if (checked.ok || checked.issues[0]?.code !== "E_TOO_SMALL") {
+  throw new Error(\`validateQuiz returned \${JSON.stringify(checked)}\`);
 }
 if (!existsSync("node_modules/web-quiz-framework/lib/styles.css")) {
   throw new Error("styles.css was not shipped");

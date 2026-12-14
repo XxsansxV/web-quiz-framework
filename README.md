@@ -88,7 +88,7 @@ From 1.0, these follow semantic versioning: a breaking change to any of them nee
 - **Quiz format**: `schemaVersion: "1.0"` JSON, the Markdown syntax, and `schemas/quiz.schema.json`.
 - **Site config**: the `quiz.config.json` fields and `schemas/config.schema.json`.
 - **CLI**: commands, flags, exit codes, and `wqf validate --format json` output.
-- **Package exports**: everything exported from `web-quiz-framework` (and `./client`), `./engine`, `./schema`, and `./styles.css`, including their TypeScript types.
+- **Package exports**: everything exported from `web-quiz-framework` (and `./client`), `./engine`, `./schema`, and `./styles.css`, including their TypeScript types. No Zod schema is exported: validate with `validateQuiz` and `parseSiteConfig`, so a Zod upgrade never breaks your code.
 - **Generated site**: page URLs (`index.html`, `quizzes/<slug>/`), the embedded data blocks (`wqf-ui-data`, `wqf-quiz-data`, `wqf-quiz-key`), `localStorage` keys (old keys are migrated, never dropped), the backup file format, and share links.
 - **Attempt events**: the `wqf:*` event names and their `detail` payloads (`version: 1`).
 - **Styling**: the `--wqf-*` custom properties and the `@layer` names and order.

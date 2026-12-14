@@ -18,8 +18,8 @@ import { generateConfigJsonSchema } from "../../src/schema/export-json-schema";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const ENTRY_POINTS = {
   "web-quiz-framework (and ./client)": "src/client/index.ts",
-  "web-quiz-framework/engine": "src/engine/index.ts",
-  "web-quiz-framework/schema": "src/schema/index.ts",
+  "web-quiz-framework/engine": "src/engine/public.ts",
+  "web-quiz-framework/schema": "src/schema/public.ts",
 } as const;
 
 const FORMAT =

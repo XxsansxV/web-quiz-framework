@@ -273,7 +273,7 @@ New fields may be added to a `detail` without changing `version`; removing or ch
 
 ## 7. Site Configuration (`quiz.config.json`)
 
-For autocomplete and checking in your editor, point `$schema` at the JSON Schema shipped with the package: `"$schema": "./node_modules/web-quiz-framework/schemas/config.schema.json"`.
+For autocomplete and checking in your editor, point `$schema` at the JSON Schema shipped with the package: `"$schema": "./node_modules/web-quiz-framework/schemas/config.schema.json"`. A field the framework doesn't know (often a typo such as `themeseed`) is ignored with a warning, `W_CONFIG_UNKNOWN_KEY`, so a config written for a newer version still builds.
 
 | Field | Default | Purpose |
 | --- | --- | --- |
@@ -434,8 +434,8 @@ Available entry points:
 | Import | Contents |
 | --- | --- |
 | `web-quiz-framework` / `web-quiz-framework/client` | Components, `useQuiz`, `QuizProvider`, `useQuizContext`, i18n helpers |
-| `web-quiz-framework/engine` | Pure grading, session, and shuffle functions |
-| `web-quiz-framework/schema` | Zod schemas and TypeScript types |
+| `web-quiz-framework/engine` | Sessions, `gradeQuestion`, `joinCompiledQuiz`/`splitCompiledQuiz`, the integrity log |
+| `web-quiz-framework/schema` | TypeScript types, `validateQuiz`, `parseSiteConfig`, and the value lists (`QUESTION_TYPES`, `THEME_NAMES`, …) |
 | `web-quiz-framework/styles.css` | Framework styles (including the theme presets) |
 
 `useQuiz` and the components expect a `CompiledQuiz` payload. A generated page embeds it in two parts, the public quiz (`wqf-quiz-data`) and its answer key (`wqf-quiz-key`); `joinCompiledQuiz(data, key)` from `web-quiz-framework/engine` puts them back together, and `splitCompiledQuiz` takes one apart.
@@ -447,6 +447,9 @@ Embedding notes:
 - `getResult(id)` returns `undefined` until that question is checked. Use `isLocked(id)` or `hasResult(id)` for that decision - `score.results` always has an entry per presented question; ones without a grade yet count as `unanswered`.
 - `onEvent` receives the attempt events described in §6.3.
 - `QuestionView` renders only the question body. Feedback, progress, navigation, and results are separate exports you compose (`QuestionFeedback`, `ResultsView`, …).
+- `RichContent` renders a compiled prompt, option, or explanation in your own markup. It inserts the HTML as-is, which is safe only for HTML from a `CompiledQuiz` (sanitized at build time). Never pass it user input.
+- For a UI in another language, wrap your components in `<MessagesProvider messages={createMessages(overrides)}>` (overrides keyed like `locales/<language>.json`), and use `useTranslate()` for your own text with the same catalogue.
+- To check a JSON quiz in code, call `validateQuiz(JSON.parse(source))` from `web-quiz-framework/schema`: it returns `{ ok: true, quiz }` or `{ ok: false, issues }` with the codes `wqf validate` prints. The Zod schemas aren't exported; editors get autocomplete from `schemas/quiz.schema.json`.
 - Import `web-quiz-framework/styles.css` for the default look, then override `--wqf-*` tokens (or use your own markup) for a custom theme.
 
 A generated TypeDoc reference for all three entry points is available with `npm run build:api`; the deployed docs site serves it at `/docs/api/`.

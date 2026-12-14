@@ -54,6 +54,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - Defines the canonical `QuizDocument` (`schemaVersion: "1.0"`), `QuizSettings`, and discriminated union schemas for every question type (`single-choice`, `multi-select`, `true-false`, `short-answer`, `long-answer`, `ordering`, `matching`, `terminal-output`, `cloze`) using **Zod**.
 - Defines `SiteConfig` for `quiz.config.json`.
 - Exports inferred TypeScript types (`QuizDocument`, `Question`, `CompiledQuiz`, etc.).
+- `index.ts` is the internal barrel the rest of `src/` imports (Zod schemas included). The package entry `web-quiz-framework/schema` is `public.ts`: types, value lists, `parseSiteConfig`, and `validateQuiz` (`validate.ts`, which also maps schema issues to the `E_*` codes the parsers report). No Zod schema object is public, so a Zod major upgrade isn't a breaking change of this package.
 - `constants.ts` holds the plain runtime values (`SCHEMA_VERSION`, `QUESTION_TYPES`, `FEEDBACK_MODES`, `resolveQuizSlug`, ...) with no Zod import. The engine and client import runtime values only from it, so Zod never reaches the browser bundle (enforced by ESLint and `tests/client/bundle.test.ts`).
 - Includes a build/maintenance script to export `schemas/quiz.schema.json` and `schemas/config.schema.json` (JSON Schema) so JSON authors and site owners get native IDE autocomplete and hover docs.
 
@@ -79,6 +80,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 
 ### `src/engine/` — Pure Quiz State & Grading Engine
 - **Zero DOM, zero Preact, zero Node `fs` imports.**
+- `index.ts` is the internal barrel; the package entry `web-quiz-framework/engine` is `public.ts` (sessions, `gradeQuestion`, the answer-key split, integrity). Per-type graders, the registries, and the shuffle helpers stay internal.
 - Deterministic seeded PRNG (`mulberry32` / FNV-1a seed) for reproducible question/option/item/pair shuffling (`shuffleQuestions`, `shuffleOptions`).
   - For `ordering`, shuffling guarantees the initial presented sequence differs from `correctOrder` whenever `items.length >= 2`.
   - `selectPoolQuestionIds` draws `k of n` from named question pools per attempt.
@@ -191,7 +193,9 @@ web-quiz-framework/
 │   │       ├── init.ts
 │   │       └── validate.ts
 │   ├── schema/
-│   │   ├── index.ts
+│   │   ├── index.ts             # Internal barrel
+│   │   ├── public.ts            # Package entry: web-quiz-framework/schema
+│   │   ├── validate.ts          # validateQuiz, issue codes
 │   │   ├── constants.ts         # Zod-free constants shared with the browser
 │   │   ├── config.ts
 │   │   ├── compiled.ts
@@ -213,7 +217,8 @@ web-quiz-framework/
 │   │   ├── tables.ts
 │   │   └── assets.ts
 │   ├── engine/
-│   │   ├── index.ts
+│   │   ├── index.ts             # Internal barrel
+│   │   ├── public.ts            # Package entry: web-quiz-framework/engine
 │   │   ├── shuffle.ts
 │   │   ├── session.ts
 │   │   └── grading/

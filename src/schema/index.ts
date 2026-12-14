@@ -96,6 +96,9 @@ export {
   resolveQuizSlug,
   SCHEMA_VERSION,
 } from "./quiz";
+export { SITE_CONFIG_FIELDS, validateQuiz } from "./validate";
+export type { QuizIssue, QuizValidationResult } from "./validate";
+
 export type {
   Difficulty,
   FeedbackMode,

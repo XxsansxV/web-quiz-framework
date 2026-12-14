@@ -4,8 +4,8 @@ import { defineConfig } from "tsup";
 export default defineConfig({
   entry: {
     index: "src/client/index.ts",
-    "engine/index": "src/engine/index.ts",
-    "schema/index": "src/schema/index.ts",
+    "engine/index": "src/engine/public.ts",
+    "schema/index": "src/schema/public.ts",
   },
   outDir: "lib",
   format: ["esm"],

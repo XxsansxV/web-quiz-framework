@@ -223,7 +223,7 @@ describe("useQuiz with a custom grader", () => {
   });
 
   it("dispatches page events with a versioned detail", async () => {
-    const { dispatchQuizEvent } = await import("../../src/client");
+    const { dispatchQuizEvent } = await import("../../src/client/events");
     const seen: unknown[] = [];
     const listener = (event: Event): void => {
       seen.push((event as CustomEvent).detail);

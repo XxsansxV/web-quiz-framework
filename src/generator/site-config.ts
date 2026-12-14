@@ -2,7 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, extname, resolve } from "node:path";
 import type { Diagnostic } from "../parsers/diagnostics";
 import { issueToDiagnostic } from "../parsers/schema-diagnostics";
-import { FONT_ROLES, SiteConfigSchema, type FontRole, type SiteConfig } from "../schema";
+import {
+  FONT_ROLES,
+  SITE_CONFIG_FIELDS,
+  SiteConfigSchema,
+  type FontRole,
+  type SiteConfig,
+} from "../schema";
 import type { CssSource } from "./external";
 import { toPathList } from "./paths";
 
@@ -36,6 +42,7 @@ export function loadConfig(
     return SiteConfigSchema.parse({});
   }
 
+  warnUnknownConfigKeys(raw, resolved, diagnostics);
   const parsed = SiteConfigSchema.safeParse(raw);
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
@@ -44,6 +51,33 @@ export function loadConfig(
     return SiteConfigSchema.parse({});
   }
   return parsed.data;
+}
+
+/**
+ * Unknown top-level keys are dropped, so a typo (`"themeseed"`) would do
+ * nothing. Warn instead of failing, so a config written for a newer version
+ * still builds with an older CLI.
+ */
+function warnUnknownConfigKeys(raw: unknown, file: string, diagnostics: Diagnostic[]): void {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return;
+  }
+  const known = new Set(SITE_CONFIG_FIELDS);
+  for (const key of Object.keys(raw)) {
+    if (known.has(key)) {
+      continue;
+    }
+    const suggestion = SITE_CONFIG_FIELDS.find(
+      (field) => field.toLowerCase() === key.toLowerCase(),
+    );
+    diagnostics.push({
+      severity: "warning",
+      code: "W_CONFIG_UNKNOWN_KEY",
+      message: `Unknown config field "${key}" is ignored${suggestion === undefined ? "" : ` (did you mean "${suggestion}"?)`}`,
+      file,
+      path: key,
+    });
+  }
 }
 
 export interface SiteFile {

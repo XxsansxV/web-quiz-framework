@@ -204,6 +204,29 @@ describe("wqf validate", () => {
       expect(allowed.diagnostics.map((entry) => entry.code)).not.toContain("E_EXTERNAL_RESOURCE");
     });
 
+    it("warns about unknown config fields and suggests the right spelling", async () => {
+      writeFileSync(
+        join(dir, "quiz.config.json"),
+        JSON.stringify({
+          $schema: "./node_modules/web-quiz-framework/schemas/config.schema.json",
+          title: "Site",
+          themeseed: "#6750a4",
+          sidebar: true,
+        }),
+      );
+      writeFileSync(join(dir, "quizzes", "a.json"), validQuiz);
+      const report = await validateSite({ cwd: dir });
+      expect(report.valid).toBe(true);
+      expect(report.diagnostics).toEqual([
+        expect.objectContaining({
+          code: "W_CONFIG_UNKNOWN_KEY",
+          path: "themeseed",
+          message: expect.stringContaining('did you mean "themeSeed"'),
+        }),
+        expect.objectContaining({ code: "W_CONFIG_UNKNOWN_KEY", path: "sidebar" }),
+      ]);
+    });
+
     it("warns when themeSeed is set but the theme in effect ignores it", async () => {
       writeFileSync(
         join(dir, "quiz.config.json"),

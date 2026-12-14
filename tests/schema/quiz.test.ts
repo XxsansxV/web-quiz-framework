@@ -502,3 +502,31 @@ describe("matching question", () => {
     expect(parseQuestion(validMatching({ distractors: ["3"] })).success).toBe(true);
   });
 });
+
+describe("validateQuiz", () => {
+  it("returns the quiz with defaults applied", async () => {
+    const { validateQuiz } = await import("../../src/schema/public");
+    const result = validateQuiz(fixture);
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.quiz.questions.length).toBeGreaterThan(0);
+  });
+
+  it("returns every issue with the codes wqf validate prints", async () => {
+    const { validateQuiz } = await import("../../src/schema/public");
+    const result = validateQuiz({
+      schemaVersion: "1.0",
+      id: "x",
+      title: "X",
+      questions: [validSingleChoice({ correctOptionId: "nope" })],
+    });
+    expect(result).toEqual({
+      ok: false,
+      issues: [
+        expect.objectContaining({
+          code: "E_UNKNOWN_OPTION_ID",
+          path: expect.stringMatching(/^questions\[0\]/),
+        }),
+      ],
+    });
+  });
+});
