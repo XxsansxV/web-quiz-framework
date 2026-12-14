@@ -330,12 +330,26 @@ From 1.0, everything in the README's "API Stability" section follows semantic ve
 - [ ] **R4. Config shape** - `quiz.config.json` is flat: catalog settings (`includeSources`, `catalogProgress`), footer settings (`footerText`, `footerLink`, `footerLinks`), and theme settings (`theme`, `themeSeed`, `colorScheme`, `fonts`) sit side by side. Decide once whether to group them (`catalog: {…}`, `footer: {…}`); after 1.0 that is a major change. Also: unknown keys are silently dropped, so a typo does nothing. A `W_CONFIG_UNKNOWN_KEY` warning would catch it without breaking anything.
 - [ ] **R5. Room for v2 in 1.x** - build-time plugins and protected mode must arrive as additions. Check that `schemaVersion: "1.0"` can accept `x-<plugin>:<name>` question types without a version bump (X3), and that R3 leaves the registries free for X1–X3. `QuizGrader` stays experimental (already excluded in the README).
 
+### Bug hunt (0.8.0)
+
+Reported in [BUG-HUNT-0.8.0.md](./BUG-HUNT-0.8.0.md) (reproductions and suggested fixes there). All are to be fixed before 1.0; B1–B3 are worth a 0.8.1.
+
+- [ ] **B1. Per-quiz `customCss` can escape the quizzes folder through a symlink** (medium, security) - `readQuizCustomCss` (`src/generator/discover.ts`) checks the path only lexically, so a symlink inside `quizzes/` to a file elsewhere is followed and published. Media already checks `realpathSync` (`src/content/assets.ts`); do the same, with a symlink regression test beside the `E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT` tests.
+- [ ] **B2. Math is left out of accessible names** (medium, accessibility) - options that differ only inside `$…$` ("About $20$ m", "About $200$ m") all get the name "About m", because name-from-content skips the MathML. Give `<math>` a plain-text `aria-label` (from the TeX annotation or MathML text) in the compiler, allow it in the sanitizer, and assert distinct option names in the a11y browser test.
+- [ ] **B3. An unclosed directive drops every question after it** (medium) - an unclosed `:::options` swallows the following headings (remark-directive runs the container to the end of the file); `wqf validate` passes and `convert` keeps only the first question. A heading inside a container directive is never valid, so report it (`E_UNCLOSED_DIRECTIVE`) with its location; add a test with a following question.
+- [ ] **B4. `wqf validate` passes sites that `wqf build` rejects** (low) - external resources without an allowance, per-quiz `customCss` outside the quizzes folder, and missing or outside media fail only at build. Run those checks in `validate` too, or document which checks only the build does.
+- [ ] **B5. `gradeQuestion` throws on malformed text answers** (low) - same-type payloads with the wrong shape (`{ type: "short-answer", text: 42 }`, likewise long-answer and cloze) throw instead of grading as unanswered, as the function's comment promises. Reachable through `./engine`, custom graders, and embedders grading unvalidated answers. Check `isAnswer` in `gradeQuestion`; add malformed-payload cases to the grading tests.
+- [ ] **B6. `isInsideDirectory` rejects file names starting with `..`** (low) - `rel.startsWith("..")` (`src/content/assets.ts`) refuses `quizzes/..hidden.jpg`. Use `rel === ".." || rel.startsWith("../")` (and the Windows separator); the same helper guards per-quiz CSS and the `outDir` check.
+- [ ] **B7. `srcset` is stripped without a word** (low) - `<picture>` is allowed but `srcset` is allowed on neither `img` nor `source`, so responsive images keep only their fallback `src`. Either localize and check each `srcset` candidate in `rehypeMediaAssets`, or drop `<picture>` / warn when `srcset` is removed.
+- [ ] **B8. Some parser diagnostics have no location** (low) - `E_UNKNOWN_QUESTION_TYPE`, `E_UNEXPECTED_DIRECTIVE`, and similar print without `file:line:column`, though the heading's position is known. Pass node positions through `src/parsers/markdown.ts` (AGENTS.md §3 requires locations).
+- [ ] **B9. `themeSeed` does nothing with other themes, silently** (low) - the seed applies only to `default`; with `minimal`, `vibrant`, or `classic` (site or quiz) the build succeeds with no effect. Warn when a seed is set but the theme won't use it.
+
 ### Release
 
 - [ ] **R6. Toolchain first** - merge or close the open Dependabot PRs (#3 TypeScript 7, #5 minor/patch) so 1.0's published `.d.ts` files come from the toolchain it ships with; update the R1 snapshot.
 - [ ] **R7. Let 0.8 settle** - real use and 0.8.x fixes; a manual pass in Firefox, Safari, and iOS/Android browsers (the browser tests run Chromium only); one session with a screen reader (NVDA or VoiceOver), since axe finds only part of the problems; a native-speaker review of the Spanish, French, German, and Arabic translations.
 - [ ] **R8. "Upgrading to 1.0" guide** - one page that gathers the 0.x "Upgrading" notes from the changelog.
-- [ ] **R9. 0.9.0 as release candidate, then 1.0.0** - tag 0.9.0 when R3–R6 are done; after a quiet period with R7 done, tag 1.0.0 with no code changes.
+- [ ] **R9. 0.9.0 as release candidate, then 1.0.0** - tag 0.9.0 when R3–R6 and B1–B9 are done; after a quiet period with R7 done, tag 1.0.0 with no code changes.
 
 ---
 
