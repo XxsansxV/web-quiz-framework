@@ -116,6 +116,7 @@ All contributors—human or AI agent—should read the documentation below befor
 - [**docs/SCHEMA.md**](./docs/SCHEMA.md) — Complete canonical JSON schema (`schemaVersion: "1.0"`), Markdown `.md` directive syntax, grading formulas, and validation rules for all question types.
 - [**docs/DESIGN.md**](./docs/DESIGN.md) — User journeys, immediate/deferred feedback rules, keyboard accessibility specs, CSS `@layer` cascade, `--wqf-*` tokens, and built-in themes.
 - [**CHANGELOG.md**](./CHANGELOG.md) — Release notes, with upgrade steps for breaking changes.
+- [**docs/UPGRADING.md**](./docs/UPGRADING.md) — Every breaking change from 0.7 to 1.0 in one place, by audience.
 - [**docs/PLAN.md**](./docs/PLAN.md) — Phased implementation roadmap (Phases 0–6), verification gates, and explicit v1 non-goals.
 
 ---

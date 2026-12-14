@@ -5,6 +5,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # TypeScript 7 (the native port) has no classic JS API yet, which
+      # typedoc, typescript-eslint, tsup's .d.ts build, and
+      # tests/api/public-surface.test.ts need. Revisit when they support it.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         applies-to: version-updates

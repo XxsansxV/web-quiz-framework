@@ -17,6 +17,11 @@ The package exports were trimmed to what the docs present as the API, before 1.0
 - `validateQuiz(input)` in `web-quiz-framework/schema`: checks a JSON quiz and returns `{ ok: true, quiz }` or `{ ok: false, issues }` with the codes `wqf validate` prints.
 - `W_CONFIG_UNKNOWN_KEY`: an unknown field in `quiz.config.json` (often a typo) is reported as a warning instead of being dropped silently.
 - `RichContent`, `MessagesProvider`, `createMessages`, and `useTranslate` are documented as API (GUIDE §8), with the rule that `RichContent` only takes compiled quiz HTML.
+- [docs/UPGRADING.md](./docs/UPGRADING.md): every breaking change from 0.7 to 1.0 in one place.
+
+### Changed
+
+- Dependencies: Vite 8.4.3, typescript-eslint 8.75. The package stays on TypeScript 6.0 for 1.0: TypeScript 7 has no classic JS API yet, which the docs, lint, and type-declaration tools need.
 
 ## 0.8.1 - 2026-12-14
 
