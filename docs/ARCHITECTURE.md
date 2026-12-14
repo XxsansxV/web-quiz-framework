@@ -126,7 +126,7 @@ A `CompiledQuiz` is split into a `PublicQuiz` (what a learner may see before ans
 
 ### `src/cli/` — Command-Line Interface (`wqf` / `web-quiz` / `web-quiz-framework`)
 Commands:
-- `wqf validate <paths...> [--format text|json]`: Validates files/directories and exits `0` on success, `1` on validation errors.
+- `wqf validate [paths...] [--format text|json] [-c <config>] [--allow-external-resources]`: With paths, validates quiz files/directories (syntax, schema, Markdown structure). Without paths, runs `checkSite` from `src/generator/build.ts`, the checks `buildSite` runs before it writes anything (config, quizzes, media, per-quiz CSS, external resources, output folder), and writes nothing. Exits `0` on success, `1` on errors.
 - `wqf convert <input> --to <json|md> [-o <output>]`: Converts between `.md` and canonical `.json`, validating before and after conversion.
 - `wqf import <file.csv|file.txt> [--to json|md] [-o <output>]`: Imports CSV or Anki text Q/A rows as a quiz.
 - `wqf export <quiz> --format <csv|qti|scorm> [-o <path>]`: Exports a question table, a QTI 2.1 package, or a SCORM 1.2 content package.

@@ -182,6 +182,55 @@ describe("parseQuizMarkdown", () => {
   });
 });
 
+describe("unclosed directives and diagnostic locations", () => {
+  const header = ["---", 'schemaVersion: "1.0"', "id: unclosed", "title: Unclosed", "---", ""];
+  const question = (id: string, options: string[], close: boolean): string[] => [
+    `## ${id.toUpperCase()} {#${id} type=single-choice}`,
+    "",
+    `Prompt ${id}.`,
+    "",
+    ":::options",
+    ...options,
+    ...(close ? [":::"] : []),
+    "",
+  ];
+
+  it("reports an unclosed directive that swallows the next question", () => {
+    const source = [
+      ...header,
+      ...question("q1", ["- [x] A", "- [ ] B"], false),
+      ...question("q2", ["- [x] C", "- [ ] D"], true),
+    ].join("\n");
+    const result = parseQuizMarkdown(source, { file: "quiz.md" });
+    expect(result.ok).toBe(false);
+    const unclosed = result.diagnostics.filter((entry) => entry.code === "E_UNCLOSED_DIRECTIVE");
+    expect(unclosed).toHaveLength(1);
+    expect(unclosed[0]).toMatchObject({ file: "quiz.md", line: 11, column: 1 });
+    expect(unclosed[0]?.message).toContain("line 15");
+    expect(result.diagnostics.some((entry) => entry.code === "W_UNCLOSED_DIRECTIVE")).toBe(false);
+  });
+
+  it("warns about an unclosed directive at the end of the file but still parses it", () => {
+    const source = [...header, ...question("q1", ["- [x] A", "- [ ] B"], false)].join("\n");
+    const result = parseQuizMarkdown(source, { file: "quiz.md" });
+    expect(result.ok).toBe(true);
+    expect(result.diagnostics).toEqual([
+      expect.objectContaining({ code: "W_UNCLOSED_DIRECTIVE", file: "quiz.md", line: 11 }),
+    ]);
+    if (result.ok) {
+      expect(result.quiz.questions).toHaveLength(1);
+    }
+  });
+
+  it("gives parser diagnostics the file as well as the line and column", () => {
+    const source = [...header, "## Bad {#q1 type=bogus}", "", "Prompt."].join("\n");
+    const result = parseQuizMarkdown(source, { file: "quiz.md" });
+    expect(
+      result.diagnostics.find((entry) => entry.code === "E_UNKNOWN_QUESTION_TYPE"),
+    ).toMatchObject({ file: "quiz.md", line: 7, column: 1 });
+  });
+});
+
 describe("Markdown <-> JSON parity", () => {
   it("parses equivalent .md and .json representations to deeply equal documents", () => {
     const markdownQuiz = parseMarkdownOrThrow(sampleMarkdown);

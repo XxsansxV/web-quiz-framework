@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import type { Diagnostic } from "../parsers/diagnostics";
-import { FONT_ROLES } from "../schema";
+import { FONT_ROLES, type SiteConfig } from "../schema";
 import { installClientAssets, readManifest } from "./client-assets";
-import { compileQuizzes, type BuildCache } from "./compile";
+import { compileQuizzes, type BuildCache, type CompiledQuizEntry } from "./compile";
 import { discoverQuizFiles, loadQuizzes, readQuizCustomCss, uniqueBySlug } from "./discover";
 import { emitSite } from "./emit";
 import { checkExternalResources } from "./external";
@@ -39,12 +39,26 @@ export interface BuildResult {
 const hasErrors = (diagnostics: readonly Diagnostic[]): boolean =>
   diagnostics.some((diagnostic) => diagnostic.severity === "error");
 
+/** What {@link checkSite} found; `site` is set when the site is ready to emit. */
+export interface SiteCheck extends BuildResult {
+  site?: CheckedSite;
+}
+
+interface CheckedSite {
+  config: SiteConfig;
+  basePath: string;
+  quizzesDir: string;
+  siteFiles: ReturnType<typeof readSiteFiles>;
+  compiled: CompiledQuizEntry[];
+  quizCustomCss: ReturnType<typeof readQuizCustomCss>;
+}
+
 /**
- * Runs the full pipeline: config → discovery → parse/validate → rich content
- * compile → client bundles → static catalog + quiz pages + media + KaTeX.
- * Nothing in `outDir` is touched until every quiz has compiled cleanly.
+ * Everything the build checks before it writes anything: the config, every
+ * quiz (schema, media, per-quiz CSS), external resources, and the output
+ * folder. `wqf validate` without paths runs this; `buildSite` runs it first.
  */
-export async function buildSite(options: BuildOptions = {}): Promise<BuildResult> {
+export async function checkSite(options: BuildOptions = {}): Promise<SiteCheck> {
   const cwd = options.cwd ?? process.cwd();
   const diagnostics: Diagnostic[] = [];
   const configDir = dirname(resolve(cwd, options.configPath ?? "quiz.config.json"));
@@ -98,9 +112,77 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
       message: `offline is on, but ${remote.length} file(s) come from other sites and will not load offline (first: ${remote[0]})`,
     });
   }
+  warnUnusedThemeSeeds(
+    config,
+    compiled,
+    cwd,
+    relative(cwd, resolve(cwd, options.configPath ?? "quiz.config.json")),
+    diagnostics,
+  );
+
   if (hasErrors(diagnostics)) {
     return { ok: false, outDir, quizzes: compiled.length, diagnostics };
   }
+  return {
+    ok: true,
+    outDir,
+    quizzes: compiled.length,
+    diagnostics,
+    quizzesDir,
+    site: { config, basePath, quizzesDir, siteFiles, compiled, quizCustomCss },
+  };
+}
+
+/**
+ * `themeSeed` only colors the `default` theme. Warn when a seed is set where
+ * the theme in effect is another one, so it doesn't silently do nothing.
+ */
+function warnUnusedThemeSeeds(
+  config: SiteConfig,
+  compiled: readonly CompiledQuizEntry[],
+  cwd: string,
+  configFile: string,
+  diagnostics: Diagnostic[],
+): void {
+  if (config.themeSeed !== undefined && config.theme !== "default") {
+    diagnostics.push({
+      severity: "warning",
+      code: "W_THEME_SEED_UNUSED",
+      message: `themeSeed is set, but only the "default" theme uses it and the site theme is "${config.theme}"`,
+      file: configFile,
+    });
+  }
+  for (const entry of compiled) {
+    const { theme, themeSeed } = entry.compiled.settings;
+    const effective = theme === "default" ? config.theme : theme;
+    if (themeSeed !== undefined && effective !== "default") {
+      diagnostics.push({
+        severity: "warning",
+        code: "W_THEME_SEED_UNUSED",
+        message: `settings.themeSeed is set, but only the "default" theme uses it and this quiz uses "${effective}"`,
+        file: relative(cwd, entry.file) || entry.file,
+      });
+    }
+  }
+}
+
+/**
+ * Runs the full pipeline: config → discovery → parse/validate → rich content
+ * compile → client bundles → static catalog + quiz pages + media + KaTeX.
+ * Nothing in `outDir` is touched until every quiz has compiled cleanly.
+ */
+export async function buildSite(options: BuildOptions = {}): Promise<BuildResult> {
+  const check = await checkSite(options);
+  if (check.site === undefined) {
+    return {
+      ok: false,
+      outDir: check.outDir,
+      quizzes: check.quizzes,
+      diagnostics: check.diagnostics,
+    };
+  }
+  const { outDir, diagnostics } = check;
+  const { config, basePath, quizzesDir, siteFiles, compiled, quizCustomCss } = check.site;
 
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });

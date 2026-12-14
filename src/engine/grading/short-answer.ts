@@ -37,7 +37,7 @@ export function gradeShortAnswer(
   question: ShortAnswerQuestion,
   answer: ShortAnswerAnswer | undefined,
 ): GradeResult {
-  const raw = answer?.text ?? "";
+  const raw = typeof answer?.text === "string" ? answer.text : "";
   if (raw.trim() === "") {
     return unansweredResult(question);
   }

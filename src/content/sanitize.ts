@@ -115,20 +115,25 @@ export const wqfSanitizeSchema: Schema = {
     div: [...(defaultSchema.attributes?.["div"] ?? []), ["className", "wqf-table-scroll"]],
     pre: ["className", "class", ["style", SAFE_STYLE], "tabIndex", "tabindex"],
     code: ["className", "class", ["style", SAFE_STYLE]],
-    math: ["xmlns", "display"],
+    // ariaLabel: a plain-text name, so math counts in a control's name (see math.ts).
+    math: ["xmlns", "display", "ariaLabel", "aria-label"],
     annotation: ["encoding"],
     img: [
       ...(defaultSchema.attributes?.["img"] ?? []),
       "alt",
       "width",
       "height",
+      // Responsive images; every candidate is checked by rehypeMediaAssets.
+      "srcSet",
+      "sizes",
       // Set on remote images by rehypeMediaAssets.
       ["loading", "lazy"],
       ["referrerPolicy", "no-referrer"],
     ],
     audio: ["src", "controls", "preload", "loop"],
     video: ["src", "controls", "poster", "width", "height", "preload", "loop"],
-    source: ["src", "type"],
+    // srcSet, sizes, and media: <picture> sources (checked by rehypeMediaAssets).
+    source: ["src", "type", "srcSet", "sizes", "media"],
     // Captions and subtitles for audio and video (WebVTT files).
     track: [
       "src",

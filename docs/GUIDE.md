@@ -168,7 +168,7 @@ Prompts, options, hints, explanations, sample answers, and rubric criteria suppo
 </video>
 ```
 
-Relative media paths resolve against the quiz file's directory and must stay inside `quizzesDir` (a shared `quizzes/assets/` folder is fine). Only image, audio, video, and caption files (`png`, `jpg`, `jpeg`, `gif`, `webp`, `avif`, `svg`, `mp3`, `ogg`, `oga`, `wav`, `m4a`, `mp4`, `m4v`, `webm`, `ogv`, `vtt`) are accepted; a `poster` must be an image and a `<track>` a WebVTT (`.vtt`) file. Give every video with speech a captions track. Files are content-hashed, copied into the output site, and rewritten automatically.
+Relative media paths resolve against the quiz file's directory and must stay inside `quizzesDir` (a shared `quizzes/assets/` folder is fine). Only image, audio, video, and caption files (`png`, `jpg`, `jpeg`, `gif`, `webp`, `avif`, `svg`, `mp3`, `ogg`, `oga`, `wav`, `m4a`, `mp4`, `m4v`, `webm`, `ogv`, `vtt`) are accepted; a `poster` must be an image and a `<track>` a WebVTT (`.vtt`) file. Give every video with speech a captions track. Files are content-hashed, copied into the output site, and rewritten automatically. Responsive images work too: every candidate in an `<img>` or `<picture>` `<source>` `srcset` is checked and copied like a `src` (with `sizes` and `media` kept); a `data:` or other non-web candidate is dropped with a warning.
 
 ### Files from other sites
 
@@ -180,7 +180,7 @@ To allow remote files, list the sites in `quiz.config.json`:
 "externalResources": ["https://upload.wikimedia.org", "https://fonts.googleapis.com", "https://fonts.gstatic.com"]
 ```
 
-An entry is an origin (scheme, host, and port, no path), and only exact matches are allowed. `"externalResources": true` allows every site, and `wqf build --allow-external-resources` (or `wqf dev --allow-external-resources`) does the same for one build. Remote images get `referrerpolicy="no-referrer"` (the other site isn't told which page linked them) and `loading="lazy"`. With `offline` on, the build warns that remote files won't be available offline. `wqf validate` checks the schema only, so it doesn't report remote files. Everything is compiled and sanitized at build time, so the browser ships no Markdown, math, or highlighting runtime.
+An entry is an origin (scheme, host, and port, no path), and only exact matches are allowed. `"externalResources": true` allows every site, and `wqf build --allow-external-resources` (or `wqf dev --allow-external-resources`) does the same for one build. Remote images get `referrerpolicy="no-referrer"` (the other site isn't told which page linked them) and `loading="lazy"`. With `offline` on, the build warns that remote files won't be available offline. `wqf validate` with quiz paths checks the quiz files only; run it without paths (below) to check remote files too. Everything is compiled and sanitized at build time, so the browser ships no Markdown, math, or highlighting runtime.
 
 Use `![Diagram of a loop](./assets/loop.png)` in a question prompt or in an option's Markdown text. Image-only answer options need descriptive alt text so learners can distinguish them with a screen reader. For a catalog card illustration, set the quiz-level `cover` object with `src` and `alt` in JSON or YAML frontmatter. Use `alt: ""` for a decorative cover.
 
@@ -476,7 +476,8 @@ Learners' progress is kept in the browser either way; offline mode only affects 
 ## 10. Validating and Converting
 
 ```bash
-wqf validate quizzes/                  # Validate every quiz
+wqf validate                           # Check the whole site like wqf build, without writing it
+wqf validate quizzes/                  # Check the quiz files in a folder
 wqf validate quizzes/intro.md --format json
 wqf convert quizzes/intro.md --to json  # Markdown -> canonical JSON
 wqf convert quizzes/intro.json --to md -o quizzes/intro.md
@@ -486,6 +487,8 @@ wqf export quizzes/intro.json --format csv       # Question table
 wqf export quizzes/intro.json --format qti -o qti-package
 wqf export quizzes/intro.json --format scorm -o scorm-package
 ```
+
+`wqf validate` with paths checks each quiz file: its syntax, the schema, and the Markdown structure (for example an unclosed `:::options` that swallows the next question, `E_UNCLOSED_DIRECTIVE`). Without paths it reads `quiz.config.json` (or `-c <file>`) and runs every check `wqf build` runs before writing: media files, per-quiz `customCss`, files from other sites (`--allow-external-resources` works here too), and the output folder. It writes nothing. Use it in CI to catch everything the build would reject.
 
 `validate` exits `0` when everything is valid and `1` with file/line/column diagnostics otherwise.
 

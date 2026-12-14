@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, extname, join, relative, resolve } from "node:path";
 import { isInsideDirectory } from "../content";
 import type { Diagnostic } from "../parsers/diagnostics";
@@ -161,6 +161,16 @@ export function readQuizCustomCss(
           severity: "error",
           code: "E_QUIZ_CUSTOM_CSS_NOT_FOUND",
           message: `Per-quiz customCss file not found: ${quizCssPath}`,
+          file: displayPath,
+        });
+        continue;
+      }
+      // The lexical check above can't see symlinks: follow them and check again.
+      if (!isInsideDirectory(realpathSync(quizzesDir), realpathSync(quizCssPath))) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT",
+          message: `Per-quiz customCss "${cssFile}" links to a file outside the quizzes directory (${quizzesDir})`,
           file: displayPath,
         });
         continue;

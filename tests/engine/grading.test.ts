@@ -12,6 +12,12 @@ import {
   gradeTrueFalse,
   normalizeShortAnswer,
 } from "../../src/engine/grading";
+import type {
+  Answer,
+  ClozeAnswer,
+  LongAnswerAnswer,
+  ShortAnswerAnswer,
+} from "../../src/engine/grading/common";
 import {
   ClozeQuestionSchema,
   LongAnswerQuestionSchema,
@@ -29,6 +35,7 @@ import type {
   MatchingQuestion,
   MultiSelectQuestion,
   OrderingQuestion,
+  Question,
   ShortAnswerQuestion,
   SingleChoiceQuestion,
   TerminalOutputQuestion,
@@ -676,5 +683,46 @@ describe("gradeCloze", () => {
     expect(
       gradeCloze(cloze(), { type: "cloze", responses: { port: "", proto: "  " } }).status,
     ).toBe("unanswered");
+  });
+});
+
+describe("malformed answers", () => {
+  // Answers can come from storage, a request, or other code: the wrong shape
+  // grades as unanswered instead of throwing.
+  const malformed = <T extends Answer = Answer>(value: object): T => value as unknown as T;
+
+  it("grades malformed text answers as unanswered in the text graders", () => {
+    expect(
+      gradeShortAnswer(
+        shortAnswer(),
+        malformed<ShortAnswerAnswer>({ type: "short-answer", text: 42 }),
+      ).status,
+    ).toBe("unanswered");
+    expect(
+      gradeLongAnswer(longAnswer(), malformed<LongAnswerAnswer>({ type: "long-answer", text: 42 }))
+        .status,
+    ).toBe("unanswered");
+    expect(
+      gradeCloze(cloze(), malformed<ClozeAnswer>({ type: "cloze", responses: { port: 42 } }))
+        .status,
+    ).toBe("unanswered");
+    expect(
+      gradeCloze(cloze(), malformed<ClozeAnswer>({ type: "cloze", responses: "443" })).status,
+    ).toBe("unanswered");
+  });
+
+  it("makes gradeQuestion treat any malformed answer as unanswered", () => {
+    const cases: [Question, object][] = [
+      [shortAnswer(), { type: "short-answer", text: 42 }],
+      [longAnswer(), { type: "long-answer", text: ["x"] }],
+      [cloze(), { type: "cloze", responses: { port: 42 } }],
+      [singleChoice(), { type: "single-choice", selectedOptionId: 1 }],
+      [multiSelect(), { type: "multi-select", selectedOptionIds: "a" }],
+      [ordering(), { type: "ordering", orderedItemIds: null }],
+      [matching(), { type: "matching", pairs: 7 }],
+    ];
+    for (const [question, answer] of cases) {
+      expect(gradeQuestion(question, malformed(answer)).status).toBe("unanswered");
+    }
   });
 });

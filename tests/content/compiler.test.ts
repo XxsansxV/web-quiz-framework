@@ -270,6 +270,55 @@ describe("compileQuiz", () => {
       expect(codes(result)).toEqual(["E_MEDIA_OUTSIDE_ROOT"]);
     });
 
+    it("checks and rewrites each srcset candidate", async () => {
+      writeFileSync(join(dir, "small.png"), "small");
+      writeFileSync(join(dir, "large.png"), "large");
+      const result = await compileQuiz(
+        quizWithPrompt(
+          [
+            '<picture><source media="(min-width: 40em)" srcset="./large.png 2x">',
+            '<img src="./small.png" alt="x" sizes="50vw"',
+            ' srcset="./small.png 1x, ./large.png 2x, https://cdn.example.com/c.png 3x, data:image/png;base64,AAAA 4x"></picture>',
+          ].join(""),
+        ),
+        { sourceDir: dir, assetRoot: dir },
+      );
+      const prompt = result.quiz.questions[0]?.prompt ?? "";
+      expect(prompt).toMatch(/<source media="\(min-width: 40em\)" srcset="[^"]*-large\.png 2x">/);
+      expect(prompt).toMatch(
+        /srcset="[^"]*-small\.png 1x, [^"]*-large\.png 2x, https:\/\/cdn\.example\.com\/c\.png 3x"/,
+      );
+      expect(prompt).toContain('sizes="50vw"');
+      expect(prompt).not.toContain("data:");
+      expect(result.assets).toHaveLength(2);
+      expect(result.external).toEqual([
+        { url: "https://cdn.example.com/c.png", element: "img", attribute: "srcset" },
+      ]);
+      expect(codes(result)).toEqual(["W_MEDIA_SRCSET_DROPPED"]);
+    });
+
+    it("rejects srcset files outside the asset root like any media", async () => {
+      const quizDir = join(dir, "quizzes");
+      mkdirSync(quizDir);
+      writeFileSync(join(dir, "secret.png"), "secret");
+      const result = await compileQuiz(
+        quizWithPrompt('<img alt="x" src="./a.png" srcset="../secret.png 2x">'),
+        { sourceDir: quizDir, assetRoot: quizDir },
+      );
+      expect(codes(result)).toContain("E_MEDIA_OUTSIDE_ROOT");
+      expect(result.quiz.questions[0]?.prompt).not.toContain("secret");
+    });
+
+    it("allows file names that start with two dots", async () => {
+      writeFileSync(join(dir, "..hidden.png"), "png");
+      const result = await compileQuiz(quizWithPrompt("![x](./..hidden.png)"), {
+        sourceDir: dir,
+        assetRoot: dir,
+      });
+      expect(result.issues).toEqual([]);
+      expect(result.assets).toHaveLength(1);
+    });
+
     it("allows shared assets elsewhere inside the asset root", async () => {
       mkdirSync(join(dir, "nested"));
       mkdirSync(join(dir, "assets"));
@@ -410,5 +459,17 @@ describe("table scroll wrapper", () => {
     expect(html).toContain('<div class="wqf-table-scroll"><table>');
     expect(html).not.toContain("evil");
     expect(html).not.toContain("onclick");
+  });
+});
+
+describe("math labels", () => {
+  it("names each formula so it counts in a control's accessible name", async () => {
+    const { compileRichText } = await import("../../src/content/compiler");
+    const html = await compileRichText(
+      'About $1{,}000$ m, $x^2$, $\\frac{a}{b}$, and <math aria-label="kept"><mi>q</mi></math>',
+    );
+    const labels = [...html.matchAll(/<math[^>]*aria-label="([^"]*)"/g)].map((match) => match[1]);
+    // Flat formulas use their text; structured ones keep their TeX source.
+    expect(labels).toEqual(["1,000", "x^2", "\\frac{a}{b}", "kept"]);
   });
 });

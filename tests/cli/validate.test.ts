@@ -1,8 +1,8 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { runValidate, validatePaths } from "../../src/cli/commands/validate";
+import { runValidate, validatePaths, validateSite } from "../../src/cli/commands/validate";
 
 const validQuiz = JSON.stringify({
   schemaVersion: "1.0",
@@ -162,5 +162,68 @@ describe("wqf validate", () => {
     expect(report.valid).toBe(true);
     expect(report.files).toBe(1);
     expect(report.diagnostics).toEqual([]);
+  });
+
+  describe("without paths (the whole site)", () => {
+    const quizWith = (prompt: string, extra: object = {}): string =>
+      JSON.stringify({
+        ...JSON.parse(validQuiz),
+        ...extra,
+        questions: [{ ...JSON.parse(validQuiz).questions[0], prompt }],
+      });
+
+    beforeEach(() => {
+      mkdirSync(join(dir, "quizzes"));
+      writeFileSync(join(dir, "quiz.config.json"), JSON.stringify({ title: "Site" }));
+    });
+
+    it("passes a site the build accepts, without writing anything", async () => {
+      writeFileSync(join(dir, "quizzes", "a.json"), validQuiz);
+      const report = await validateSite({ cwd: dir });
+      expect(report).toMatchObject({ valid: true, files: 1, diagnostics: [] });
+      expect(existsSync(join(dir, "dist"))).toBe(false);
+    });
+
+    it("reports what only the build used to catch", async () => {
+      writeFileSync(join(dir, "outside.css"), "body{}");
+      writeFileSync(
+        join(dir, "quizzes", "a.json"),
+        quizWith("![x](https://images.example.com/x.png)\n\n![y](./missing.png)", {
+          customCss: "../outside.css",
+        }),
+      );
+      expect(validatePaths([join(dir, "quizzes")]).valid).toBe(true);
+      const report = await validateSite({ cwd: dir });
+      expect(report.valid).toBe(false);
+      expect(report.diagnostics.map((entry) => entry.code).sort()).toEqual([
+        "E_EXTERNAL_RESOURCE",
+        "E_MEDIA_NOT_FOUND",
+        "E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT",
+      ]);
+      const allowed = await validateSite({ cwd: dir, allowExternalResources: true });
+      expect(allowed.diagnostics.map((entry) => entry.code)).not.toContain("E_EXTERNAL_RESOURCE");
+    });
+
+    it("warns when themeSeed is set but the theme in effect ignores it", async () => {
+      writeFileSync(
+        join(dir, "quiz.config.json"),
+        JSON.stringify({ title: "Site", theme: "vibrant", themeSeed: "#6750a4" }),
+      );
+      writeFileSync(join(dir, "quizzes", "a.json"), validQuiz);
+      writeFileSync(
+        join(dir, "quizzes", "b.json"),
+        JSON.stringify({
+          ...JSON.parse(validQuiz),
+          id: "b-quiz",
+          settings: { theme: "classic", themeSeed: "#00ff00" },
+        }),
+      );
+      const report = await validateSite({ cwd: dir });
+      expect(report.valid).toBe(true);
+      expect(report.diagnostics).toEqual([
+        expect.objectContaining({ code: "W_THEME_SEED_UNUSED", file: "quiz.config.json" }),
+        expect.objectContaining({ code: "W_THEME_SEED_UNUSED", file: join("quizzes", "b.json") }),
+      ]);
+    });
   });
 });

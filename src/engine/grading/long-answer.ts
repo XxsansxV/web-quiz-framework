@@ -73,7 +73,7 @@ export function needsSelfReview(
   if (question.type !== "long-answer" || question.gradingMode !== "self-assessment") {
     return false;
   }
-  const text = answer?.text ?? "";
+  const text = typeof answer?.text === "string" ? answer.text : "";
   return (
     text.trim() !== "" &&
     withinWordBounds(question, countWords(text)) &&
@@ -89,7 +89,7 @@ export function gradeLongAnswer(
   question: LongAnswerQuestion,
   answer: LongAnswerAnswer | undefined,
 ): GradeResult {
-  const text = answer?.text ?? "";
+  const text = typeof answer?.text === "string" ? answer.text : "";
   if (text.trim() === "") {
     return unansweredResult(question);
   }

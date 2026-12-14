@@ -29,6 +29,7 @@ import {
   type MediaAsset,
   type MediaAssetIssue,
 } from "./assets";
+import { rehypeMathLabels } from "./math";
 import { wqfSanitizeSchema } from "./sanitize";
 import { rehypeTableScroll } from "./tables";
 
@@ -357,6 +358,7 @@ export async function compileRichText(markdown: string): Promise<string> {
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
     .use(rehypeKatex)
+    .use(rehypeMathLabels)
     .use(rehypeShiki, {
       themes: { light: "github-light", dark: "github-dark" },
       defaultColor: false,
@@ -402,6 +404,7 @@ export async function compileQuiz(
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeRaw)
     .use(rehypeKatex)
+    .use(rehypeMathLabels)
     .use(rehypeShiki, {
       themes: { light: "github-light", dark: "github-dark" },
       defaultColor: false,

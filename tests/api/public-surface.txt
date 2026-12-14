@@ -1160,7 +1160,7 @@ value TrueFalseQuestionSchema: ZodObject<{ id: ZodString; title: ZodOptional<Zod
 
 ## CLI
 commands: validate, convert, import, export, build, dev, init
-runValidateCommand: --format (-f) string, --help (-h) boolean
+runValidateCommand: --format (-f) string, --config (-c) string, --allow-external-resources boolean, --help (-h) boolean
 runConvertCommand: --to (-t) string, --output (-o) string, --help (-h) boolean
 runBuildCommand: --config (-c) string, --out (-o) string, --base string, --allow-external-resources boolean, --help (-h) boolean
 runDevCommand: --config (-c) string, --out (-o) string, --base string, --port string, --allow-external-resources boolean, --help (-h) boolean

@@ -6,7 +6,7 @@ import { runDev } from "./commands/dev";
 import { runExport } from "./commands/export";
 import { runImport } from "./commands/import";
 import { runInit } from "./commands/init";
-import { runValidate } from "./commands/validate";
+import { runValidate, runValidateSite } from "./commands/validate";
 import { VERSION } from "./version";
 
 const USAGE = `wqf - web-quiz-framework CLI
@@ -15,7 +15,7 @@ Usage:
   wqf <command> [options]
 
 Commands:
-  validate <paths...>   Validate .json and .md quiz files (--format text|json)
+  validate [paths...]   Validate quiz files, or the whole site without paths (--format text|json)
   convert <input>       Convert between quiz formats (--to json|md)
   import <file>         Import CSV/Anki Q&A into a quiz (--to json|md)
   export <file>         Export a quiz (--format csv|qti|scorm)
@@ -28,7 +28,9 @@ Options:
   -v, --version         Show the CLI version
 `;
 
-const VALIDATE_USAGE = "Usage: wqf validate <paths...> [--format text|json]";
+const VALIDATE_USAGE =
+  "Usage: wqf validate [paths...] [--format text|json] [-c quiz.config.json] [--allow-external-resources]\n" +
+  "With paths, checks those quiz files. Without paths, checks the whole site like wqf build, without writing it.";
 const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>]";
 const BUILD_USAGE =
   "Usage: wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources]";
@@ -37,7 +39,7 @@ const INIT_USAGE = "Usage: wqf init [dir]";
 const IMPORT_USAGE = "Usage: wqf import <file.csv|file.txt> [--to json|md] [-o <output>]";
 const EXPORT_USAGE = "Usage: wqf export <quiz.json|quiz.md> --format csv|qti|scorm [-o <path>]";
 
-function runValidateCommand(args: readonly string[]): number {
+async function runValidateCommand(args: readonly string[]): Promise<number> {
   let parsed;
   try {
     parsed = parseArgs({
@@ -45,6 +47,8 @@ function runValidateCommand(args: readonly string[]): number {
       allowPositionals: true,
       options: {
         format: { type: "string", short: "f", default: "text" },
+        config: { type: "string", short: "c" },
+        "allow-external-resources": { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
@@ -65,7 +69,16 @@ function runValidateCommand(args: readonly string[]): number {
     return 1;
   }
   if (positionals.length === 0) {
-    process.stderr.write(`${VALIDATE_USAGE}\n`);
+    return runValidateSite({
+      format: values.format,
+      configPath: values.config,
+      allowExternalResources: values["allow-external-resources"],
+    });
+  }
+  if (values.config !== undefined || values["allow-external-resources"]) {
+    process.stderr.write(
+      "wqf validate: -c and --allow-external-resources apply only when checking the whole site (no paths)\n",
+    );
     return 1;
   }
 

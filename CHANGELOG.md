@@ -4,6 +4,20 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ## Unreleased
 
+### Fixed
+
+From an external bug hunt of 0.8.0 (`docs/BUG-HUNT-0.8.0.md`):
+
+- **A per-quiz `customCss` symlink could publish a file from outside the quizzes folder.** The check now follows symlinks, as it already did for media (`E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT`).
+- Math is part of accessible names: each formula gets a plain-text `aria-label`, so options that differ only in math ("About $20$ m", "About $200$ m") no longer all read "About m".
+- An unclosed `:::directive` silently swallowed every following question. It is now an error that names the swallowed heading (`E_UNCLOSED_DIRECTIVE`); an unclosed directive at the end of the file gets a warning (`W_UNCLOSED_DIRECTIVE`).
+- `wqf validate` passed sites that `wqf build` rejects. Without paths it now runs every check the build runs before writing (media, per-quiz CSS, files from other sites, output folder), and writes nothing; it accepts `-c` and `--allow-external-resources`.
+- `gradeQuestion` and the short-answer, long-answer, and cloze graders threw on answers of the right type but the wrong shape; they now grade them as unanswered.
+- A media file whose name starts with `..` (`..notes.png`) was rejected as outside the quizzes folder.
+- `srcset` was stripped from images. Each candidate in an `<img>` or `<picture>` `<source>` `srcset` is now checked, copied, and rewritten like a `src` (remote ones follow `externalResources`; `data:` and other schemes are dropped with `W_MEDIA_SRCSET_DROPPED`), and `sizes` and `media` are kept.
+- Parser diagnostics such as `E_UNKNOWN_QUESTION_TYPE` were printed without their file, line, and column.
+- `themeSeed` with a theme other than `default` did nothing without saying so; the build and `wqf validate` now warn (`W_THEME_SEED_UNUSED`).
+
 ### Added
 
 - `schemas/config.schema.json`: a JSON Schema for `quiz.config.json`, shipped in the package. Point `"$schema"` at it for editor autocomplete (GUIDE §7).

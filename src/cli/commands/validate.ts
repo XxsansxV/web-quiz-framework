@@ -3,6 +3,7 @@ import { extname, join, relative, resolve } from "node:path";
 import { formatDiagnostic, hasErrors, type Diagnostic } from "../../parsers/diagnostics";
 import { parseQuizJson } from "../../parsers/json";
 import { parseQuizMarkdown } from "../../parsers/markdown";
+import { checkSite } from "../../generator";
 
 export type ValidateFormat = "text" | "json";
 
@@ -142,9 +143,40 @@ export function validatePaths(
   return { valid: !hasErrors(diagnostics), files: files.length, diagnostics };
 }
 
+export interface ValidateSiteOptions extends ValidateOptions {
+  configPath?: string;
+  allowExternalResources?: boolean;
+}
+
+/**
+ * `wqf validate` without paths: checks the whole site the way `wqf build`
+ * does (config, quizzes, media, stylesheets, external resources) without
+ * writing anything.
+ */
+export async function validateSite(options: ValidateSiteOptions = {}): Promise<ValidateReport> {
+  const check = await checkSite({
+    cwd: options.cwd,
+    configPath: options.configPath,
+    allowExternalResources: options.allowExternalResources,
+  });
+  return { valid: check.ok, files: check.quizzes, diagnostics: check.diagnostics };
+}
+
+/** Runs `wqf validate` on the whole site and returns the exit code (0 ok, 1 errors). */
+export async function runValidateSite(options: ValidateSiteOptions = {}): Promise<number> {
+  return printReport(await validateSite(options), options, "site");
+}
+
 /** Runs `wqf validate` and returns the process exit code (0 ok, 1 errors). */
 export function runValidate(inputs: readonly string[], options: ValidateOptions = {}): number {
-  const report = validatePaths(inputs, options);
+  return printReport(validatePaths(inputs, options), options, "files");
+}
+
+function printReport(
+  report: ValidateReport,
+  options: ValidateOptions,
+  scope: "files" | "site",
+): number {
   const write =
     options.write ??
     ((text: string): void => {
@@ -165,6 +197,11 @@ export function runValidate(inputs: readonly string[], options: ValidateOptions 
         ? `${report.files} quiz file(s) valid.\n`
         : `${report.files} file(s) checked, ${errors} error(s).\n`,
     );
+    if (errors === 0 && scope === "files") {
+      write(
+        "Checked the quiz files only. Run `wqf validate` without paths to also check media, stylesheets, and files from other sites.\n",
+      );
+    }
   }
 
   return report.valid ? 0 : 1;

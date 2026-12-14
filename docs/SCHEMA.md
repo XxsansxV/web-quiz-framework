@@ -388,6 +388,7 @@ Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attri
      - `tags=http,basics` (comma-separated)
    - Any other attribute is rejected with `E_UNKNOWN_ATTRIBUTE`.
    - Any Markdown inside the question block outside `:::directive` containers becomes `question.prompt`.
+   - Every `:::directive` must be closed with a `:::` line. An unclosed one runs to the end of the file, so a question heading inside it is an error (`E_UNCLOSED_DIRECTIVE`); an unclosed directive at the very end of the file gets a warning (`W_UNCLOSED_DIRECTIVE`).
 
 ### 5.2 Directive Containers
 

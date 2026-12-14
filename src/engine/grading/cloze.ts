@@ -10,14 +10,18 @@ import { normalizeShortAnswer } from "./short-answer";
 
 /** Scores each blank; `exact` needs every blank, `partial` gives proportional credit. */
 export function gradeCloze(question: ClozeQuestion, answer: ClozeAnswer | undefined): GradeResult {
-  const responses = answer?.responses ?? {};
-  if (!Object.values(responses).some((value) => value.trim() !== "")) {
+  // Answers can come from storage or other code: ignore anything that isn't text.
+  const raw: unknown = answer?.responses;
+  const responses: Record<string, unknown> =
+    typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
+  const text = (value: unknown): string => (typeof value === "string" ? value : "");
+  if (!Object.values(responses).some((value) => text(value).trim() !== "")) {
     return unansweredResult(question);
   }
 
   const correctBlankIds: string[] = [];
   for (const blank of question.blanks) {
-    const response = responses[blank.id] ?? "";
+    const response = text(responses[blank.id]);
     if (response.trim() === "") {
       continue;
     }

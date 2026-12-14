@@ -71,7 +71,7 @@ The framework ships a CLI (`wqf`, `web-quiz`, or `web-quiz-framework`):
 
 | Command | Purpose |
 | --- | --- |
-| `wqf validate <path...>` | Validate `.json` or `.md` quiz files against the canonical schema (`1.0`) with file/line/column diagnostics. |
+| `wqf validate [path...]` | Validate `.json` or `.md` quiz files against the canonical schema (`1.0`) with file/line/column diagnostics; without paths, check the whole site the way `wqf build` does, without writing it. |
 | `wqf convert <input> --to json\|md` | Convert between Markdown and canonical JSON quiz formats. |
 | `wqf import <file.csv\|file.txt>` | Import CSV or Anki text Q/A rows as a quiz. |
 | `wqf export <quiz> --format csv\|qti\|scorm` | Export a question table, QTI 2.1 package, or SCORM 1.2 content package. |

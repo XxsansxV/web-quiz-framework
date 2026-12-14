@@ -939,6 +939,56 @@ function parseQuestion(
   return question;
 }
 
+/** A line with only colons (`:::`), which closes a container directive. */
+const DIRECTIVE_FENCE = /(?:^|\n)[ \t]*:{3,}[ \t]*$/;
+
+/**
+ * Reports container directives that were never closed. An unclosed `:::name`
+ * runs to the end of the file (or of its parent), so it swallows every later
+ * question heading: that is an error naming the heading. An unclosed
+ * directive at the very end of the file still parses as meant, so it gets a
+ * warning.
+ */
+function checkUnclosedDirectives(tree: Root, source: string, diagnostics: Diagnostic[]): void {
+  // Inside a directive already reported as unclosed, nested ones are only
+  // broken as a consequence, so they get no second report.
+  const visit = (node: Root | RootContent, insideReported: boolean): void => {
+    if (!("children" in node)) {
+      return;
+    }
+    let reported = insideReported;
+    if (node.type === "containerDirective") {
+      const heading = node.children.find(
+        (child): child is Heading => child.type === "heading" && child.depth <= 2,
+      );
+      const start = node.position?.start.offset;
+      const end = node.position?.end.offset;
+      const raw = start === undefined || end === undefined ? "" : source.slice(start, end);
+      if (heading !== undefined) {
+        const line = heading.position?.start.line;
+        diagnostics.push({
+          severity: "error",
+          code: "E_UNCLOSED_DIRECTIVE",
+          message: `":::${node.name}" is not closed, so the heading "${stringifyInline(heading.children)}"${line === undefined ? "" : ` (line ${line})`} and everything after it ended up inside it. Add a ":::" line where the directive ends.`,
+          ...positionOf(node),
+        });
+        reported = true;
+      } else if (!insideReported && raw !== "" && !DIRECTIVE_FENCE.test(raw.trimEnd())) {
+        diagnostics.push({
+          severity: "warning",
+          code: "W_UNCLOSED_DIRECTIVE",
+          message: `":::${node.name}" is not closed; add a ":::" line where it ends.`,
+          ...positionOf(node),
+        });
+      }
+    }
+    for (const child of node.children as RootContent[]) {
+      visit(child, reported);
+    }
+  };
+  visit(tree, false);
+}
+
 /**
  * Parses a Markdown quiz (YAML frontmatter + `## Title {#id type=...}` headings
  * + `:::directive` containers) into the canonical `QuizDocument`
@@ -961,6 +1011,8 @@ export function parseQuizMarkdown(
     frontmatter = parseFrontmatter(firstChild.value, frontmatterPosition, diagnostics);
     contentNodes = restChildren;
   }
+
+  checkUnclosedDirectives(tree, source, diagnostics);
 
   const groups: { heading: Heading; nodes: RootContent[] }[] = [];
   const introNodes: RootContent[] = [];
@@ -998,8 +1050,20 @@ export function parseQuizMarkdown(
     }
   }
 
-  if (!validation.success || diagnostics.length > 0) {
-    return { ok: false, diagnostics };
+  // Parser diagnostics carry a line and column; give them the file too.
+  const located =
+    options.file === undefined
+      ? diagnostics
+      : diagnostics.map((entry) =>
+          entry.file === undefined ? { ...entry, file: options.file } : entry,
+        );
+  const warnings = located.filter((entry) => entry.severity === "warning");
+  if (!validation.success || warnings.length < located.length) {
+    return { ok: false, diagnostics: located };
   }
-  return { ok: true, quiz: validation.data, diagnostics: lintQuiz(validation.data, options.file) };
+  return {
+    ok: true,
+    quiz: validation.data,
+    diagnostics: [...warnings, ...lintQuiz(validation.data, options.file)],
+  };
 }

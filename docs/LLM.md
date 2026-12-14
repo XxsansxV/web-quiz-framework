@@ -143,7 +143,7 @@ Order the stages from first to last.
 Match each command to its purpose.
 
 :::pairs
-- `wqf validate` :: Checks schema compliance
+- `wqf validate` :: Checks schema compliance (without paths: the whole site, like the build)
 - `wqf build` :: Generates the static site
 :::
 

@@ -187,11 +187,13 @@ export function checkExternalResources(
       const what =
         reference.attribute === "poster"
           ? "A video poster"
-          : reference.element === "img"
-            ? "An image"
-            : reference.element === "track"
-              ? "A caption track"
-              : `An ${reference.element === "source" ? "audio or video source" : reference.element}`;
+          : reference.attribute === "srcset"
+            ? "A responsive image (srcset)"
+            : reference.element === "img"
+              ? "An image"
+              : reference.element === "track"
+                ? "A caption track"
+                : `An ${reference.element === "source" ? "audio or video source" : reference.element}`;
       check(reference.url, what, quiz.file, undefined, `media:${reference.url}`);
     }
   }

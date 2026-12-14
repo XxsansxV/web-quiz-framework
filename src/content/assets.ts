@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { basename, extname, isAbsolute, relative, resolve } from "node:path";
+import { basename, extname, isAbsolute, relative, resolve, sep } from "node:path";
 import type { Root, RootContent } from "hast";
 
 /** A local media file that the generator must copy into the output directory. */
@@ -13,7 +13,7 @@ export interface MediaAsset {
 export interface ExternalReference {
   url: string;
   element: "img" | "audio" | "video" | "source" | "track";
-  attribute: "src" | "poster";
+  attribute: "src" | "poster" | "srcset";
 }
 
 export interface MediaAssetIssue {
@@ -43,8 +43,8 @@ export interface MediaAssetOptions {
 }
 
 type MediaTag = ExternalReference["element"];
-/** The URL attributes of each media element. */
-const MEDIA_ATTRIBUTES: Record<MediaTag, readonly ExternalReference["attribute"][]> = {
+/** The single-URL attributes of each media element (`srcset` is handled on its own). */
+const MEDIA_ATTRIBUTES: Record<MediaTag, readonly ("src" | "poster")[]> = {
   img: ["src"],
   audio: ["src"],
   video: ["src", "poster"],
@@ -94,22 +94,30 @@ function decodePath(path: string): string {
   }
 }
 
-/** True when `path` is `root` itself or somewhere beneath it. */
+/**
+ * True when `path` is `root` itself or somewhere beneath it. Only a leading
+ * `..` path segment means "outside": a file named `..notes.jpg` is inside.
+ */
 export function isInsideDirectory(root: string, path: string): boolean {
   const rel = relative(root, path);
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+  return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
-function resolveMediaElement(
-  element: Extract<RootContent, { type: "element" }>,
+type MediaElement = Extract<RootContent, { type: "element" }>;
+
+/**
+ * Checks one media URL and returns what the page should use: a rewritten
+ * site URL for a local file, the URL itself for a remote file (recorded in
+ * `external`) or a fragment, or `undefined` when the file is rejected (the
+ * reason is in `issues`).
+ */
+function resolveMediaUrl(
+  element: MediaElement,
   tag: MediaTag,
   attribute: ExternalReference["attribute"],
+  src: string,
   options: MediaAssetOptions,
-): void {
-  const src = element.properties[attribute];
-  if (typeof src !== "string" || src === "") {
-    return;
-  }
+): string | undefined {
   if (REMOTE_URL.test(src.trim())) {
     options.external?.push({ url: src.trim(), element: tag, attribute });
     if (tag === "img") {
@@ -118,10 +126,10 @@ function resolveMediaElement(
       element.properties["referrerPolicy"] = "no-referrer";
       element.properties["loading"] = "lazy";
     }
-    return;
+    return src;
   }
   if (EXTERNAL_URL.test(src)) {
-    return;
+    return src;
   }
 
   const [pathPart, suffix] = splitUrlSuffix(src);
@@ -132,7 +140,7 @@ function resolveMediaElement(
       message: `Media path must be relative to the quiz file: "${src}"`,
       path: `media:${src}`,
     });
-    return;
+    return undefined;
   }
   const absolute = resolve(options.sourceDir, decoded);
   const allowedExtensions =
@@ -147,7 +155,7 @@ function resolveMediaElement(
       message: `Unsupported ${tag === "track" ? "caption" : attribute === "poster" ? "poster" : "media"} file type: "${src}" (allowed: ${[...allowedExtensions].join(", ")})`,
       path: `media:${src}`,
     });
-    return;
+    return undefined;
   }
   if (!isInsideDirectory(options.assetRoot, absolute)) {
     options.issues.push({
@@ -155,7 +163,7 @@ function resolveMediaElement(
       message: `Media path "${src}" points outside the quizzes directory (${options.assetRoot})`,
       path: `media:${src}`,
     });
-    return;
+    return undefined;
   }
   if (!existsSync(absolute) || !statSync(absolute).isFile()) {
     options.issues.push({
@@ -163,7 +171,7 @@ function resolveMediaElement(
       message: `Media asset not found: "${src}" (resolved to ${absolute})`,
       path: `media:${src}`,
     });
-    return;
+    return undefined;
   }
   // Symlinks must not lead outside the root either.
   if (!isInsideDirectory(realpathSync(options.assetRoot), realpathSync(absolute))) {
@@ -172,7 +180,7 @@ function resolveMediaElement(
       message: `Media path "${src}" links to a file outside the quizzes directory`,
       path: `media:${src}`,
     });
-    return;
+    return undefined;
   }
 
   let targetName = basename(
@@ -188,13 +196,127 @@ function resolveMediaElement(
     });
   }
 
-  element.properties[attribute] = `${options.mediaUrlBase}${targetName}${suffix}`;
+  return `${options.mediaUrlBase}${targetName}${suffix}`;
+}
+
+function resolveMediaElement(
+  element: MediaElement,
+  tag: MediaTag,
+  attribute: "src" | "poster",
+  options: MediaAssetOptions,
+): void {
+  const src = element.properties[attribute];
+  if (typeof src !== "string" || src === "") {
+    return;
+  }
+  const resolved = resolveMediaUrl(element, tag, attribute, src, options);
+  if (resolved !== undefined) {
+    element.properties[attribute] = resolved;
+  }
+}
+
+/**
+ * Splits a `srcset` into `url [descriptor]` candidates following the HTML
+ * rule: a URL runs to the next whitespace (so it may contain commas), and a
+ * comma after the descriptor (outside parentheses) ends the candidate.
+ */
+export function parseSrcset(text: string): string[] {
+  const candidates: string[] = [];
+  let index = 0;
+  while (index < text.length) {
+    while (index < text.length && /[\s,]/.test(text[index]!)) {
+      index += 1;
+    }
+    const urlStart = index;
+    while (index < text.length && !/\s/.test(text[index]!)) {
+      index += 1;
+    }
+    let url = text.slice(urlStart, index);
+    if (url === "") {
+      break;
+    }
+    // A data: URL keeps its payload after the comma (hast split it there).
+    if (/^data:/i.test(url) && url.endsWith(",")) {
+      while (index < text.length && /\s/.test(text[index]!)) {
+        index += 1;
+      }
+      const payloadStart = index;
+      while (index < text.length && !/\s/.test(text[index]!)) {
+        index += 1;
+      }
+      url += text.slice(payloadStart, index);
+    }
+    let descriptor = "";
+    if (url.endsWith(",")) {
+      url = url.replace(/,+$/, "");
+    } else {
+      const descriptorStart = index;
+      let depth = 0;
+      while (index < text.length && !(text[index] === "," && depth === 0)) {
+        depth += text[index] === "(" ? 1 : text[index] === ")" ? -1 : 0;
+        index += 1;
+      }
+      descriptor = text.slice(descriptorStart, index).trim();
+    }
+    candidates.push(descriptor === "" ? url : `${url} ${descriptor}`);
+  }
+  return candidates;
+}
+
+/** Only web URLs and relative paths may be image candidates; `data:` and the like are dropped. */
+const OTHER_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/**
+ * `srcset` on an `<img>` or a `<picture>` `<source>`: each candidate
+ * (`url [descriptor]`) is checked like a `src`. Local files are copied and
+ * rewritten, remote ones go through `externalResources`, and candidates that
+ * are rejected or use another scheme are dropped with a warning.
+ */
+function resolveSrcset(element: MediaElement, tag: MediaTag, options: MediaAssetOptions): void {
+  const raw = element.properties["srcSet"];
+  // hast has already split srcset on every comma (and trimmed the parts):
+  // join it back and parse it the way browsers do.
+  const text = Array.isArray(raw) ? raw.map(String).join(", ") : typeof raw === "string" ? raw : "";
+  const candidates = parseSrcset(text);
+  if (candidates.length === 0) {
+    return;
+  }
+  const kept: string[] = [];
+  for (const candidate of candidates) {
+    const [url = "", ...descriptor] = candidate.split(/\s+/);
+    if ((OTHER_SCHEME.test(url) && !REMOTE_URL.test(url)) || url.startsWith("#")) {
+      options.issues.push({
+        severity: "warning",
+        code: "W_MEDIA_SRCSET_DROPPED",
+        message: `Dropped the srcset candidate "${url}": only web URLs and files in the quiz folder are allowed`,
+        path: `media:${url}`,
+      });
+      continue;
+    }
+    const issuesBefore = options.issues.length;
+    const resolved = resolveMediaUrl(element, tag, "srcset", url, options);
+    if (resolved === undefined) {
+      continue;
+    }
+    if (options.issues.length > issuesBefore) {
+      continue;
+    }
+    kept.push([resolved, ...descriptor].join(" "));
+  }
+  if (kept.length === 0) {
+    delete element.properties["srcSet"];
+  } else {
+    element.properties["srcSet"] = kept.join(", ");
+  }
 }
 
 function visit(node: Root | RootContent, options: MediaAssetOptions): void {
   if (node.type === "element" && isMediaTag(node.tagName)) {
     for (const attribute of MEDIA_ATTRIBUTES[node.tagName]) {
       resolveMediaElement(node, node.tagName, attribute, options);
+    }
+    if (node.tagName === "img" || node.tagName === "source") {
+      resolveSrcset(node, node.tagName, options);
     }
   }
   if ("children" in node) {
@@ -205,8 +327,8 @@ function visit(node: Root | RootContent, options: MediaAssetOptions): void {
 }
 
 /**
- * Rehype plugin: discovers relative media references (`src`, and a video's
- * `poster`), validates that the files exist, records copy operations, and
+ * Rehype plugin: discovers relative media references (`src`, `srcset`, and a
+ * video's `poster`), validates that the files exist, records copy operations, and
  * rewrites them to hashed site-relative URLs. Remote URLs are collected in
  * `external` and left as they are. Runs before sanitization so the final tree
  * is still sanitized.

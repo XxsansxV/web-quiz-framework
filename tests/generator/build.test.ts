@@ -5,6 +5,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -517,6 +518,18 @@ describe("buildSite", () => {
       writeWorkspace(dir);
       writeFileSync(join(dir, "outside.css"), "body{}");
       writeQuizCss("../outside.css");
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      expect(result.diagnostics.map((entry) => entry.code)).toContain(
+        "E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT",
+      );
+    });
+
+    it("rejects a symlink inside the quizzes directory that leads outside it", async () => {
+      writeWorkspace(dir);
+      writeFileSync(join(dir, "outside.css"), ":root { --wqf-accent: #ff00ff; }");
+      symlinkSync(join(dir, "outside.css"), join(dir, "quizzes", "linked.css"));
+      writeQuizCss("./linked.css");
       const result = await buildSite({ cwd: dir });
       expect(result.ok).toBe(false);
       expect(result.diagnostics.map((entry) => entry.code)).toContain(
