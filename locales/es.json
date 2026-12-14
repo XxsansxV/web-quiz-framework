@@ -193,6 +193,8 @@
   "difficulty.advanced": "Avanzado",
   "catalog.count.one": "{count} cuestionario",
   "catalog.count.other": "{count} cuestionarios",
+  "catalog.progress.completed": "{count} de {total} cuestionarios completados",
+  "catalog.progress.passed": "{count} de {total} cuestionarios aprobados",
   "catalog.empty": "Ningún cuestionario coincide con los filtros.",
   "catalog.notStarted": "Sin empezar",
   "catalog.best": "Mejor: {percentage} %",

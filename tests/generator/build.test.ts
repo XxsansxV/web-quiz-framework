@@ -259,6 +259,24 @@ describe("buildSite", () => {
     expect(catalogData.logo).toMatch(/^\/assets\/logo-[0-9a-f]{8}\.svg$/);
   });
 
+  it("passes catalogProgress to the catalog, and leaves it out when off", async () => {
+    const progressFor = async (config: object): Promise<string | undefined> => {
+      writeWorkspace(dir);
+      writeFileSync(
+        join(dir, "quiz.config.json"),
+        JSON.stringify({ quizzesDir: "./quizzes", outDir: "./dist", ...config }),
+      );
+      expect((await buildSite({ cwd: dir })).ok).toBe(true);
+      const catalog = JSON.parse(
+        readFileSync(join(dir, "dist", "data", "catalog.json"), "utf8"),
+      ) as { progress?: string };
+      return catalog.progress;
+    };
+    expect(await progressFor({})).toBe("completed");
+    expect(await progressFor({ catalogProgress: "passed" })).toBe("passed");
+    expect(await progressFor({ catalogProgress: false })).toBeUndefined();
+  });
+
   it("embeds quiz sources when includeSources is enabled", async () => {
     writeWorkspace(dir);
     writeFileSync(

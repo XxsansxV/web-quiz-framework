@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { finishQuiz, openQuiz } from "./helpers";
 
 test("the JSON and Markdown illustrations fill wide cover panels", async ({ page }) => {
   await page.goto("/");
@@ -87,4 +88,18 @@ test("phones get a filter disclosure and no horizontal scrolling", async ({ page
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBe(0);
+});
+
+test("the catalog progress bar counts finished quizzes once one is started", async ({ page }) => {
+  await page.goto("/index.html");
+  await expect(page.locator(".wqf-catalog-progress")).toHaveCount(0);
+
+  await openQuiz(page);
+  await finishQuiz(page);
+  await expect(page.getByRole("heading", { name: "Results" })).toBeVisible();
+
+  await page.goto("/index.html");
+  const progress = page.locator(".wqf-catalog-progress");
+  await expect(progress).toContainText("1 of 3 quizzes completed");
+  await expect(progress.locator(".wqf-progress__bar")).toHaveAttribute("style", /width: 33\.3/);
 });

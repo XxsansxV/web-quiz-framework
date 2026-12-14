@@ -16,10 +16,20 @@ describe("SiteConfigSchema", () => {
       locale: "en",
       messages: {},
       includeSources: false,
+      catalogProgress: "completed",
       offline: false,
       externalResources: false,
       fonts: {},
     });
+  });
+
+  it("validates catalogProgress", () => {
+    const accepts = (value: object): boolean => SiteConfigSchema.safeParse(value).success;
+    expect(accepts({ catalogProgress: "completed" })).toBe(true);
+    expect(accepts({ catalogProgress: "passed" })).toBe(true);
+    expect(accepts({ catalogProgress: false })).toBe(true);
+    expect(accepts({ catalogProgress: true })).toBe(false);
+    expect(accepts({ catalogProgress: "started" })).toBe(false);
   });
 
   it("validates externalResources and font stylesheets", () => {

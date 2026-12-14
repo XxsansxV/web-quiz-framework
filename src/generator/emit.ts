@@ -144,6 +144,7 @@ export function emitSite({
     title: site.title,
     description: site.description,
     ...(logoHref === undefined ? {} : { logo: logoHref }),
+    ...(site.catalogProgress === false ? {} : { progress: site.catalogProgress }),
     quizzes: compiled
       .map((entry) => toCatalogEntry(entry, site.includeSources))
       .sort((a, b) => a.title.localeCompare(b.title)),

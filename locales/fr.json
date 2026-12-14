@@ -193,6 +193,8 @@
   "difficulty.advanced": "Avancé",
   "catalog.count.one": "{count} quiz",
   "catalog.count.other": "{count} quiz",
+  "catalog.progress.completed": "Quiz terminés : {count} sur {total}",
+  "catalog.progress.passed": "Quiz réussis : {count} sur {total}",
   "catalog.empty": "Aucun quiz ne correspond à vos filtres.",
   "catalog.notStarted": "Pas commencé",
   "catalog.best": "Meilleur : {percentage} %",

@@ -4,6 +4,10 @@ import { z } from "zod";
 export const THEME_NAMES = ["default", "minimal", "vibrant", "classic"] as const;
 export type ThemeName = (typeof THEME_NAMES)[number];
 
+/** What counts toward the catalog progress bar: quizzes finished at least once, or passed. */
+export const CATALOG_PROGRESS_MODES = ["completed", "passed"] as const;
+export type CatalogProgressMode = (typeof CATALOG_PROGRESS_MODES)[number];
+
 /** 6-digit hex color used as a Material Design 3 seed (`#RRGGBB`). */
 export const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
 
@@ -140,6 +144,12 @@ export const SiteConfigSchema = z.object({
   messages: z.record(z.string(), z.string()).default({}),
   /** Embed each quiz's source file in the catalog for an interactive source viewer. */
   includeSources: z.boolean().default(false),
+  /**
+   * Progress bar under the catalog title counting the learner's quizzes:
+   * `"completed"` (finished at least once, the default), `"passed"` (best
+   * score passed), or `false` for none.
+   */
+  catalogProgress: z.union([z.enum(CATALOG_PROGRESS_MODES), z.literal(false)]).default("completed"),
   /**
    * Install a service worker that caches the whole site, so quizzes and
    * flashcards work offline after the first visit (needs HTTPS or localhost).

@@ -293,6 +293,7 @@ New fields may be added to a `detail` without changing `version`; removing or ch
 | `locale` | `"en"` | BCP-47 tag for `<html lang>`, the text direction, and the UI language (bundled: `en`, `es`, `fr`, `de`, `ar`; see §8.1) |
 | `messages` | `{}` | Overrides for framework UI strings (see below) |
 | `includeSources` | `false` | Embed each quiz's source file in the catalog for an expandable source viewer |
+| `catalogProgress` | `"completed"` | Progress bar under the catalog title: `"completed"` counts quizzes finished at least once, `"passed"` counts quizzes whose best score passed, `false` hides it. It appears once the learner has started a quiz, on sites with more than one quiz, and always counts every quiz (not only those matching the search or filters) |
 | `offline` | `false` | Install a service worker so the site works offline after the first visit (see §9.1) |
 | `externalResources` | `false` | Files from other sites the pages may load: `false`, `true`, or a list of origins (see §5, "Files from other sites") |
 | `fonts` | `{}` | Self-hosted, installed, or remote fonts for body text, headings, and code (see §8.2) |

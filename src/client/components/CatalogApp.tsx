@@ -32,6 +32,8 @@ export interface CatalogData {
   title: string;
   description: string;
   logo?: string;
+  /** What the progress bar counts; absent when the site config turns it off. */
+  progress?: "completed" | "passed";
   quizzes: CatalogQuizEntry[];
 }
 
@@ -241,6 +243,15 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
     </>
   );
   const hasFilterFields = categories.length > 0 || difficulties.length > 0 || tags.length > 0;
+  // Shown once the learner has started any quiz, on sites with more than one.
+  const countedQuizzes = data.quizzes.filter((quiz) => {
+    const best = progress[quiz.slug]?.bestScore;
+    return data.progress === "passed" ? best?.passed === true : best !== undefined;
+  }).length;
+  const showProgress =
+    data.progress !== undefined &&
+    data.quizzes.length > 1 &&
+    data.quizzes.some((quiz) => progress[quiz.slug] !== undefined);
   const sourceQuiz = data.quizzes.find((quiz) => quiz.slug === sourceSlug);
 
   return (
@@ -251,6 +262,24 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
           <h1 class="wqf-catalog-header__title">{data.title}</h1>
           {data.description !== "" && (
             <p class="wqf-catalog-header__description">{data.description}</p>
+          )}
+          {showProgress && (
+            <div class="wqf-catalog-progress">
+              <div class="wqf-progress" aria-hidden="true">
+                <div
+                  class="wqf-progress__bar"
+                  style={{ width: `${(countedQuizzes / data.quizzes.length) * 100}%` }}
+                />
+              </div>
+              <p class="wqf-progress__label">
+                {t(
+                  data.progress === "passed"
+                    ? "catalog.progress.passed"
+                    : "catalog.progress.completed",
+                  { count: countedQuizzes, total: data.quizzes.length },
+                )}
+              </p>
+            </div>
           )}
         </div>
         <SettingsMenu

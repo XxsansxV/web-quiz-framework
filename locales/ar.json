@@ -193,6 +193,8 @@
   "difficulty.advanced": "متقدم",
   "catalog.count.one": "اختبار واحد ({count})",
   "catalog.count.other": "{count} اختبارات",
+  "catalog.progress.completed": "الاختبارات المكتملة: {count} من {total}",
+  "catalog.progress.passed": "الاختبارات المجتازة: {count} من {total}",
   "catalog.empty": "لا توجد اختبارات تطابق عوامل التصفية.",
   "catalog.notStarted": "لم يبدأ",
   "catalog.best": "الأفضل {percentage}٪",

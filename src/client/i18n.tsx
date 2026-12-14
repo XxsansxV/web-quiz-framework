@@ -216,6 +216,8 @@ export const EN_MESSAGES = {
   "difficulty.advanced": "Advanced",
   "catalog.count.one": "{count} quiz",
   "catalog.count.other": "{count} quizzes",
+  "catalog.progress.completed": "{count} of {total} quizzes completed",
+  "catalog.progress.passed": "{count} of {total} quizzes passed",
   "catalog.empty": "No quizzes match your filters.",
   "catalog.notStarted": "Not started",
   "catalog.best": "Best {percentage}%",

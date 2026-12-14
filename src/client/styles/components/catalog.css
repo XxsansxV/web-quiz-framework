@@ -29,6 +29,16 @@
     color: var(--wqf-text-muted);
   }
 
+  /* The learner's progress through the whole catalog, under the title. */
+  .wqf-catalog-progress {
+    max-inline-size: 28rem;
+    margin-block-start: var(--wqf-space-3);
+  }
+
+  .wqf-catalog-progress .wqf-progress__label {
+    margin-block-start: var(--wqf-space-1);
+  }
+
   .wqf-catalog {
     display: flex;
     flex-direction: column;

@@ -193,6 +193,8 @@
   "difficulty.advanced": "Experte",
   "catalog.count.one": "{count} Quiz",
   "catalog.count.other": "{count} Quizze",
+  "catalog.progress.completed": "{count} von {total} Quizzen abgeschlossen",
+  "catalog.progress.passed": "{count} von {total} Quizzen bestanden",
   "catalog.empty": "Keine Quizze passen zu deinen Filtern.",
   "catalog.notStarted": "Nicht begonnen",
   "catalog.best": "Bestwert {percentage} %",

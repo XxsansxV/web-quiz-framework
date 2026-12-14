@@ -185,7 +185,7 @@
 
   [data-wqf-theme="default"] .wqf-quiz-card__cta {
     padding: 0.4375rem 1rem;
-    border-radius: var(--wqf-radius-pill);
+    border-radius: 1.25rem;
     background: var(--wqf-tonal-bg);
     color: var(--wqf-tonal-fg);
     font-weight: 600;
@@ -331,7 +331,7 @@
 
   [data-wqf-theme="default"] .wqf-ordering__button {
     border-color: transparent;
-    border-radius: var(--wqf-radius-pill);
+    border-radius: 1.5rem;
     background: var(--wqf-surface);
   }
 
@@ -485,7 +485,12 @@
   }
 
   /* ---------- Pressed states ---------- */
-  /* Expressive buttons square up while pressed and spring back on release. */
+  /*
+   * Expressive buttons square up while pressed and spring back on release.
+   * Their resting radius must be a real size (1.25rem, 1.5rem), not the
+   * 9999px pill: the spring overshoots by a share of the distance, and from
+   * 9999px that dips below 0, which flashes square corners.
+   */
   [data-wqf-theme="default"] .wqf-button:not(.wqf-button--link):active:not(:disabled),
   [data-wqf-theme="default"] .wqf-icon-button:active:not(:disabled),
   [data-wqf-theme="default"] .wqf-ordering__button:active:not(:disabled),
