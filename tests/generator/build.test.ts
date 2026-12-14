@@ -653,7 +653,7 @@ describe("site fonts", () => {
   }, 120_000);
 
   it("writes only tokens for installed fonts and nothing without fonts", async () => {
-    writeConfig({ fonts: { heading: { family: "Georgia" } } });
+    writeConfig({ theme: "minimal", fonts: { heading: { family: "Georgia" } } });
     expect((await buildSite({ cwd: dir })).ok).toBe(true);
     expect(existsSync(join(dir, "dist", "assets", "fonts"))).toBe(false);
     const stylesheet = readdirSync(join(dir, "dist", "assets")).find((name) =>
@@ -664,11 +664,51 @@ describe("site fonts", () => {
     expect(css).toContain('--wqf-font-heading: "Georgia", var(--wqf-font-sans);');
     expect(readFileSync(join(dir, "dist", "index.html"), "utf8")).not.toContain('rel="preload"');
 
-    writeConfig({ fonts: {} });
+    writeConfig({ theme: "classic", fonts: {} });
     expect((await buildSite({ cwd: dir })).ok).toBe(true);
     expect(
       readdirSync(join(dir, "dist", "assets")).some((name) => name.startsWith("wqf-fonts-")),
     ).toBe(false);
+  }, 120_000);
+
+  it("ships the theme fonts only for default/vibrant pages and only the roles fonts leaves", async () => {
+    const themeFonts = (): { files: string[]; css: string } => {
+      const assets = join(dir, "dist", "assets");
+      const stylesheet = readdirSync(assets).find((name) => name.startsWith("wqf-fonts-"));
+      return {
+        files: existsSync(join(assets, "fonts")) ? readdirSync(join(assets, "fonts")).sort() : [],
+        css: stylesheet === undefined ? "" : readFileSync(join(assets, stylesheet), "utf8"),
+      };
+    };
+
+    writeConfig({});
+    expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    let built = themeFonts();
+    expect(built.files.map((name) => name.replace(/-[0-9a-f]{8}\.woff2$/, ""))).toEqual([
+      "google-sans-flex-latin-ext-wght-normal",
+      "google-sans-flex-latin-wght-normal",
+      "roboto-flex-latin-ext-wght-normal",
+      "roboto-flex-latin-wght-normal",
+    ]);
+    expect(built.css).toContain('font-family: "Google Sans Flex Variable";');
+    expect(built.css).toContain("unicode-range: U+0000-00FF");
+    // The theme's tokens already name the families; no token overrides are written.
+    expect(built.css).not.toContain("@layer");
+
+    writeConfig({ fonts: { sans: { family: "Georgia" } } });
+    expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    built = themeFonts();
+    expect(built.files.every((name) => name.startsWith("google-sans-flex-"))).toBe(true);
+    expect(built.css).toContain('--wqf-font-sans: "Georgia"');
+
+    // A minimal site still needs them when one quiz switches to the vibrant theme.
+    writeConfig({ theme: "minimal", fonts: {} });
+    writeFileSync(
+      join(dir, "quizzes", "alpha.json"),
+      JSON.stringify({ ...alphaQuiz, settings: { theme: "vibrant" } }),
+    );
+    expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    expect(themeFonts().files).toHaveLength(4);
   }, 120_000);
 
   it("fails on missing, misnamed, or non-font files", async () => {

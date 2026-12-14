@@ -277,10 +277,20 @@
     object-fit: contain;
   }
 
+  /* The placeholder art for quizzes without a cover. In dark mode the tonal
+     colors are mixed toward the surface, so it sits as quietly as an image. */
   .wqf-quiz-card__cover:has(.wqf-quiz-card__cover-mark) {
+    --wqf-cover-bg: light-dark(
+      var(--wqf-tonal-bg),
+      color-mix(in srgb, var(--wqf-tonal-bg) 45%, var(--wqf-surface))
+    );
+    --wqf-cover-hill: light-dark(
+      var(--wqf-tertiary-bg),
+      color-mix(in srgb, var(--wqf-tertiary-bg) 55%, var(--wqf-surface))
+    );
     background:
-      radial-gradient(ellipse at center bottom, var(--wqf-tertiary-bg) 0 40%, transparent 41%),
-      var(--wqf-tonal-bg);
+      radial-gradient(ellipse at center bottom, var(--wqf-cover-hill) 0 40%, transparent 41%),
+      var(--wqf-cover-bg);
   }
 
   .wqf-quiz-card__cover-mark {

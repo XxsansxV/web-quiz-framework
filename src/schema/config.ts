@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Built-in theme presets (see docs/DESIGN.md §3.3). */
-export const THEME_NAMES = ["default", "minimal", "vibrant", "legacy"] as const;
+export const THEME_NAMES = ["default", "minimal", "vibrant", "classic"] as const;
 export type ThemeName = (typeof THEME_NAMES)[number];
 
 /** 6-digit hex color used as a Material Design 3 seed (`#RRGGBB`). */

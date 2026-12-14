@@ -43,6 +43,7 @@ npm run build:examples # builds the examples/ workspace into examples/dist
 | `npm run build:docs` | Render the docs site (Markdown → HTML). |
 | `npm run build:api` | Generate the TypeDoc API reference. |
 | `npm run build:examples` | Build the `examples/` workspace, then its French and Arabic copies into `examples/dist/fr` and `examples/dist/ar` (`build:examples:locales`). |
+| `npm run preview:examples` | Build the examples and the docs site, then serve them at <http://localhost:3000/>. |
 
 Run a single test file with `npx vitest run tests/engine/grading.test.ts`, or a single Playwright test with `npx playwright test tests/e2e/quiz.spec.ts -g "keyboard"`.
 

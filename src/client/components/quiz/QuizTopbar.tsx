@@ -78,19 +78,26 @@ export function QuizTopbar({
         </p>
       )}
       {answering && (
-        <button
-          ref={panelToggleRef}
-          type="button"
-          class="wqf-icon-button wqf-icon-button--text wqf-topbar__questions"
-          aria-expanded={panelOpen}
-          aria-controls="wqf-question-panel"
-          aria-haspopup="dialog"
-          aria-label={`${t("quiz.questions")}: ${panelLabel}`}
-          onClick={onTogglePanel}
-        >
-          <Icon name="list" />
-          <span>{panelCount}</span>
-        </button>
+        <>
+          <button
+            ref={panelToggleRef}
+            type="button"
+            class="wqf-icon-button wqf-icon-button--text wqf-topbar__questions"
+            aria-expanded={panelOpen}
+            aria-controls="wqf-question-panel"
+            aria-haspopup="dialog"
+            aria-describedby="wqf-topbar-questions-position"
+            onClick={onTogglePanel}
+          >
+            <Icon name="list" />
+            {/* The name includes the visible "1/9" so voice control users can say it. */}
+            <span class="wqf-visually-hidden">{t("quiz.questions")} </span>
+            <span>{panelCount}</span>
+          </button>
+          <span id="wqf-topbar-questions-position" class="wqf-visually-hidden">
+            {panelLabel}
+          </span>
+        </>
       )}
       {answering && remaining !== undefined && (
         <span

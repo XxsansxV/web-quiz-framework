@@ -30,9 +30,9 @@ test("the integrity-mode example warns, then submits on the third leave", async 
 
   await page.getByRole("button", { name: "Start quiz" }).click();
   await page.getByRole("radio", { name: "Markup", exact: true }).check();
-  const copyCode = page.getByRole("button", { name: "Copy code" });
-  await copyCode.click();
-  await expect(copyCode).toHaveText("Copy failed");
+  await page.getByRole("button", { name: "Copy code" }).click();
+  // The button's text and accessible name both say why nothing was copied.
+  await expect(page.getByRole("button", { name: "Copying is off" })).toHaveText("Copying is off");
 
   await leave(page);
   const warning = page.getByRole("dialog", { name: "You left the quiz" });

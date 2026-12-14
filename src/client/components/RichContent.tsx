@@ -43,13 +43,25 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
       const button = document.createElement("button");
       button.type = "button";
       button.className = "wqf-copy-button";
-      button.setAttribute("aria-label", t("code.copyCode"));
-      button.textContent = t("code.copy");
+      // The accessible name follows the visible state ("Copied", "Copying is
+      // off"), and the toolbar announces it.
+      toolbar.setAttribute("aria-live", "polite");
+      const show = (
+        key: "code.copy" | "code.copied" | "code.copyFailed" | "code.copyBlocked",
+      ): void => {
+        button.textContent = t(key);
+        button.setAttribute("aria-label", key === "code.copy" ? t("code.copyCode") : t(key));
+      };
+      const resetLater = (): void => {
+        timers.push(setTimeout(() => show("code.copy"), 1500));
+      };
+      show("code.copy");
       button.addEventListener("click", () => {
         // Clipboard.writeText does not emit a copy event. Let the quiz's
         // integrity monitor record the attempt and enforce its copy policy.
         if (!button.dispatchEvent(new Event("copy", { bubbles: true, cancelable: true }))) {
-          button.textContent = t("code.copyFailed");
+          show("code.copyBlocked");
+          resetLater();
           return;
         }
         const clipboard = (navigator as Navigator & { clipboard?: Clipboard }).clipboard;
@@ -59,15 +71,12 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
         }
         void clipboard.writeText(code).then(
           () => {
-            button.textContent = t("code.copied");
-            timers.push(
-              setTimeout(() => {
-                button.textContent = t("code.copy");
-              }, 1500),
-            );
+            show("code.copied");
+            resetLater();
           },
           () => {
-            button.textContent = t("code.copyFailed");
+            show("code.copyFailed");
+            resetLater();
           },
         );
       });

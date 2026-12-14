@@ -130,8 +130,8 @@ describe("SiteConfigSchema", () => {
     expect(() => parseSiteConfig({ theme: "neon" })).toThrow();
   });
 
-  it("accepts the legacy theme preset", () => {
-    expect(parseSiteConfig({ theme: "legacy" }).theme).toBe("legacy");
+  it("accepts the classic theme preset", () => {
+    expect(parseSiteConfig({ theme: "classic" }).theme).toBe("classic");
   });
 
   it("accepts and validates themeSeed hex colors", () => {

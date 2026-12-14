@@ -17,7 +17,7 @@ test("the Arabic demo is translated and right to left", async ({ page }) => {
   await page.goto("/ar/index.html");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
-  await expect(page.getByPlaceholder("ابحث بالعنوان…")).toBeVisible();
+  await expect(page.getByPlaceholder("ابحث في الاختبارات…")).toBeVisible();
   await expect(page.locator(".wqf-quiz-card")).toHaveCount(3);
   // The layout mirrors: the search field sits to the right of the filters.
   const search = await page.getByRole("searchbox").boundingBox();

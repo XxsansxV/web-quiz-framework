@@ -24,10 +24,10 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   const cards = page.locator(".wqf-quiz-card");
   await expect(cards).toHaveCount(3);
 
-  await page.getByPlaceholder("Search by title").fill("Markdown");
+  await page.getByRole("searchbox").fill("Markdown");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Showcase Quiz (Markdown)");
-  await page.getByPlaceholder("Search by title").fill("");
+  await page.getByRole("searchbox").fill("");
 
   await page.getByLabel("Category").selectOption("Web Engineering");
   await expect(cards).toHaveCount(1);

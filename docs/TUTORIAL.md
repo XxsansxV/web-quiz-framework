@@ -219,7 +219,7 @@ Edit `quiz.config.json`:
 }
 ```
 
-Themes are `default` (Material Design 3), `minimal` (flat editorial), `vibrant` (rounded and saturated), and `legacy` (original sharp and bold). Override tokens in `styles/custom.css`:
+Themes are `default` (Material Design 3), `minimal` (flat editorial), `vibrant` (rounded and saturated), and `classic` (the original sharp, bold design). Override tokens in `styles/custom.css`:
 
 ```css
 :root {

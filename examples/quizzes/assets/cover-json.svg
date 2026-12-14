@@ -1,13 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200">
-  <rect width="600" height="200" fill="#d3e3fd"/>
-  <circle cx="570" cy="178" r="190" fill="#a8c7fa"/>
-  <path d="M0 157C89 85 153 107 198 200H0Z" fill="#b4d7ef"/>
+  <style>
+    .bg { fill: #d3e3fd; } .sun { fill: #a8c7fa; } .hill { fill: #b4d7ef; }
+    .card { fill: #f5f9ff; } .ink { fill: #0b57d0; } .line { stroke: #0b57d0; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #0f2547; } .sun { fill: #1c3d6e; } .hill { fill: #173456; }
+      .card { fill: #22334d; } .ink { fill: #a8c7fa; } .line { stroke: #a8c7fa; }
+    }
+  </style>
+  <rect class="bg" width="600" height="200"/>
+  <circle class="sun" cx="570" cy="178" r="190"/>
+  <path class="hill" d="M0 157C89 85 153 107 198 200H0Z"/>
   <g transform="rotate(-8 300 100)">
-    <rect x="219" y="34" width="162" height="132" rx="30" fill="#f5f9ff"/>
-    <path d="M275 67c-13 0-19 7-19 19v4c0 6-4 10-10 10 6 0 10 4 10 10v4c0 12 6 19 19 19m50-66c13 0 19 7 19 19v4c0 6 4 10 10 10-6 0-10 4-10 10v4c0 12-6 19-19 19" fill="none" stroke="#0b57d0" stroke-width="8" stroke-linecap="round"/>
-    <circle cx="287" cy="101" r="4" fill="#0b57d0"/>
-    <circle cx="300" cy="101" r="4" fill="#0b57d0"/>
-    <circle cx="313" cy="101" r="4" fill="#0b57d0"/>
+    <rect class="card" x="219" y="34" width="162" height="132" rx="30"/>
+    <path class="line" d="M275 67c-13 0-19 7-19 19v4c0 6-4 10-10 10 6 0 10 4 10 10v4c0 12 6 19 19 19m50-66c13 0 19 7 19 19v4c0 6 4 10 10 10-6 0-10 4-10 10v4c0 12-6 19-19 19" fill="none" stroke-width="8" stroke-linecap="round"/>
+    <circle class="ink" cx="287" cy="101" r="4"/>
+    <circle class="ink" cx="300" cy="101" r="4"/>
+    <circle class="ink" cx="313" cy="101" r="4"/>
   </g>
-  <circle cx="433" cy="56" r="12" fill="#0b57d0"/>
+  <circle class="ink" cx="433" cy="56" r="12"/>
 </svg>

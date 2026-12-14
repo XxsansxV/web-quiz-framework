@@ -12,8 +12,9 @@ import { describe, expect, it } from "vitest";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
 /** Gzipped JavaScript budgets per page, entry chunk plus everything it imports. */
-// quiz was 36 KB until Phase 7 added the answer-key join, QuizGrader, and integrity mode.
-const BUDGET_GZIP_BYTES = { catalog: 22 * 1024, quiz: 40 * 1024 } as const;
+// quiz was 36 KB until Phase 7 added the answer-key join, QuizGrader, and integrity mode,
+// and 40 KB until the Material Expressive redesign (spring motion, drag physics).
+const BUDGET_GZIP_BYTES = { catalog: 22 * 1024, quiz: 42 * 1024 } as const;
 
 /** Schema modules that construct Zod schemas when loaded. */
 const ZOD_SCHEMA_MODULE = /\/src\/schema\/(index|quiz|questions|config)\.ts$/;

@@ -140,7 +140,7 @@ function resolveThemeColors(
   if (theme === "vibrant") {
     return { light: "#fdf4ff", dark: "#1a0b1e" };
   }
-  if (theme === "minimal" || theme === "legacy") {
+  if (theme === "minimal" || theme === "classic") {
     return { light: "#f8fafc", dark: "#0b1120" };
   }
   return { light: "#eef3fb", dark: "#101319" };

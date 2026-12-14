@@ -103,6 +103,8 @@ describe("footer", () => {
       '<style id="wqf-seed-theme">@layer wqf-theme{[data-wqf-theme="default"]',
     );
     expect(html).toContain('<meta name="theme-color" media="(prefers-color-scheme: light)"');
-    expect(renderFooter({ theme: "legacy", themeSeed: "#6750A4" })).not.toContain("wqf-seed-theme");
+    expect(renderFooter({ theme: "classic", themeSeed: "#6750A4" })).not.toContain(
+      "wqf-seed-theme",
+    );
   });
 });

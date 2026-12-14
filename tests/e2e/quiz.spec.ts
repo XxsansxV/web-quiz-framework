@@ -176,7 +176,7 @@ test("uses one select per item for matching on narrow screens", async ({ page })
   await page.setViewportSize({ width: 390, height: 844 });
   await openQuiz(page);
   // The navigator lives in a panel opened from the top bar on narrow screens.
-  await page.getByRole("button", { name: /^Questions:/ }).click();
+  await page.getByRole("button", { name: /^Questions \d+ \/ \d+$/ }).click();
   const navigator = page.getByRole("navigation", { name: "Question navigator" });
   await navigator.getByRole("button").nth(6).click();
   await expect(navigator).toBeHidden();

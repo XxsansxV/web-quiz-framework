@@ -11,6 +11,10 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ### Added
 
+- **Material Design 3 Expressive default theme** (contributed by @0kogg in #6): tonal surfaces, pill buttons, expressive shapes, spring motion for reordering (off with reduced motion), a mobile question sheet, and Google Sans Flex / Roboto Flex (bundled, OFL; shipped only when a page uses the `default` or `vibrant` theme and `fonts` doesn't replace them).
+- `themeSeed` (site config and `settings.themeSeed`): a 6-digit hex color that generates the default theme's light and dark palette at build time.
+- `cover` on a quiz (`{ src, alt }`): an image for its catalog card. Remote covers follow `externalResources`.
+- `classic` theme: the previous default look.
 - **Fonts** (`fonts` in `quiz.config.json`): self-hosted `.woff2`/`.woff` files, installed fonts, or a remote font stylesheet (`stylesheet`, needs `externalResources`) for body text, headings, and code. The build copies font files with hashed names, writes the `@font-face` rules, preloads the main ones, and caches them offline (GUIDE §8.2). New `--wqf-font-heading` token (defaults to the body font).
 - `externalResources` config field and `--allow-external-resources` for `wqf build` and `wqf dev`. Allowed remote images get `referrerpolicy="no-referrer"` and `loading="lazy"`; offline builds warn about remote files.
 - `<track>` caption files for audio and video.
@@ -20,10 +24,17 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ### Changed
 
+- The `default` theme is the new Material design; use `"theme": "classic"` for the previous look. The quiz page JavaScript budget went from 40 to 42 KB gzipped.
+- Relative `footerLinks` resolve from the catalog, so they work on quiz pages too.
+- A question with an empty answer (cleared text, no blanks filled) no longer counts as answered.
+- The catalog search placeholder reads "Search quizzes…".
 - `QuizGrader` is marked experimental: implementing your own grader may change before the protected mode ships. The default local grader is unaffected.
 
 ### Fixed
 
+- Matching pairs in the results review show "left → right" on one line.
+- The mobile question-list button's accessible name includes its visible "1/9" (WCAG 2.5.3).
+- The code copy button's accessible name follows its state ("Copied", "Copying is off" in integrity mode) and is announced.
 - A local `poster` image on a `<video>` was not copied into the site, so it never showed.
 - A site built without `offline` removed the service worker of a parent site on the same origin (for example `/fr/` removing the one for `/`). It now removes only a worker registered for its own base path.
 - `wqf dev` now rebuilds when a font file changes.

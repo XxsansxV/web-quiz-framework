@@ -274,7 +274,7 @@ web-quiz-framework/
 │   │           ├── default.css
 │   │           ├── minimal.css
 │   │           ├── vibrant.css
-│   │           └── legacy.css
+│   │           └── classic.css
 │   └── generator/
 │       ├── index.ts
 │       ├── build.ts             # Orchestrates the steps below

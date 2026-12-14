@@ -41,7 +41,7 @@ test("the quiz progress track clears the Settings focus ring on desktop and mobi
 test("the mobile question navigator restores keyboard focus when dismissed", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await openQuiz(page);
-  const opener = page.getByRole("button", { name: /^Questions:/ });
+  const opener = page.getByRole("button", { name: /^Questions \d+ \/ \d+$/ });
   await opener.focus();
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Questions" });

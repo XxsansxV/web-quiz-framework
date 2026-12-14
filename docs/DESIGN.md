@@ -140,7 +140,7 @@ All styles are scoped with `.wqf-` classes and structured with CSS `@layer` so u
 - `wqf-tokens` (`tokens.css`): every `--wqf-*` custom property, each color defined once with `light-dark()`. `color-scheme` (set in `wqf-base` from `data-wqf-color-scheme`) picks the side, so `auto` follows the system and `light`/`dark` force a scheme.
 - `wqf-base` (`base.css`): typography, page container, cards, form fields, focus rings, the skip link, the `data-wqf-status` mechanism, and rich content.
 - `wqf-components` (`components/*.css`): `controls` (buttons, inputs, badges, tags, dialogs), `shell` (top bar, workspace, question panel, pagination, finish bar, intro), `question`, `results`, `catalog`, `flashcards`, and `player`.
-- `wqf-theme` (`themes/*.css`): Preset overrides (`[data-wqf-theme="minimal"]`, `[data-wqf-theme="vibrant"]`, `[data-wqf-theme="legacy"]`).
+- `wqf-theme` (`themes/*.css`): Preset overrides (`[data-wqf-theme="minimal"]`, `[data-wqf-theme="vibrant"]`, `[data-wqf-theme="classic"]`).
 - `wqf-overrides`: Site-level `customCss` from `quiz.config.json`, then any per-quiz `customCss` (each a path or an ordered array of paths), concatenated inside `@layer wqf-overrides`.
 
 ### 3.2 Core Design Tokens (`--wqf-*`)
@@ -167,9 +167,12 @@ All styles are scoped with `.wqf-` classes and structured with CSS `@layer` so u
 | Feedback | `--wqf-incorrect` | `#b3261e` | Incorrect border/text |
 | Feedback | `--wqf-incorrect-bg` | `#f9dedc` | Incorrect surface tint |
 | Terminal | `--wqf-terminal-bg` / `-fg` / `-prompt` | `#131314` / `#e3e3e3` / `#6dd58c` | Terminal transcript (same in both schemes) |
-| Typography | `--wqf-font-sans` | `"Google Sans", "Roboto", system-ui, -apple-system, "Segoe UI", sans-serif` | UI & prompt font |
-| Typography | `--wqf-font-heading` | `var(--wqf-font-brand)` | Heading font and site font override |
-| Typography | `--wqf-font-mono` | `"Roboto Mono", ui-monospace, SFMono-Regular, monospace` | Inline code & code blocks |
+| Typography | `--wqf-font-brand` | `"Google Sans Flex Variable", …, system-ui, sans-serif` | Display face (headings) |
+| Typography | `--wqf-font-sans` | `"Roboto Flex Variable", …, system-ui, sans-serif` | UI & prompt font |
+| Typography | `--wqf-font-heading` | `var(--wqf-font-brand)` | Headings (`h1`–`h6` in the app) |
+| Typography | `--wqf-font-mono` | `ui-monospace, SFMono-Regular, monospace` | Inline code & code blocks |
+
+The `default` and `vibrant` themes use Google Sans Flex and Roboto Flex (both OFL, variable, Latin and Latin Extended), bundled from `@fontsource-variable`. The build copies them only when a page uses one of those themes and the site's `fonts` config does not replace that role; `minimal` and `classic` use system fonts. Other scripts (Arabic, Cyrillic, CJK) fall back to the system fonts in the same token.
 | Typography | `--wqf-text-xs` … `--wqf-text-3xl` | `0.75rem` … `2.25rem` | Type scale (xs, sm, base, lg, xl, 2xl, 3xl) |
 | Spacing | `--wqf-space-1` … `--wqf-space-8` | `0.25rem` … `3rem` | Spacing scale |
 | Layout | `--wqf-width-page` | `72rem` | Page width (catalog, top bar, workspace) |
@@ -194,7 +197,7 @@ Every preset supports both **light** and **dark** modes:
 1. **`default`**: Custom web theme based on [Material 3 Expressive](https://m3.material.io/). It uses tonal surfaces, segmented option groups, pill actions, and larger `--wqf-radius-lg` (28px) and `--wqf-radius-xl` (32px) corners. Selected quiz options use rounded corners, tonal fill, an accent border, and native checkbox or radio state. The shape follows selection, with a brief transition that respects reduced motion. Catalog covers use a wide illustration panel above the title and preserve the authored image proportions. Flashcards use a rounded study surface with an inset answer panel and place keyboard focus on the newly revealed answer or next card.
 2. **`minimal`**: Editorial typography, zero shadows, flat hairline borders, generous whitespace, monochrome accents, and a real muted surface for hints and answer keys.
 3. **`vibrant`**: Rounded geometry, pink/purple accents and control borders, gradient catalog header and results summary, and lively option states.
-4. **`legacy`**: Preserves the original sharp-cornered, high-contrast academic design with 2px card borders, flat shadows, Slate/Blue accents, and a 4px left accent edge on selected options.
+4. **`classic`**: Preserves the original sharp-cornered, high-contrast academic design with 2px card borders, flat shadows, Slate/Blue accents, and a 4px left accent edge on selected options.
 
 ### 3.4 Customizing via `quiz.config.json`
 Site authors can configure global theme defaults, a dynamic Material Design 3 seed color (`themeSeed`, e.g. `"#6750A4"`), and custom stylesheets (`customCss` accepts one path or an ordered array). When `theme` is `"default"`, `themeSeed` generates a full light/dark M3 tonal palette at build time with zero client runtime cost. A quiz can override the site with `settings.theme` (where `"default"` inherits the site theme), `settings.themeSeed`, and `settings.colorScheme`:

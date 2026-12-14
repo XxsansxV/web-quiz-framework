@@ -7,7 +7,7 @@ import type { SiteConfig } from "../schema";
 import { pageAssets, type Manifest } from "./client-assets";
 import { containsKatex, type CompiledQuizEntry } from "./compile";
 import type { CssSource } from "./external";
-import { emitFonts } from "./fonts";
+import { emitFonts, themeFontRoles } from "./fonts";
 import { withBase } from "./paths";
 import type { SiteFiles } from "./site-config";
 import {
@@ -31,53 +31,6 @@ function copyKatexAssets(outDir: string): void {
   mkdirSync(target, { recursive: true });
   copyFileSync(join(katexDist, "katex.min.css"), join(target, "katex.min.css"));
   cpSync(join(katexDist, "fonts"), join(target, "fonts"), { recursive: true });
-}
-
-const BUNDLED_FONTS = [
-  {
-    pkg: "@fontsource-variable/google-sans-flex",
-    family: "Google Sans Flex Variable",
-    weight: "1 1000",
-    file: "google-sans-flex-latin-ext-wght-normal.woff2",
-    range:
-      "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF",
-  },
-  {
-    pkg: "@fontsource-variable/google-sans-flex",
-    family: "Google Sans Flex Variable",
-    weight: "1 1000",
-    file: "google-sans-flex-latin-wght-normal.woff2",
-    range:
-      "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
-  },
-  {
-    pkg: "@fontsource-variable/roboto-flex",
-    family: "Roboto Flex Variable",
-    weight: "100 1000",
-    file: "roboto-flex-latin-ext-wght-normal.woff2",
-    range:
-      "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF",
-  },
-  {
-    pkg: "@fontsource-variable/roboto-flex",
-    family: "Roboto Flex Variable",
-    weight: "100 1000",
-    file: "roboto-flex-latin-wght-normal.woff2",
-    range:
-      "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
-  },
-] as const;
-
-function copyFontAssets(outDir: string): void {
-  const require = createRequire(import.meta.url);
-  const target = join(outDir, "assets", "wqf-fonts");
-  mkdirSync(target, { recursive: true });
-  const rules = BUNDLED_FONTS.map((font) => {
-    const pkgDir = dirname(require.resolve(`${font.pkg}/package.json`));
-    copyFileSync(join(pkgDir, "files", font.file), join(target, font.file));
-    return `@font-face{font-family:'${font.family}';font-style:normal;font-display:swap;font-weight:${font.weight};src:url(./${font.file}) format('woff2-variations');unicode-range:${font.range};}`;
-  });
-  writeFileSync(join(target, "fonts.css"), `${rules.join("\n")}\n`, "utf8");
 }
 
 function copyMediaAssets(outDir: string, assets: readonly MediaAsset[]): void {
@@ -142,7 +95,20 @@ export function emitSite({
     return withBase(basePath, `assets/${fileName}`);
   };
 
-  const fonts = emitFonts(outDir, basePath, siteFiles.fonts);
+  // The default and vibrant themes use the bundled Google Sans Flex (headings)
+  // and Roboto Flex (text) unless the site's `fonts` replaces them.
+  const themes = new Set([
+    site.theme,
+    ...compiled.map((entry) =>
+      entry.compiled.settings.theme === "default" ? site.theme : entry.compiled.settings.theme,
+    ),
+  ]);
+  const fonts = emitFonts(
+    outDir,
+    basePath,
+    siteFiles.fonts,
+    themes.has("default") || themes.has("vibrant") ? themeFontRoles(siteFiles.fonts) : [],
+  );
   // Fonts first, so the site's customCss can still change the font tokens.
   const siteStylesheets = [
     ...fonts.remoteStylesheets,
@@ -161,7 +127,6 @@ export function emitSite({
       ? undefined
       : emitAsset(siteFiles.logo.content, "logo", siteFiles.logo.extension);
 
-  copyFontAssets(outDir);
   // Only ship KaTeX's CSS and fonts when a quiz actually compiled math.
   if (compiled.some((entry) => containsKatex(entry.compiled))) {
     copyKatexAssets(outDir);
@@ -170,9 +135,7 @@ export function emitSite({
     copyMediaAssets(outDir, entry.assets);
   }
 
-  const fontStylesheet = withBase(basePath, "assets/wqf-fonts/fonts.css");
   const catalogStylesheets = [
-    fontStylesheet,
     ...siteStylesheets,
     ...(customStylesheet === undefined ? [] : [customStylesheet]),
   ];
@@ -207,7 +170,7 @@ export function emitSite({
 
   const katexStylesheet = withBase(basePath, "assets/katex/katex.min.css");
   for (const entry of compiled) {
-    const stylesheets: string[] = [fontStylesheet];
+    const stylesheets: string[] = [];
     if (containsKatex(entry.compiled)) {
       stylesheets.push(katexStylesheet);
     }

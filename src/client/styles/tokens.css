@@ -36,7 +36,7 @@
     --wqf-partial: light-dark(#945700, #fbbc04);
     --wqf-partial-bg: light-dark(#ffefd4, #4a3200);
     --wqf-incorrect: light-dark(#b3261e, #f2b8b5);
-    --wqf-incorrect-bg: light-dark(#f9dedc, #8c1d18);
+    --wqf-incorrect-bg: light-dark(#f9dedc, #601410);
 
     /* Terminal transcript (terminal-output questions) */
     --wqf-terminal-bg: #131314;
@@ -50,7 +50,7 @@
     --wqf-font-sans:
       "Roboto Flex Variable", "Roboto", "Google Sans Flex Variable", "Google Sans", system-ui,
       -apple-system, "Segoe UI", sans-serif;
-    --wqf-font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, monospace;
+    --wqf-font-mono: ui-monospace, SFMono-Regular, monospace;
     --wqf-font-heading: var(--wqf-font-brand);
     --wqf-text-xs: 0.75rem;
     --wqf-text-sm: 0.875rem;

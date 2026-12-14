@@ -280,7 +280,7 @@ New fields may be added to a `detail` without changing `version`; removing or ch
 | `quizzesDir` | `"./quizzes"` | Where quiz files live |
 | `outDir` | `"./dist"` | Build output (deleted and recreated on each build; must be empty or an earlier build's output) |
 | `basePath` | `"/"` | URL prefix (e.g. `"/my-repo/"` on GitHub Pages) |
-| `theme` | `"default"` | `default`, `minimal`, `vibrant`, or `legacy` |
+| `theme` | `"default"` | `default`, `minimal`, `vibrant`, or `classic` |
 | `themeSeed` | — | Optional 6-digit hex color (`#RRGGBB`) generating a build-time Material Design 3 tonal palette for `default` |
 | `colorScheme` | `"auto"` | `auto` (browser preference), `light`, or `dark` |
 | `customCss` | — | Stylesheet(s) injected into `@layer wqf-overrides` (string or string[]) |
@@ -301,7 +301,7 @@ Paths are resolved relative to the config file, so `wqf build -c examples/quiz.c
 
 ## 8. Theming
 
-Built-in presets: **default** (Material Design 3 Expressive: tonal surfaces, pill action buttons, structured 12px–20px containers, expressive shape contrast), **minimal** (flat editorial), **vibrant** (rounded, saturated), and **legacy** (the original sharp, 2px-bordered academic theme). Set `themeSeed` (for example `"#6750A4"`) to generate a custom light/dark Material Design 3 tonal palette at build time with zero client JavaScript. Set the site theme in the config or override it per quiz with `settings.theme` (`"default"` inherits the site theme) and `settings.themeSeed`.
+Built-in presets: **default** (Material Design 3 Expressive: tonal surfaces, pill action buttons, structured 12px–20px containers, expressive shape contrast), **minimal** (flat editorial), **vibrant** (rounded, saturated), and **classic** (the original sharp, 2px-bordered academic theme). Set `themeSeed` (for example `"#6750A4"`) to generate a custom light/dark Material Design 3 tonal palette at build time with zero client JavaScript. Set the site theme in the config or override it per quiz with `settings.theme` (`"default"` inherits the site theme) and `settings.themeSeed`.
 
 Custom CSS wins without `!important` because it is appended to the last cascade layer:
 
@@ -340,6 +340,8 @@ Keys are listed in `src/client/i18n.tsx` (`EN_MESSAGES`), and the bundled transl
 Right-to-left languages (Arabic, Hebrew, Persian, Urdu, and others) get `dir="rtl"`: the layout mirrors, arrows point the reading direction, and code, keyboard keys, and math stay left to right.
 
 ### 8.2 Fonts
+
+The `default` and `vibrant` themes use Google Sans Flex for headings and Roboto Flex for text, bundled with the framework (Latin and Latin Extended; other scripts use the system fonts). `minimal` and `classic` use system fonts. Setting `fonts.sans` or `fonts.heading` replaces the bundled face for that role, and the build leaves its files out.
 
 `fonts` sets the font for body text (`sans`), headings (`heading`), and code (`mono`). Each entry names a family and, to self-host it, lists its files (paths relative to the config):
 

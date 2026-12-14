@@ -134,6 +134,8 @@ export const EN_MESSAGES = {
   "question.rating.partially-met": "Partially met",
   "question.rating.not-met": "Not met",
   "question.confirmSelfAssessment": "Confirm self-assessment",
+  "question.points.one": "{points} point",
+  "question.points.other": "{points} points",
   "question.wordCount.one": "{count} word",
   "question.wordCount.other": "{count} words",
   "question.minWords": " (min {min})",
@@ -195,7 +197,7 @@ export const EN_MESSAGES = {
   "shared.takeQuiz": "Take this quiz",
 
   "catalog.search": "Search",
-  "catalog.searchPlaceholder": "Search by title…",
+  "catalog.searchPlaceholder": "Search quizzes…",
   "catalog.filters": "Filters",
   "catalog.category": "Category",
   "catalog.difficulty": "Difficulty",
@@ -265,6 +267,7 @@ export const EN_MESSAGES = {
   "code.copy": "Copy",
   "code.copied": "Copied",
   "code.copyFailed": "Copy failed",
+  "code.copyBlocked": "Copying is off",
   "code.copyCode": "Copy code",
 
   "noscript.quiz": "This quiz requires JavaScript. Please enable it to continue.",

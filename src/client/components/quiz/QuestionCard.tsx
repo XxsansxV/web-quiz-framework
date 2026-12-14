@@ -67,7 +67,9 @@ export function QuestionCard({
           {question.title === undefined ? "" : `: ${question.title}`}
         </h2>
         <span class="wqf-question-card__points">
-          {t("common.points", { points: formatNumber(question.points) })}
+          {t(question.points === 1 ? "question.points.one" : "question.points.other", {
+            points: formatNumber(question.points),
+          })}
         </span>
       </header>
       <QuestionView

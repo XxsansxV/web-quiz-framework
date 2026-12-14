@@ -103,6 +103,13 @@
     display: inline;
   }
 
+  /* Compiled Markdown wraps text in a paragraph; a single one flows inline
+     (matching pairs in the review read "left → right" on one line). */
+  .wqf-inline > p:only-child {
+    display: inline;
+    margin: 0;
+  }
+
   .wqf-icon {
     flex: none;
     width: 1.125em;

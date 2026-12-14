@@ -1,11 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200">
-  <rect width="600" height="200" fill="#eaddff"/>
-  <path d="M0 178C71 91 154 89 205 200H0Z" fill="#d0bcff"/>
-  <circle cx="562" cy="88" r="145" fill="#f4dced"/>
+  <style>
+    .bg { fill: #eaddff; } .hill { fill: #d0bcff; } .sun { fill: #f4dced; }
+    .card { fill: #fff8ff; } .dot { fill: #a88edc; } .line { stroke: #6750a4; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #261e3a; } .hill { fill: #3d3166; } .sun { fill: #3a2738; }
+      .card { fill: #352d48; } .dot { fill: #a88edc; } .line { stroke: #d0bcff; }
+    }
+  </style>
+  <rect class="bg" width="600" height="200"/>
+  <path class="hill" d="M0 178C71 91 154 89 205 200H0Z"/>
+  <circle class="sun" cx="562" cy="88" r="145"/>
   <g transform="rotate(8 306 100)">
-    <rect x="229" y="33" width="154" height="134" rx="28" fill="#fff8ff"/>
-    <path d="M258 71h54m-54 26h86m-86 22h70m-70 22h44" fill="none" stroke="#6750a4" stroke-width="8" stroke-linecap="round"/>
-    <circle cx="345" cy="71" r="9" fill="#a88edc"/>
+    <rect class="card" x="229" y="33" width="154" height="134" rx="28"/>
+    <path class="line" d="M258 71h54m-54 26h86m-86 22h70m-70 22h44" fill="none" stroke-width="8" stroke-linecap="round"/>
+    <circle class="dot" cx="345" cy="71" r="9"/>
   </g>
-  <path d="M201 51v26m-13-13h26" fill="none" stroke="#6750a4" stroke-width="6" stroke-linecap="round"/>
+  <path class="line" d="M201 51v26m-13-13h26" fill="none" stroke-width="6" stroke-linecap="round"/>
 </svg>

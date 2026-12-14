@@ -289,7 +289,7 @@ A review of performance, architecture, and gaps at `331f26b`, backed by measurem
 - [x] **P2. Nothing stopped it from happening again** (high) - the leak was only found by measuring by hand. **Fix (done):**
   - ESLint `@typescript-eslint/no-import-type-side-effects` requires `import type` for type-only imports.
   - ESLint `@typescript-eslint/no-restricted-imports` in `src/engine/` and `src/client/` rejects `zod` and non-type imports from the schema barrel and its Zod files.
-  - `tests/client/bundle.test.ts` builds both client entries in memory and fails when any Zod module or Zod schema file is bundled, or when a page's gzipped JavaScript exceeds its budget (catalog 22 KB, quiz 36 KB, raised to 40 KB in Phase 7). It was checked to fail with the old import.
+  - `tests/client/bundle.test.ts` builds both client entries in memory and fails when any Zod module or Zod schema file is bundled, or when a page's gzipped JavaScript exceeds its budget (catalog 22 KB, quiz 36 KB, raised to 40 KB in Phase 7 and to 42 KB for the Material Expressive redesign). It was checked to fail with the old import.
 - [x] **P3. `wqf dev` rebuilds everything on each save** (low) - a change to one quiz recompiles every quiz (Shiki and KaTeX included) and rebuilds the client bundle; the two-quiz example takes about 1.9 s and grows with each quiz. **Fix (done):** `wqf dev` keeps a `BuildCache` for the session: compiled quizzes keyed by a hash of path and source (pruned each build), and the client bundle per base path. A framework source change drops both, a media change drops compiled quizzes. A warm rebuild of the example takes about 0.02 s instead of 0.12 s in-process.
 
 ### Testing gaps

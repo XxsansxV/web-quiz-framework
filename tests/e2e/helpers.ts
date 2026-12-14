@@ -19,7 +19,7 @@ export async function setFeedbackMode(page: Page, mode: "Immediate" | "Deferred"
 
 /** Goes to the last question and finishes, confirming when the quiz asks. */
 export async function finishQuiz(page: Page): Promise<void> {
-  const questions = page.getByRole("button", { name: /^Questions:/ });
+  const questions = page.getByRole("button", { name: /^Questions \d+ \/ \d+$/ });
   if (await questions.isVisible()) {
     await questions.click();
   }
