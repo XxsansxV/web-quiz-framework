@@ -2,6 +2,8 @@ import type { JSX } from "preact";
 import type { CompiledQuiz } from "../../../schema";
 import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
+import { ShortcutsHint } from "../ShortcutsDialog";
+import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "./keyboard";
 import { IntegrityNotice } from "./IntegrityNotice";
 
 export interface IntroStageProps {
@@ -53,6 +55,8 @@ export function IntroStage({
         <button
           type="button"
           class="wqf-button wqf-button--primary wqf-button--large"
+          {...{ [KEY_ATTRIBUTE]: "primary" }}
+          aria-keyshortcuts={PRIMARY_KEYS}
           onClick={onStart}
         >
           {canResume ? t("intro.resume") : t("intro.start")}
@@ -76,6 +80,7 @@ export function IntroStage({
           </button>
         )}
       </div>
+      <ShortcutsHint />
     </main>
   );
 }

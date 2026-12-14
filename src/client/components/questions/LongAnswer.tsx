@@ -1,11 +1,12 @@
 import type { JSX } from "preact";
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { countWords, type LongAnswerAnswer } from "../../../engine";
 import type { CompiledLongAnswerQuestion } from "../../../schema";
 import { formatNumber } from "../../format";
 import { useTranslate } from "../../i18n";
 import { RichContent } from "../RichContent";
 import { QuestionFrame } from "./Frame";
+import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "../quiz/keyboard";
 import type { QuestionComponentProps } from "./types";
 
 const RATINGS = [
@@ -29,6 +30,18 @@ export function LongAnswer({
   const text = longAnswer?.text ?? "";
   const assessment = longAnswer?.selfAssessment;
   const [revealed, setRevealed] = useState(reviewMode === true);
+  /** Set when the learner reveals the assessment, to move focus to it. */
+  const focusAssessment = useRef(false);
+  const assessmentRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (revealed && focusAssessment.current) {
+      focusAssessment.current = false;
+      // The first criterion or rating, so 1–9 and Space work from there.
+      assessmentRef.current
+        ?.querySelector<HTMLElement>('input[type="checkbox"], [data-wqf-choice]')
+        ?.focus();
+    }
+  }, [revealed]);
   /** The word-count error only shows once the learner has left the field. */
   const [touched, setTouched] = useState(false);
 
@@ -110,8 +123,11 @@ export function LongAnswer({
             type="button"
             class="wqf-button wqf-button--primary"
             disabled={text.trim() === ""}
+            {...{ [KEY_ATTRIBUTE]: "check" }}
+            aria-keyshortcuts={PRIMARY_KEYS}
             aria-describedby={text.trim() === "" ? revealHelpId : undefined}
             onClick={() => {
+              focusAssessment.current = true;
               setRevealed(true);
             }}
           >
@@ -132,61 +148,65 @@ export function LongAnswer({
         </section>
       )}
 
-      {showAssessment && question.rubric !== undefined && (
-        <fieldset class="wqf-rubric">
-          <legend class="wqf-eyebrow">{t("question.rubric")}</legend>
-          {question.rubric.map((criterion) => {
-            const inputId = `${id}-rubric-${criterion.id}`;
-            return (
-              <label key={criterion.id} for={inputId} class="wqf-rubric__item">
-                <input
-                  id={inputId}
-                  type="checkbox"
-                  checked={checkedIds.includes(criterion.id)}
-                  onChange={(event) => {
-                    const next = event.currentTarget.checked
-                      ? [...checkedIds, criterion.id]
-                      : checkedIds.filter((entry) => entry !== criterion.id);
-                    update({ selfAssessment: { kind: "rubric", checkedCriterionIds: next } });
-                  }}
-                />
-                <RichContent html={criterion.criterion} class="wqf-rubric__criterion" />
-                <span class="wqf-rubric__points">
-                  {t("question.rubricPoints", { points: formatNumber(criterion.points) })}
-                </span>
-              </label>
-            );
-          })}
-          <button
-            type="button"
-            class="wqf-button wqf-button--secondary wqf-rubric__none"
-            aria-pressed={assessment?.kind === "rubric" && checkedIds.length === 0}
-            onClick={() => {
-              update({ selfAssessment: { kind: "rubric", checkedCriterionIds: [] } });
-            }}
-          >
-            {t("question.rubricNone")}
-          </button>
-        </fieldset>
-      )}
-
-      {showAssessment && question.rubric === undefined && (
-        <div class="wqf-rating" role="group" aria-label={t("question.selfAssessment")}>
-          {RATINGS.map((rating) => (
+      <div ref={assessmentRef} class="wqf-assessment">
+        {showAssessment && question.rubric !== undefined && (
+          <fieldset class="wqf-rubric">
+            <legend class="wqf-eyebrow">{t("question.rubric")}</legend>
+            {question.rubric.map((criterion) => {
+              const inputId = `${id}-rubric-${criterion.id}`;
+              return (
+                <label key={criterion.id} for={inputId} class="wqf-rubric__item">
+                  <input
+                    id={inputId}
+                    type="checkbox"
+                    data-wqf-nav="rubric"
+                    checked={checkedIds.includes(criterion.id)}
+                    onChange={(event) => {
+                      const next = event.currentTarget.checked
+                        ? [...checkedIds, criterion.id]
+                        : checkedIds.filter((entry) => entry !== criterion.id);
+                      update({ selfAssessment: { kind: "rubric", checkedCriterionIds: next } });
+                    }}
+                  />
+                  <RichContent html={criterion.criterion} class="wqf-rubric__criterion" />
+                  <span class="wqf-rubric__points">
+                    {t("question.rubricPoints", { points: formatNumber(criterion.points) })}
+                  </span>
+                </label>
+              );
+            })}
             <button
-              key={rating.value}
               type="button"
-              class="wqf-button wqf-button--secondary wqf-rating__button"
-              aria-pressed={assessment?.kind === "rating" && assessment.rating === rating.value}
+              class="wqf-button wqf-button--secondary wqf-rubric__none"
+              aria-pressed={assessment?.kind === "rubric" && checkedIds.length === 0}
               onClick={() => {
-                update({ selfAssessment: { kind: "rating", rating: rating.value } });
+                update({ selfAssessment: { kind: "rubric", checkedCriterionIds: [] } });
               }}
             >
-              {t(rating.labelKey)} <span class="wqf-rating__hint">({rating.hint})</span>
+              {t("question.rubricNone")}
             </button>
-          ))}
-        </div>
-      )}
+          </fieldset>
+        )}
+
+        {showAssessment && question.rubric === undefined && (
+          <div class="wqf-rating" role="group" aria-label={t("question.selfAssessment")}>
+            {RATINGS.map((rating) => (
+              <button
+                key={rating.value}
+                type="button"
+                class="wqf-button wqf-button--secondary wqf-rating__button"
+                data-wqf-choice
+                aria-pressed={assessment?.kind === "rating" && assessment.rating === rating.value}
+                onClick={() => {
+                  update({ selfAssessment: { kind: "rating", rating: rating.value } });
+                }}
+              >
+                {t(rating.labelKey)} <span class="wqf-rating__hint">({rating.hint})</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {!reviewMode && onCheck !== undefined && showAssessment && (
         <div class="wqf-question__actions">
@@ -194,6 +214,8 @@ export function LongAnswer({
             type="button"
             class="wqf-button wqf-button--primary"
             disabled={confirmBlocked}
+            {...{ [KEY_ATTRIBUTE]: "check" }}
+            aria-keyshortcuts={PRIMARY_KEYS}
             aria-describedby={confirmBlocked ? confirmHelpId : undefined}
             onClick={onCheck}
           >
@@ -219,6 +241,8 @@ export function LongAnswer({
             type="button"
             class="wqf-button wqf-button--primary"
             disabled={!boundsValid}
+            {...{ [KEY_ATTRIBUTE]: "check" }}
+            aria-keyshortcuts={PRIMARY_KEYS}
             aria-describedby={boundsValid ? undefined : checkHelpId}
             onClick={onCheck}
           >

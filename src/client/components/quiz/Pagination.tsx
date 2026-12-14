@@ -1,6 +1,7 @@
 import type { JSX } from "preact";
 import { useTranslate } from "../../i18n";
 import { Icon } from "../Icon";
+import { PREVIOUS_KEYS, PRIMARY_KEYS } from "./keyboard";
 
 export interface PaginationProps {
   index: number;
@@ -29,6 +30,7 @@ export function Pagination({
         type="button"
         class="wqf-button wqf-button--quiet wqf-pagination__previous"
         disabled={index === 0}
+        aria-keyshortcuts={PREVIOUS_KEYS}
         onClick={() => onNavigate(index - 1)}
       >
         <Icon name="arrow-left" />
@@ -39,6 +41,7 @@ export function Pagination({
           key={`finish-${forward}`}
           type="button"
           class={`wqf-button ${forward}`}
+          aria-keyshortcuts={canCheck ? undefined : PRIMARY_KEYS}
           onClick={onFinish}
         >
           {t("quiz.finish")}
@@ -48,6 +51,7 @@ export function Pagination({
           key={`next-${forward}`}
           type="button"
           class={`wqf-button ${forward}`}
+          aria-keyshortcuts={canCheck ? undefined : PRIMARY_KEYS}
           onClick={() => onNavigate(index + 1)}
         >
           {t("quiz.next")}

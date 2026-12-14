@@ -1,5 +1,6 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useTranslate } from "../../i18n";
+import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "./keyboard";
 
 export interface SelfReviewStageProps {
   /** Every essay has a confirmed self-assessment. */
@@ -35,6 +36,8 @@ export function SelfReviewStage({
           type="button"
           class="wqf-button wqf-button--primary"
           disabled={!allReviewed}
+          {...{ [KEY_ATTRIBUTE]: "primary" }}
+          aria-keyshortcuts={PRIMARY_KEYS}
           aria-describedby={allReviewed ? undefined : "wqf-self-review-help"}
           onClick={onFinalize}
         >

@@ -108,13 +108,25 @@ Every question is a `<fieldset>` whose accessible name comes from its rendered p
 | `terminal-output` | Terminal transcript in a monospace block (with a shell prompt) followed by radio output cards. Keyboard behavior matches `single-choice`. |
 | `cloze` | Inline text inputs interleaved with the prompt text. Each input is labelled `Blank N`; `Arrow Up`/`Arrow Down` move between blanks while `Tab` leaves the question. |
 
-**Keyboard model (all question types):**
-- Focus starts on the first answer control when a question is shown.
-- `Enter` on a focused option selects it (and toggles checkboxes); grading is always the explicit **Check answer** action.
-- `Arrow Up` / `Arrow Down` move focus between options (or matching cards); `Tab` leaves the question.
-- On `ordering`, `Arrow Up` / `Arrow Down` move focus between items and `Alt + Arrow Up` / `Alt + Arrow Down` move the focused item.
+**Keyboard model (all question types):** every step from the intro to the results takes one key or one combination, never a hunt with `Tab`.
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl`/`Cmd + Enter` | The screen's main action, the same as its highlighted button: **Start**; on a question **Check answer** (when an answer is given), then **Next**, or **Finish** on the last question; **Finish anyway** in the confirmation; **Show answer** on a flashcard; **Finish** after self-review. For a long answer: show the sample answer, then confirm the self-assessment. With no answer given, it moves on (skips). |
+| `Shift + Enter` | Previous question. In a multi-line text box `Shift + Enter` is a line break, so there it is `Ctrl`/`Cmd + Shift + Enter`. |
+| `1`–`9` | Choose that option (toggle it on `multi-select`), tick that rubric criterion, or pick that self-assessment rating. Outside text boxes only, where digits are text. |
+| `Arrow Up` / `Arrow Down` | Move focus between options, matching cards, cloze blanks, or rubric criteria; `Tab` leaves the question. |
+| `Alt + Arrow Up` / `Alt + Arrow Down` | Move the focused `ordering` item. |
+| `Enter` | On a focused option: select it (never grades). In a short-answer box: check. |
+| `Space` | Flashcards: show the answer; then `1`–`4` rate the card. |
+| `?` | The keyboard shortcuts list (also under Settings → Keyboard shortcuts). |
+| `Escape` | Close a dialog. |
+
+- Focus starts on the first answer control when a question is shown, moves to the feedback after checking, and to the first rubric criterion or rating when a long answer's self-assessment is revealed.
 - On `matching`, activating a left card moves focus to the right column; choosing a match returns focus to the next unmatched left card.
-- `Ctrl`/`Cmd + Enter` goes to the next question; `Shift + Enter` goes to the previous one.
+- `Ctrl` is `⌘` on Apple devices; the shortcuts list shows the right one, and key names are translated (`Strg`, `Maj`, …).
+- Buttons announce their shortcut with `aria-keyshortcuts`. The intro shows "Press ? for keyboard shortcuts" on devices with a fine pointer (a mouse or trackpad implies a keyboard is likely).
+- Implementation: `src/client/components/quiz/keyboard.ts`. Buttons a shortcut presses carry `data-wqf-key="primary"` or `"check"`, so the shortcut always does what the visible button does. `tests/e2e/keyboard.spec.ts` answers every question type from the intro to the results without a click.
 
 Radio and checkbox controls are custom-drawn (not just accent-colored native inputs) with clear checked, focus-visible, hover, and disabled states. Radios are always round; checkboxes follow `--wqf-radius-control`. Interactive outlines use `--wqf-border-control` (at least 3:1 against the surface). Icons are inline SVGs (`aria-hidden`), always paired with a text label or an `aria-label`.
 

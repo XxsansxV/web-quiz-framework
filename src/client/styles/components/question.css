@@ -325,6 +325,11 @@
     background: var(--wqf-surface-muted);
   }
 
+  /* Wraps the rubric or rating so focus can move there; adds no box. */
+  .wqf-assessment {
+    display: contents;
+  }
+
   .wqf-rubric {
     display: flex;
     flex-direction: column;

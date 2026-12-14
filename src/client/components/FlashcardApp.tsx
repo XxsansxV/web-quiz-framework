@@ -5,6 +5,7 @@ import { useTranslate, type Translate } from "../i18n";
 import { scheduleCard, studyQueue, type SrsRating } from "../srs";
 import { loadSrsCards, recordSrsReview, type StorageLike } from "../storage";
 import { RichContent } from "./RichContent";
+import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "./quiz/keyboard";
 import { CorrectAnswerSummary } from "./results/AnswerSummary";
 
 export interface FlashcardAppProps {
@@ -72,8 +73,27 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
     setIndex(index + 1);
   };
 
-  // Single-character shortcuts are active only while focus is in study mode.
+  // Single-character shortcuts are active only while focus is in study mode:
+  // Space shows the answer, then 1–4 rate the card.
   const handleKey = (event: KeyboardEvent): void => {
+    if (
+      !revealed &&
+      event.key === " " &&
+      !event.defaultPrevented &&
+      !event.repeat &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !(
+        event.target instanceof HTMLElement &&
+        event.target.closest("button, a, input, textarea, select, [contenteditable]") !== null
+      )
+    ) {
+      event.preventDefault();
+      moveFocus.current = true;
+      setRevealed(true);
+      return;
+    }
     if (
       !revealed ||
       event.defaultPrevented ||
@@ -190,6 +210,8 @@ export function FlashcardApp({ quiz, onExit, storage }: FlashcardAppProps): JSX.
           <button
             type="button"
             class="wqf-button wqf-button--primary wqf-flashcard__reveal"
+            {...{ [KEY_ATTRIBUTE]: "primary" }}
+            aria-keyshortcuts={`${PRIMARY_KEYS} Space`}
             onClick={() => {
               moveFocus.current = true;
               setRevealed(true);

@@ -445,6 +445,52 @@
     }
   }
 
+  /* Keyboard shortcuts: a hint on the intro, and the list (? or Settings). */
+  .wqf-shortcuts-hint {
+    margin: 0;
+    font-size: var(--wqf-text-sm);
+    color: var(--wqf-text-muted);
+  }
+
+  /* Touch-only devices have no keyboard to use it with. */
+  @media not (any-pointer: fine) {
+    .wqf-shortcuts-hint {
+      display: none;
+    }
+  }
+
+  .wqf-shortcuts__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--wqf-text-sm);
+  }
+
+  .wqf-shortcuts__table :is(th, td) {
+    padding: var(--wqf-space-2) var(--wqf-space-3);
+    border-block-end: 1px solid var(--wqf-border);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .wqf-shortcuts__table thead th {
+    color: var(--wqf-text-muted);
+    font-weight: 600;
+  }
+
+  .wqf-shortcuts__table tbody th {
+    font-weight: 400;
+    white-space: nowrap;
+    padding-inline-start: 0;
+  }
+
+  .wqf-shortcuts__table tbody tr:last-child :is(th, td) {
+    border-block-end: 0;
+  }
+
+  .wqf-shortcuts__or {
+    color: var(--wqf-text-muted);
+  }
+
   /* ---------- Footer ---------- */
   .wqf-footer {
     margin-top: auto;

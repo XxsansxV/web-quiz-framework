@@ -6,6 +6,7 @@ import { useTranslate } from "../../i18n";
 import { HintToggle } from "../HintToggle";
 import { QuestionFeedback } from "../QuestionFeedback";
 import { initialAnswer, QuestionView } from "../questions";
+import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "./keyboard";
 
 export interface QuestionCardProps {
   quiz: CompiledQuiz;
@@ -95,6 +96,8 @@ export function QuestionCard({
               type="button"
               class="wqf-button wqf-button--primary"
               disabled={checkBlocked}
+              {...{ [KEY_ATTRIBUTE]: "check" }}
+              aria-keyshortcuts={PRIMARY_KEYS}
               aria-describedby={checkBlocked ? checkHelpId : undefined}
               onClick={() => onCheck(fallback)}
             >

@@ -2,6 +2,28 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
+## Unreleased
+
+### Added
+
+- **Keyboard-only answering.** Every step from the intro to the results takes one key or one combination:
+  - `Ctrl`/`Cmd + Enter` presses the screen's main button: Start, Check answer, Next, Finish, Finish anyway in the confirmation, Show answer on a flashcard, and a long answer's reveal and confirm steps.
+  - `1`–`9` choose an option, a rubric criterion, or a self-assessment rating. `Space` shows a flashcard's answer.
+  - `?` (or Settings → Keyboard shortcuts) lists the keys, with `⌘` on Apple devices and key names in the site's language. The quiz intro says so on devices with a mouse or trackpad.
+  - Buttons announce their shortcuts to screen readers (`aria-keyshortcuts`).
+- 21 message keys for the shortcuts list (`shortcuts.*`, `keys.*`), translated in every bundled language.
+
+### Changed
+
+- `Ctrl`/`Cmd + Enter` on an answered, unchecked question now checks it (then a second press moves on). It used to skip to the next question without checking. With no answer it still moves on.
+- `Shift + Enter` in a long answer's text box is a line break again; it used to go to the previous question. `Ctrl`/`Cmd + Shift + Enter` goes back from there.
+- Revealing a long answer's self-assessment moves focus to its first criterion or rating.
+
+### Fixed
+
+- A browser test of the mobile Settings sheet measured its buttons while the sheet was still sliding in and failed on slower machines (CI).
+- The browser tests stopped finding a system Chromium when Playwright's Firefox or WebKit was installed but its Chromium was not.
+
 ## 0.9.0 - 2026-12-14
 
 Release candidate for 1.0: the public API, config shape, and quiz format are what 1.0 will freeze. [docs/UPGRADING.md](./docs/UPGRADING.md) collects every breaking change since 0.7.

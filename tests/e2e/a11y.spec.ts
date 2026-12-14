@@ -61,6 +61,11 @@ test("mobile Settings sits flush at the bottom and stacks backup actions", async
   await expect(settings).toHaveCSS("border-bottom-right-radius", "0px");
   const backup = settings.getByRole("button", { name: "Back up progress" });
   const restore = settings.getByRole("button", { name: "Restore from backup" });
+  // The sheet slides in; measure once it has settled, or the buttons are
+  // caught mid-transition at positions that can overlap.
+  await settings.evaluate((element) =>
+    Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+  );
   const backupBounds = await backup.boundingBox();
   const restoreBounds = await restore.boundingBox();
   expect(restoreBounds?.y).toBeGreaterThan((backupBounds?.y ?? 0) + (backupBounds?.height ?? 0));

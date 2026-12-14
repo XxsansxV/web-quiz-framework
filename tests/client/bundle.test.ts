@@ -14,7 +14,9 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 /** Gzipped JavaScript budgets per page, entry chunk plus everything it imports. */
 // quiz was 36 KB until Phase 7 added the answer-key join, QuizGrader, and integrity mode,
 // and 40 KB until the Material Expressive redesign (spring motion, drag physics).
-const BUDGET_GZIP_BYTES = { catalog: 22 * 1024, quiz: 42 * 1024 } as const;
+// Both grew by 1 KB with keyboard shortcuts (catalog 22, quiz 42): the shortcuts
+// dialog, and its messages in the one shared catalogue.
+const BUDGET_GZIP_BYTES = { catalog: 23 * 1024, quiz: 43 * 1024 } as const;
 
 /** Schema modules that construct Zod schemas when loaded. */
 const ZOD_SCHEMA_MODULE = /\/src\/schema\/(index|quiz|questions|config)\.ts$/;

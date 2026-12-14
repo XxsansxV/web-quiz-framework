@@ -71,6 +71,27 @@ type Messages {
   flashcards.rating.easy: string
   flashcards.nextReview: string
   flashcards.keyHint: string
+  shortcuts.title: string
+  shortcuts.closeDialog: string
+  shortcuts.keys: string
+  shortcuts.action: string
+  shortcuts.primary: string
+  shortcuts.previous: string
+  shortcuts.previousInText: string
+  shortcuts.choose: string
+  shortcuts.move: string
+  shortcuts.reorder: string
+  shortcuts.reveal: string
+  shortcuts.rate: string
+  shortcuts.help: string
+  shortcuts.close: string
+  shortcuts.hint: string
+  keys.ctrl: string
+  keys.shift: string
+  keys.alt: string
+  keys.enter: string
+  keys.space: string
+  keys.escape: string
   flashcards.interval.minutes: string
   flashcards.interval.hours: string
   flashcards.interval.days: string
@@ -1188,6 +1209,12 @@ intro.questionCount.other
 intro.resume
 intro.start
 intro.startOver
+keys.alt
+keys.ctrl
+keys.enter
+keys.escape
+keys.shift
+keys.space
 noscript.catalog
 noscript.quiz
 question.acceptedAnswers
@@ -1320,6 +1347,21 @@ settings.restoreError.unsupported-version
 shared.note
 shared.takeQuiz
 shared.title
+shortcuts.action
+shortcuts.choose
+shortcuts.close
+shortcuts.closeDialog
+shortcuts.help
+shortcuts.hint
+shortcuts.keys
+shortcuts.move
+shortcuts.previous
+shortcuts.previousInText
+shortcuts.primary
+shortcuts.rate
+shortcuts.reorder
+shortcuts.reveal
+shortcuts.title
 
 ## CSS
 layers: wqf-reset, wqf-tokens, wqf-base, wqf-components, wqf-theme, wqf-overrides

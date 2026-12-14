@@ -16,6 +16,7 @@ export interface QuizTopbarProps {
   feedbackMode: FeedbackMode;
   onFeedbackModeChange: (mode: FeedbackMode) => void;
   onPrint: () => void;
+  onShowShortcuts: () => void;
   /** `n / N` text for the question panel toggle, plus its spoken label. */
   panelCount: string;
   panelLabel: string;
@@ -35,6 +36,7 @@ export function QuizTopbar({
   feedbackMode,
   onFeedbackModeChange,
   onPrint,
+  onShowShortcuts,
   panelCount,
   panelLabel,
   panelOpen,
@@ -117,6 +119,7 @@ export function QuizTopbar({
         defaultColorScheme={quiz.settings.colorScheme}
         quizSlug={quiz.slug}
         onPrint={onPrint}
+        onShowShortcuts={onShowShortcuts}
       />
       {answering && (
         <div class="wqf-topbar__progress" aria-hidden="true">

@@ -1,6 +1,7 @@
 import type { JSX } from "preact";
 import { useTranslate } from "../../i18n";
 import { Modal } from "../Modal";
+import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "./keyboard";
 
 export interface FinishDialogProps {
   /** Indexes of unanswered questions, listed as jump buttons. */
@@ -62,7 +63,13 @@ export function FinishDialog({
         <button type="button" class="wqf-button wqf-button--secondary" autoFocus onClick={onCancel}>
           {t("confirm.keepAnswering")}
         </button>
-        <button type="button" class="wqf-button wqf-button--primary" onClick={onFinish}>
+        <button
+          type="button"
+          class="wqf-button wqf-button--primary"
+          {...{ [KEY_ATTRIBUTE]: "primary" }}
+          aria-keyshortcuts={PRIMARY_KEYS}
+          onClick={onFinish}
+        >
           {t("confirm.finish")}
         </button>
       </div>

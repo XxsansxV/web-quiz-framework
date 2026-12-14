@@ -18,6 +18,8 @@ export interface SettingsMenuProps {
   onPrint?: () => void;
   /** Enables the "clear this quiz's data" action. */
   quizSlug?: string;
+  /** Shows a "Keyboard shortcuts" action when provided. */
+  onShowShortcuts?: () => void;
 }
 
 const APPEARANCE_OPTIONS: { value: ColorScheme; labelKey: MessageKey }[] = [
@@ -51,6 +53,7 @@ export function SettingsMenu({
   defaultColorScheme,
   onPrint,
   quizSlug,
+  onShowShortcuts,
 }: SettingsMenuProps): JSX.Element {
   const t = useTranslate();
   const [open, setOpen] = useState(false);
@@ -183,6 +186,22 @@ export function SettingsMenu({
                   }}
                 >
                   {t("settings.print")}
+                </button>
+              </div>
+            )}
+
+            {onShowShortcuts !== undefined && (
+              <div class="wqf-settings__group">
+                <button
+                  type="button"
+                  class="wqf-button wqf-button--secondary"
+                  aria-keyshortcuts="?"
+                  onClick={() => {
+                    setOpen(false);
+                    onShowShortcuts();
+                  }}
+                >
+                  {t("shortcuts.title")}
                 </button>
               </div>
             )}

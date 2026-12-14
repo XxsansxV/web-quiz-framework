@@ -53,6 +53,9 @@ Tag questions with `pool=<name>` and set `settings.pools.<name>` to the number t
 **Can I time an exam?**
 Set `settings.timeLimitSeconds`. The countdown starts when answering begins, survives reloads, and auto-submits at zero.
 
+**Can learners use the keyboard only?**
+Yes. `Ctrl`/`Cmd + Enter` always presses the screen's main button (start, check, next, finish), digits `1`–`9` choose options, and `Shift + Enter` goes back. Press `?` on a quiz page for the full list ([DESIGN.md](./DESIGN.md), "Keyboard model").
+
 **What is flashcard mode?**
 A spaced-repetition study mode (Again/Hard/Good/Easy) launched from the quiz's intro or results screen. Scheduling state is stored locally.
 

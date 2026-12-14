@@ -12,7 +12,17 @@ import { FlashcardApp } from "./FlashcardApp";
 import { FinishDialog } from "./quiz/FinishDialog";
 import { IntegrityWarning } from "./quiz/IntegrityWarning";
 import { IntroStage } from "./quiz/IntroStage";
-import { FIRST_CONTROL, handleQuestionKeyDown } from "./quiz/keyboard";
+import {
+  FIRST_CONTROL,
+  chooseByDigit,
+  handleQuestionKeyDown,
+  isChoiceShortcut,
+  isHelpShortcut,
+  isPreviousShortcut,
+  isPrimaryShortcut,
+  pressKey,
+  runQuestionPrimary,
+} from "./quiz/keyboard";
 import { Pagination } from "./quiz/Pagination";
 import { QuestionCard } from "./quiz/QuestionCard";
 import { QuestionPanel } from "./quiz/QuestionPanel";
@@ -21,6 +31,7 @@ import { SelfReviewStage } from "./quiz/SelfReviewStage";
 import { useExamTimer } from "./quiz/useExamTimer";
 import { usePrintMode } from "./quiz/usePrintMode";
 import { ResultsView } from "./ResultsView";
+import { ShortcutsDialog } from "./ShortcutsDialog";
 
 type Stage = "intro" | "answering" | "self-review" | "results" | "flashcards";
 
@@ -96,6 +107,7 @@ export function QuizApp({
   const [printMode, setPrintMode] = usePrintMode();
   const [panelOpen, setPanelOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [integrityWarning, setIntegrityWarning] = useState<
     { leaves: number; leavesLeft?: number } | undefined
   >(undefined);
@@ -251,6 +263,82 @@ export function QuizApp({
     handleFinish();
   };
 
+  // Page-wide shortcuts, for when focus is not inside a question card (whose
+  // own handler runs first): Ctrl/Cmd + Enter presses the screen's main
+  // action, Shift + Enter goes back, and ? lists the shortcuts.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || printing) {
+        return;
+      }
+      const openDialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (isHelpShortcut(event)) {
+        if (openDialog === null) {
+          event.preventDefault();
+          setShortcutsOpen(true);
+        }
+        return;
+      }
+      if (isChoiceShortcut(event)) {
+        // Digits for the one question on screen, when focus has left it.
+        const card =
+          openDialog === null && stage === "answering" && paginated
+            ? rootRef.current?.querySelector<HTMLElement>(".wqf-question-card")
+            : undefined;
+        if (card != null && chooseByDigit(card, event.key)) {
+          event.preventDefault();
+        }
+        return;
+      }
+      const primary = isPrimaryShortcut(event);
+      if (!primary && !isPreviousShortcut(event)) {
+        return;
+      }
+      if (openDialog !== null) {
+        if (primary && pressKey(openDialog, "primary")) {
+          event.preventDefault();
+        }
+        return;
+      }
+      const root = rootRef.current;
+      if (root === null) {
+        return;
+      }
+      if (stage !== "answering") {
+        if (primary && pressKey(root, "primary")) {
+          event.preventDefault();
+        }
+        return;
+      }
+      event.preventDefault();
+      if (paginated) {
+        const index = session.currentQuestionIndex;
+        const card = root.querySelector<HTMLElement>(".wqf-question-card");
+        if (!primary) {
+          if (index > 0) {
+            navigate(index - 1);
+          }
+        } else if (card !== null) {
+          runQuestionPrimary(card, { index, questionCount, navigate, finish: requestFinish });
+        }
+        return;
+      }
+      // One long page: go to the first unanswered question, then finish.
+      if (primary) {
+        const unanswered = unansweredIndexes[0];
+        if (unanswered === undefined) {
+          requestFinish();
+        } else {
+          navigate(unanswered);
+        }
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  });
+
   const startFlashcards = (origin: Stage): void => {
     setFlashcardOrigin(origin);
     setStage("flashcards");
@@ -269,6 +357,7 @@ export function QuizApp({
       feedbackMode={session.feedbackMode}
       onFeedbackModeChange={setFeedbackMode}
       onPrint={() => setPrintMode("dialog")}
+      onShowShortcuts={() => setShortcutsOpen(true)}
       panelCount={
         paginated
           ? `${session.currentQuestionIndex + 1} / ${questionCount}`
@@ -308,7 +397,14 @@ export function QuizApp({
       reviewMode={options.reviewMode}
       onAnswer={(answer) => setAnswer(question.id, answer)}
       onCheck={(answer) => check(question.id, answer)}
-      onKeyDown={(event) => handleQuestionKeyDown(event, index, questionCount, navigate)}
+      onKeyDown={(event) =>
+        handleQuestionKeyDown(
+          event,
+          options.reviewMode === true
+            ? undefined
+            : { index, questionCount, navigate, finish: requestFinish },
+        )
+      }
       actions={
         options.paginate === true
           ? (canCheck) => (
@@ -461,6 +557,7 @@ export function QuizApp({
     <div class="wqf-root wqf-root--quiz" ref={rootRef}>
       {topbar}
       {body}
+      {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
     </div>
   );
 }

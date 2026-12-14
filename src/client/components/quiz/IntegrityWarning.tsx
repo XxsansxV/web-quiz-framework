@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useTranslate } from "../../i18n";
+import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "./keyboard";
 import { Modal } from "../Modal";
 
 export interface IntegrityWarningProps {
@@ -39,7 +40,14 @@ export function IntegrityWarning({
         </p>
       )}
       <div class="wqf-dialog__actions">
-        <button type="button" class="wqf-button wqf-button--primary" autoFocus onClick={onReturn}>
+        <button
+          type="button"
+          class="wqf-button wqf-button--primary"
+          autoFocus
+          {...{ [KEY_ATTRIBUTE]: "primary" }}
+          aria-keyshortcuts={PRIMARY_KEYS}
+          onClick={onReturn}
+        >
           {t(fullscreen ? "integrity.warning.fullscreen" : "integrity.warning.return")}
         </button>
       </div>

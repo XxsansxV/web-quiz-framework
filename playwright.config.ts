@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
@@ -13,7 +13,10 @@ function chromiumExecutable(): string | undefined {
   if (fromEnv !== undefined) {
     return fromEnv;
   }
-  if (existsSync(join(homedir(), ".cache", "ms-playwright"))) {
+  // Only Playwright's own Chromium counts: the folder also holds Firefox
+  // and WebKit when those were installed.
+  const cache = join(homedir(), ".cache", "ms-playwright");
+  if (existsSync(cache) && readdirSync(cache).some((name) => name.startsWith("chromium"))) {
     return undefined;
   }
   for (const candidate of [

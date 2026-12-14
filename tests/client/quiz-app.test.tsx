@@ -367,6 +367,97 @@ describe("question component interactions", () => {
     expect(container.textContent).toContain("Question 1");
   });
 
+  it("answers, checks, and moves on with one key each", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    const press = async (init: KeyboardEventInit, target?: Element | null): Promise<void> => {
+      await act(async () => {
+        (target ?? document.activeElement ?? document.body).dispatchEvent(
+          new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }),
+        );
+      });
+    };
+    container.querySelector<HTMLInputElement>("#wqf-q1-a")?.focus();
+
+    // A digit chooses that option and moves focus to it.
+    await press({ key: "2" });
+    const second = container.querySelector<HTMLInputElement>("#wqf-q1-b");
+    expect(second?.checked).toBe(true);
+    expect(document.activeElement).toBe(second);
+
+    // Ctrl/Cmd + Enter checks first (an answer is given) ...
+    await press({ key: "Enter", ctrlKey: true });
+    expect(container.querySelector(".wqf-feedback")).not.toBeNull();
+    expect(container.textContent).toContain("Question 1");
+    // ... then goes to the next question.
+    await press({ key: "Enter", metaKey: true });
+    expect(container.textContent).toContain("Question 2");
+
+    // From outside the card (focus on the page), the shortcuts still work.
+    (document.activeElement as HTMLElement | null)?.blur();
+    await press({ key: "Enter", shiftKey: true }, document.body);
+    expect(container.textContent).toContain("Question 1");
+  });
+
+  it("leaves digits to text boxes and skips unanswered questions", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    await act(async () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }),
+      );
+    });
+    // Unanswered: Ctrl + Enter skips to question 2. An untouched ordering
+    // question can be checked as shown, so there it checks, then moves on.
+    for (let step = 0; step < 2; step += 1) {
+      await act(async () => {
+        document.body.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true }),
+        );
+      });
+    }
+    expect(container.textContent).toContain("Question 3");
+    const input = container.querySelector<HTMLInputElement>(".wqf-text-input");
+    input?.focus();
+    // A digit typed into a text box is text, not an option choice.
+    const digit = new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true });
+    input?.dispatchEvent(digit);
+    expect(digit.defaultPrevented).toBe(false);
+    // Single-line text box: Shift + Enter still goes back.
+    await act(async () => {
+      input?.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+      );
+    });
+    expect(container.textContent).toContain("Question 2");
+  });
+
+  it("opens the keyboard shortcuts with ? and from Settings", async () => {
+    await mount(<QuizApp quiz={quiz} />);
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true }));
+    });
+    const dialog = container.querySelector('dialog[aria-labelledby="wqf-shortcuts-title"]');
+    expect(dialog?.textContent).toContain("Keyboard shortcuts");
+    expect(dialog?.textContent).toContain("Main action");
+    const close = dialog?.querySelector<HTMLButtonElement>(
+      'button[aria-label="Close keyboard shortcuts"]',
+    );
+    if (close != null) {
+      await click(close);
+    }
+    expect(container.querySelector('dialog[aria-labelledby="wqf-shortcuts-title"]')).toBeNull();
+
+    const settings = container.querySelector<HTMLButtonElement>('button[aria-label="Settings"]');
+    if (settings !== null) {
+      await click(settings);
+    }
+    const open = buttonByText("Keyboard shortcuts");
+    expect(open).toBeDefined();
+    if (open !== undefined) {
+      await click(open);
+    }
+    expect(container.querySelector('dialog[aria-labelledby="wqf-shortcuts-title"]')).not.toBeNull();
+  });
+
   it("reviews a flashcard and persists the schedule", async () => {
     await mount(<FlashcardApp quiz={quiz} onExit={() => {}} />);
     const showAnswer = buttonByText("Show answer");
