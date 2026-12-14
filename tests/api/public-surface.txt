@@ -235,6 +235,8 @@ type Messages {
   catalog.filter.category: string
   catalog.filter.difficulty: string
   catalog.filter.tag: string
+  catalog.all: string
+  catalog.filter.custom: string
   difficulty.beginner: string
   difficulty.intermediate: string
   difficulty.advanced: string
@@ -614,6 +616,11 @@ type BaseQuestion {
   explanation?: string | undefined
   pool?: string | undefined
 }
+type CatalogFilter {
+  key: string
+  label: string
+  values?: string[] | undefined
+}
 type ClozeBlank {
   id: string
   acceptedAnswers: string[]
@@ -938,9 +945,11 @@ type QuizDocument {
   customCss?: string | string[] | undefined
   category?: string | undefined
   difficulty?: "beginner" | "intermediate" | "advanced" | undefined
+  filters?: Record<string, string[]> | undefined
   author?: string | undefined
   estimatedMinutes?: number | undefined
 }
+type QuizFilters = Record<string, string[]>
 type QuizIssue {
   code: string
   message: string
@@ -1015,6 +1024,7 @@ type SiteConfig {
   messages: Record<string, string>
   includeSources: boolean
   catalogProgress: false | "completed" | "passed"
+  catalogFilters: { key: string; label: string; values?: string[] | undefined; }[]
   offline: boolean
   externalResources: boolean | string[]
   fonts: { sans?: { family: string; files: { path: string; style: "normal" | "italic"; weight?: string | number | undefined; unicodeRange?: string | undefined; }[]; stylesheet?: string | undefined; } | undefined; heading?: { family: string; files: { path: string; style: "normal" | "italic"; weight?: string | number | undefined; unicodeRange?: string | undefined; }[]; stylesheet?: string | undefined; } | undefined; mono?: { family: string; files: { path: string; style: "normal" | "italic"; weight?: string | number | undefined; unicodeRange?: string | undefined; }[]; stylesheet?: string | undefined; } | undefined; }
@@ -1047,6 +1057,7 @@ type SiteConfigInput {
   messages?: Record<string, string> | undefined
   includeSources?: boolean | undefined
   catalogProgress?: false | "completed" | "passed" | undefined
+  catalogFilters?: { key: string; label: string; values?: (string | number)[] | undefined; }[] | undefined
   offline?: boolean | undefined
   externalResources?: boolean | string[] | undefined
   fonts?: { sans?: { family: string; files?: { path: string; weight?: string | number | undefined; style?: "normal" | "italic" | undefined; unicodeRange?: string | undefined; }[] | undefined; stylesheet?: string | undefined; } | undefined; heading?: { family: string; files?: { path: string; weight?: string | number | undefined; style?: "normal" | "italic" | undefined; unicodeRange?: string | undefined; }[] | undefined; stylesheet?: string | undefined; } | undefined; mono?: { family: string; files?: { path: string; weight?: string | number | undefined; style?: "normal" | "italic" | undefined; unicodeRange?: string | undefined; }[] | undefined; stylesheet?: string | undefined; } | undefined; } | undefined
@@ -1094,9 +1105,10 @@ runImportCommand: --to (-t) string, --output (-o) string, --title string, --id s
 runExportCommand: --format (-f) string, --output (-o) string, --help (-h) boolean
 
 ## Site config fields
-$schema, title, description, quizzesDir, outDir, basePath, theme, themeSeed, colorScheme, customCss, favicon, logo, footerText, footerLink, footerLinks, analyticsSnippet, locale, messages, includeSources, catalogProgress, offline, externalResources, fonts
+$schema, title, description, quizzesDir, outDir, basePath, theme, themeSeed, colorScheme, customCss, favicon, logo, footerText, footerLink, footerLinks, analyticsSnippet, locale, messages, includeSources, catalogProgress, catalogFilters, offline, externalResources, fonts
 
 ## Message keys
+catalog.all
 catalog.allCategories
 catalog.allDifficulties
 catalog.allTags
@@ -1109,6 +1121,7 @@ catalog.count.other
 catalog.difficulty
 catalog.empty
 catalog.filter.category
+catalog.filter.custom
 catalog.filter.difficulty
 catalog.filter.tag
 catalog.filters

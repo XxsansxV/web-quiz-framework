@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { buildSite, createBuildCache, normalizeBasePath } from "../../src/generator";
+import { buildSite, checkSite, createBuildCache, normalizeBasePath } from "../../src/generator";
 
 const alphaQuiz = {
   schemaVersion: "1.0",
@@ -124,6 +124,96 @@ describe("buildSite", () => {
     expect(quizHtml).toContain("/repo/assets/quiz-");
     expect(quizHtml).not.toContain("katex.min.css");
     expect(quizHtml).toContain("../../assets/media/alpha-quiz/");
+  });
+
+  describe("custom catalog filters", () => {
+    function writeFiltered(
+      catalogFilters: unknown[],
+      filters: { alpha?: unknown; beta?: unknown; gamma?: unknown },
+    ): void {
+      writeWorkspace(dir);
+      const config = JSON.parse(readFileSync(join(dir, "quiz.config.json"), "utf8")) as object;
+      writeFileSync(join(dir, "quiz.config.json"), JSON.stringify({ ...config, catalogFilters }));
+      const quiz = (id: string, value: unknown): string =>
+        JSON.stringify({
+          ...alphaQuiz,
+          id,
+          title: id,
+          questions: [{ id: "q1", type: "true-false", prompt: "P", correctAnswer: true }],
+          ...(value === undefined ? {} : { filters: value }),
+        });
+      writeFileSync(join(dir, "quizzes", "alpha.json"), quiz("alpha-quiz", filters.alpha));
+      writeFileSync(join(dir, "quizzes", "gamma.json"), quiz("gamma-quiz", filters.gamma));
+    }
+
+    it("lists the values quizzes use, in the declared order or sorted naturally", async () => {
+      writeFiltered(
+        [
+          { key: "grade", label: "Grade", values: ["K", "1", "2", "10", "11"] },
+          { key: "subject", label: "Subject" },
+          { key: "unused", label: "Never used" },
+        ],
+        {
+          alpha: { grade: [10, "K"], subject: "Physics" },
+          gamma: { grade: 2, subject: ["Math", "Algebra 10", "Algebra 2"] },
+        },
+      );
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(true);
+      const catalog = JSON.parse(
+        readFileSync(join(dir, "dist", "data", "catalog.json"), "utf8"),
+      ) as { filters: unknown; quizzes: { slug: string; filters?: unknown }[] };
+      expect(catalog.filters).toEqual([
+        { key: "grade", label: "Grade", values: ["K", "2", "10"] },
+        {
+          key: "subject",
+          label: "Subject",
+          values: ["Algebra 2", "Algebra 10", "Math", "Physics"],
+        },
+      ]);
+      const bySlug = Object.fromEntries(catalog.quizzes.map((quiz) => [quiz.slug, quiz.filters]));
+      expect(bySlug).toEqual({
+        "alpha-quiz": { grade: ["10", "K"], subject: ["Physics"] },
+        "beta-quiz": undefined,
+        "gamma-quiz": { grade: ["2"], subject: ["Math", "Algebra 10", "Algebra 2"] },
+      });
+    });
+
+    it("rejects filters the config doesn't declare, and values it doesn't list", async () => {
+      writeFiltered([{ key: "grade", label: "Grade", values: ["6", "7"] }], {
+        alpha: { grade: "Seven" },
+        gamma: { grde: "7" },
+      });
+      const result = await checkSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      expect(result.diagnostics).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            code: "E_UNKNOWN_FILTER_VALUE",
+            file: join("quizzes", "alpha.json"),
+            path: "filters.grade",
+            message: expect.stringContaining("allowed: 6, 7"),
+          }),
+          expect.objectContaining({
+            code: "E_UNKNOWN_FILTER",
+            file: join("quizzes", "gamma.json"),
+            path: "filters.grde",
+            message: expect.stringContaining("declared: grade"),
+          }),
+        ]),
+      );
+    });
+
+    it("asks for catalogFilters when a quiz uses filters and the config has none", async () => {
+      writeFiltered([], { alpha: { grade: "7" } });
+      const result = await checkSite({ cwd: dir });
+      expect(result.diagnostics).toContainEqual(
+        expect.objectContaining({
+          code: "E_UNKNOWN_FILTER",
+          message: expect.stringContaining('add it to "catalogFilters"'),
+        }),
+      );
+    });
   });
 
   it("respects an outDir override and base path", async () => {

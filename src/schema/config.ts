@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CatalogFiltersSchema } from "./filters";
 
 /** Built-in theme presets (see docs/DESIGN.md §3.3). */
 export const THEME_NAMES = ["default", "minimal", "vibrant", "classic"] as const;
@@ -152,6 +153,12 @@ export const SiteConfigSchema = z.object({
    * score passed), or `false` for none.
    */
   catalogProgress: z.union([z.enum(CATALOG_PROGRESS_MODES), z.literal(false)]).default("completed"),
+  /**
+   * Extra catalog filters beside category, difficulty, and tag, e.g.
+   * `[{ "key": "grade", "label": "Grade", "values": ["6", "7", "8"] }]`.
+   * Quizzes set their values under `filters`.
+   */
+  catalogFilters: CatalogFiltersSchema.default([]),
   /**
    * Install a service worker that caches the whole site, so quizzes and
    * flashcards work offline after the first visit (needs HTTPS or localhost).

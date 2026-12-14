@@ -12,6 +12,9 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
   - `?` (or Settings → Keyboard shortcuts) lists the keys, with `⌘` on Apple devices and key names in the site's language. The quiz intro says so on devices with a mouse or trackpad.
   - Buttons announce their shortcuts to screen readers (`aria-keyshortcuts`).
 - 21 message keys for the shortcuts list (`shortcuts.*`, `keys.*`), translated in every bundled language.
+- **Custom catalog filters.** Category, difficulty, and tag are no longer the only filters: declare more in `quiz.config.json`, such as `"catalogFilters": [{ "key": "grade", "label": "Grade", "values": ["6", "7", "8"] }]`, and set them per quiz with `filters: { grade: 7 }` (a value or a list). The catalog adds a dropdown, a filter chip, and the value on quiz cards, and the search matches it. `wqf validate` and `wqf build` reject undeclared keys (`E_UNKNOWN_FILTER`) and values outside the declared list (`E_UNKNOWN_FILTER_VALUE`). `wqf convert` keeps them. Both JSON Schemas include the new fields.
+- Message keys `catalog.all` and `catalog.filter.custom` for the custom filters, translated in every bundled language.
+- Types `CatalogFilter` and `QuizFilters` in `web-quiz-framework/schema`.
 
 ### Changed
 

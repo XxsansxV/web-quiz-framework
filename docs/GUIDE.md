@@ -296,11 +296,36 @@ For autocomplete and checking in your editor, point `$schema` at the JSON Schema
 | `messages` | `{}` | Overrides for framework UI strings (see below) |
 | `includeSources` | `false` | Embed each quiz's source file in the catalog for an expandable source viewer |
 | `catalogProgress` | `"completed"` | Progress bar under the catalog title: `"completed"` counts quizzes finished at least once, `"passed"` counts quizzes whose best score passed, `false` hides it. It appears once the learner has started a quiz, on sites with more than one quiz, and always counts every quiz (not only those matching the search or filters) |
+| `catalogFilters` | `[]` | Extra catalog dropdowns beside category, difficulty, and tag: `{ key, label, values? }` (see "Custom catalog filters" below) |
 | `offline` | `false` | Install a service worker so the site works offline after the first visit (see §9.1) |
 | `externalResources` | `false` | Files from other sites the pages may load: `false`, `true`, or a list of origins (see §5, "Files from other sites") |
 | `fonts` | `{}` | Self-hosted, installed, or remote fonts for body text, headings, and code (see §8.2) |
 
 Paths are resolved relative to the config file, so `wqf build -c examples/quiz.config.json` works from any directory.
+
+#### Custom catalog filters
+
+Category, difficulty, and tag are built in. To filter by something else, such as grade or subject, declare it in the config and set it in each quiz:
+
+```json
+"catalogFilters": [
+  { "key": "grade", "label": "Grade", "values": ["K", "1", "2", "3", "4", "5", "6"] },
+  { "key": "subject", "label": "Subject" }
+]
+```
+
+```yaml
+# quiz frontmatter (JSON: "filters": { "grade": ["5", "6"], "subject": "Math" })
+filters:
+  grade: [5, 6]
+  subject: Math
+```
+
+- `key` is what quizzes write under `filters`: lowercase letters, digits, and hyphens. `category`, `difficulty`, `tag`, `tags`, and `search` are taken.
+- `label` names the dropdown, its filter chip, and the value on quiz cards ("Grade: 5, 6"). Write it in the site's language; it isn't translated.
+- `values` (optional) lists the allowed values in dropdown order. A quiz using any other value fails `wqf validate` and `wqf build`, which catches typos. Without it, any value is allowed and the dropdown sorts them, numbers by value (2 before 10).
+- A quiz can list several values; it matches when any of them is chosen. Quizzes without the filter show only under "All".
+- The dropdown lists only values some quiz uses, and a filter no quiz uses isn't shown. The catalog search also matches filter values.
 
 ## 8. Theming
 
@@ -517,6 +542,9 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 | `E_MEDIA_TYPE` | Only image, audio, video, and `.vtt` files can be embedded |
 | `E_UNSAFE_OUT_DIR` | `outDir` would delete the project or an unrelated folder; pick an empty or dedicated folder |
 | `E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT` | A quiz's `customCss` must stay inside `quizzesDir` |
+| `E_UNKNOWN_FILTER` | A quiz's `filters` uses a key that `catalogFilters` in `quiz.config.json` doesn't declare (check the spelling, or declare it) |
+| `E_UNKNOWN_FILTER_VALUE` | A quiz's filter value isn't in that filter's `values` list |
+| `E_INVALID_FILTER_KEY` | Filter keys are lowercase letters, digits, and hyphens (`grade`, not `Grade`) |
 | `E_DUPLICATE_SLUG` | Two quizzes resolve to the same `slug` (set an explicit `slug`) |
 | `E_CUSTOM_CSS_NOT_FOUND` | `customCss` in the config points at a missing file |
 | `E_JSON_SYNTAX` | Malformed JSON; the diagnostic includes line and column |

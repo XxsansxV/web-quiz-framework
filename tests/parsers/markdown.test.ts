@@ -259,6 +259,19 @@ describe("Markdown <-> JSON parity", () => {
     expect(markdownQuiz).toEqual(jsonQuiz);
   });
 
+  it("reads filters from frontmatter like JSON, and writes one value as a scalar", () => {
+    const markdown = sampleMarkdown.replace(
+      /^---\n/,
+      "---\nfilters:\n  grade: 7\n  subject: [Math, Physics]\n",
+    );
+    const markdownQuiz = parseMarkdownOrThrow(markdown);
+    expect(markdownQuiz.filters).toEqual({ grade: ["7"], subject: ["Math", "Physics"] });
+    expect(parseJsonOrThrow(serializeQuizToJson(markdownQuiz))).toEqual(markdownQuiz);
+    const written = serializeQuizToMarkdown(markdownQuiz);
+    expect(written).toContain('  grade: "7"\n');
+    expect(parseMarkdownOrThrow(written)).toEqual(markdownQuiz);
+  });
+
   it("round-trips pool membership through heading attributes", () => {
     const quiz = parseMarkdownOrThrow(sampleMarkdown);
     const pooled = {

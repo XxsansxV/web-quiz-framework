@@ -47,6 +47,15 @@ function frontmatterFor(quiz: QuizDocument): Record<string, unknown> {
   if (quiz.tags.length > 0) {
     frontmatter["tags"] = quiz.tags;
   }
+  if (quiz.filters !== undefined && Object.keys(quiz.filters).length > 0) {
+    // One value reads as `grade: "7"`, several as a list.
+    frontmatter["filters"] = Object.fromEntries(
+      Object.entries(quiz.filters).map(([key, values]) => [
+        key,
+        values.length === 1 ? values[0] : values,
+      ]),
+    );
+  }
   if (quiz.author !== undefined) {
     frontmatter["author"] = quiz.author;
   }

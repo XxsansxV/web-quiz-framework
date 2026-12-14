@@ -232,6 +232,8 @@ export const EN_MESSAGES = {
   "catalog.filter.category": "Category: {value}",
   "catalog.filter.difficulty": "Difficulty: {value}",
   "catalog.filter.tag": "Tag: {value}",
+  "catalog.all": "All",
+  "catalog.filter.custom": "{label}: {value}",
   "difficulty.beginner": "Beginner",
   "difficulty.intermediate": "Intermediate",
   "difficulty.advanced": "Advanced",

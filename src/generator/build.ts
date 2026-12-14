@@ -112,6 +112,7 @@ export async function checkSite(options: BuildOptions = {}): Promise<SiteCheck> 
       message: `offline is on, but ${remote.length} file(s) come from other sites and will not load offline (first: ${remote[0]})`,
     });
   }
+  checkQuizFilters(config, compiled, cwd, diagnostics);
   warnUnusedThemeSeeds(
     config,
     compiled,
@@ -131,6 +132,54 @@ export async function checkSite(options: BuildOptions = {}): Promise<SiteCheck> 
     quizzesDir,
     site: { config, basePath, quizzesDir, siteFiles, compiled, quizCustomCss },
   };
+}
+
+/**
+ * Each quiz's `filters` must use keys declared in `catalogFilters`, and the
+ * declared values when the filter lists them, so a typo ("Seven", "grde")
+ * fails the build instead of adding a stray dropdown entry.
+ */
+function checkQuizFilters(
+  config: SiteConfig,
+  compiled: readonly CompiledQuizEntry[],
+  cwd: string,
+  diagnostics: Diagnostic[],
+): void {
+  const declared = new Map(config.catalogFilters.map((filter) => [filter.key, filter]));
+  const declaredKeys = [...declared.keys()].join(", ");
+  for (const entry of compiled) {
+    const file = relative(cwd, entry.file) || entry.file;
+    for (const [key, values] of Object.entries(entry.quiz.filters ?? {})) {
+      const filter = declared.get(key);
+      if (filter === undefined) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_UNKNOWN_FILTER",
+          message:
+            declaredKeys === ""
+              ? `Filter "${key}" isn't declared: add it to "catalogFilters" in quiz.config.json`
+              : `Filter "${key}" isn't declared in "catalogFilters" in quiz.config.json (declared: ${declaredKeys})`,
+          file,
+          path: `filters.${key}`,
+        });
+        continue;
+      }
+      if (filter.values === undefined) {
+        continue;
+      }
+      for (const value of values) {
+        if (!filter.values.includes(value)) {
+          diagnostics.push({
+            severity: "error",
+            code: "E_UNKNOWN_FILTER_VALUE",
+            message: `"${value}" isn't a value of filter "${key}" (allowed: ${filter.values.join(", ")})`,
+            file,
+            path: `filters.${key}`,
+          });
+        }
+      }
+    }
+  }
 }
 
 /**

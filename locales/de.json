@@ -209,6 +209,8 @@
   "catalog.filter.category": "Kategorie: {value}",
   "catalog.filter.difficulty": "Schwierigkeit: {value}",
   "catalog.filter.tag": "Schlagwort: {value}",
+  "catalog.all": "Alle",
+  "catalog.filter.custom": "{label}: {value}",
   "difficulty.beginner": "Einsteiger",
   "difficulty.intermediate": "Fortgeschritten",
   "difficulty.advanced": "Experte",

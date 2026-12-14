@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { QuizDocumentSchema } from "../../src/schema/quiz";
+import { validateQuiz } from "../../src/schema/validate";
 
 const fixture = JSON.parse(
   readFileSync(new URL("../fixtures/valid-all-types.json", import.meta.url), "utf8"),
@@ -528,5 +529,41 @@ describe("validateQuiz", () => {
         }),
       ],
     });
+  });
+});
+
+describe("quiz filters", () => {
+  const base = {
+    schemaVersion: "1.0",
+    id: "filtered",
+    title: "Filtered",
+    questions: [{ id: "q1", type: "true-false", prompt: "P", correctAnswer: true }],
+  };
+
+  it("stores each filter as a list of text values", () => {
+    const quiz = QuizDocumentSchema.parse({
+      ...base,
+      filters: { grade: 7, subject: ["Math", "Physics", "Math"], "school-year": "2026" },
+    });
+    expect(quiz.filters).toEqual({
+      grade: ["7"],
+      subject: ["Math", "Physics"],
+      "school-year": ["2026"],
+    });
+    expect(QuizDocumentSchema.parse(base).filters).toBeUndefined();
+  });
+
+  it("names a bad filter key in the error", () => {
+    const result = validateQuiz({ ...base, filters: { Grade: "7" } });
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.issues).toEqual([
+      expect.objectContaining({ code: "E_INVALID_FILTER_KEY", path: "filters.Grade" }),
+    ]);
+  });
+
+  it("rejects empty values and empty lists", () => {
+    expect(QuizDocumentSchema.safeParse({ ...base, filters: { grade: "" } }).success).toBe(false);
+    expect(QuizDocumentSchema.safeParse({ ...base, filters: { grade: [] } }).success).toBe(false);
+    expect(QuizDocumentSchema.safeParse({ ...base, filters: { grade: true } }).success).toBe(false);
   });
 });

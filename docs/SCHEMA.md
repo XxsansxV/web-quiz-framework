@@ -20,6 +20,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `category` | `string` | No | `undefined` | Grouping label for catalog filtering (e.g., `"Programming"`). |
 | `difficulty` | `"beginner" \| "intermediate" \| "advanced"` | No | `undefined` | Optional catalog badge and filter value. |
 | `tags` | `string[]` | No | `[]` | Lowercase/display tags for catalog search and filtering. |
+| `filters` | `Record<string, string \| number \| (string \| number)[]>` | No | `undefined` | Values for the site's custom catalog filters (`catalogFilters` in `quiz.config.json`), e.g. `{ "grade": "7" }` or `{ "grade": [7, 8] }`. Keys are lowercase (`^[a-z][a-z0-9-]*$`); numbers become text, and one value becomes a one-item list (`{ "grade": ["7"] }`). The build rejects keys the config doesn't declare (`E_UNKNOWN_FILTER`) and values outside a declared `values` list (`E_UNKNOWN_FILTER_VALUE`). |
 | `author` | `string` | No | `undefined` | Author attribution shown in catalog/quiz footer. |
 | `estimatedMinutes` | `number` | No | `undefined` | Positive integer hint for estimated completion time. |
 | `settings` | `QuizSettings` | No | `{}` (defaults below) | Behavioral and presentation options. |
@@ -366,7 +367,7 @@ Fill-in-the-blank prompt. `prompt` contains `{{blankId}}` markers where inputs a
 Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attribute blocks** + **CommonMark container directives (`:::name`)**. Using `:::directive` blocks guarantees that bullet lists, numbered lists, code blocks, math, and tables inside a question's `prompt` never collide with answer definitions.
 
 ### 5.1 Document Structure
-1. **YAML Frontmatter (`--- ... ---`)**: Mirrors top-level `QuizDocument` metadata (`schemaVersion: "1.0"`, `id`, `slug`, `title`, `description`, `category`, `difficulty`, `tags`, `author`, `estimatedMinutes`, `customCss`, `settings`). `intro` and `questions` come from the document body, not the frontmatter.
+1. **YAML Frontmatter (`--- ... ---`)**: Mirrors top-level `QuizDocument` metadata (`schemaVersion: "1.0"`, `id`, `slug`, `title`, `description`, `category`, `difficulty`, `tags`, `filters`, `author`, `estimatedMinutes`, `customCss`, `settings`). `intro` and `questions` come from the document body, not the frontmatter.
 2. **Optional Intro**: Any Markdown content between frontmatter and the first `##` question heading becomes `quiz.intro`.
 3. **Questions**: Each question starts with a level-2 heading ending with an attribute block:
    ```markdown

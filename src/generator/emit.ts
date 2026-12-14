@@ -14,6 +14,7 @@ import {
   renderCatalogPage,
   renderQuizPage,
   type CatalogData,
+  type CatalogFilterData,
   type CatalogQuizEntry,
 } from "./templates";
 
@@ -50,10 +51,36 @@ function toCatalogEntry(entry: CompiledQuizEntry, includeSources: boolean): Cata
     category: entry.compiled.category,
     difficulty: entry.compiled.difficulty,
     tags: entry.compiled.tags,
+    ...(entry.quiz.filters === undefined || Object.keys(entry.quiz.filters).length === 0
+      ? {}
+      : { filters: entry.quiz.filters }),
     estimatedMinutes: entry.compiled.estimatedMinutes,
     questionCount: entry.compiled.questions.length,
     ...(includeSources ? { source: { format: entry.format, text: entry.source } } : {}),
   };
+}
+
+/** Sorts "2" before "10", and text alphabetically. */
+const NATURAL_ORDER = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/**
+ * The custom filters for the catalog: each declared filter with the values
+ * quizzes use, in the declared order (or sorted naturally when the config
+ * lists none). Filters no quiz uses are left out, like empty built-ins.
+ */
+function catalogFilters(
+  site: SiteConfig,
+  compiled: readonly CompiledQuizEntry[],
+): { filters?: CatalogFilterData[] } {
+  const filters = site.catalogFilters.flatMap((filter): CatalogFilterData[] => {
+    const used = new Set(compiled.flatMap((entry) => entry.quiz.filters?.[filter.key] ?? []));
+    const values =
+      filter.values === undefined
+        ? [...used].sort(NATURAL_ORDER.compare)
+        : filter.values.filter((value) => used.has(value));
+    return values.length === 0 ? [] : [{ key: filter.key, label: filter.label, values }];
+  });
+  return filters.length === 0 ? {} : { filters };
 }
 
 /** `@layer wqf-overrides { ... }` around author CSS. */
@@ -145,6 +172,7 @@ export function emitSite({
     description: site.description,
     ...(logoHref === undefined ? {} : { logo: logoHref }),
     ...(site.catalogProgress === false ? {} : { progress: site.catalogProgress }),
+    ...catalogFilters(site, compiled),
     quizzes: compiled
       .map((entry) => toCatalogEntry(entry, site.includeSources))
       .sort((a, b) => a.title.localeCompare(b.title)),

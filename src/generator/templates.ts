@@ -30,6 +30,8 @@ export interface CatalogQuizEntry {
   category?: string;
   difficulty?: string;
   tags: string[];
+  /** Values for the site's custom filters (`CatalogData.filters`), by filter key. */
+  filters?: Record<string, string[]>;
   estimatedMinutes?: number;
   questionCount: number;
   /** Present when `includeSources` is enabled in the site config. */
@@ -40,7 +42,15 @@ export interface CatalogData {
   title: string;
   description: string;
   logo?: string;
+  /** Custom filters from `catalogFilters`, each with the values quizzes use, in display order. */
+  filters?: CatalogFilterData[];
   quizzes: CatalogQuizEntry[];
+}
+
+export interface CatalogFilterData {
+  key: string;
+  label: string;
+  values: string[];
 }
 
 export interface CatalogPageOptions {

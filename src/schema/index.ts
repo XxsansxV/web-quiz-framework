@@ -97,6 +97,13 @@ export {
   SCHEMA_VERSION,
 } from "./quiz";
 export { SITE_CONFIG_FIELDS, validateQuiz } from "./validate";
+export {
+  CatalogFiltersSchema,
+  FILTER_KEY_PATTERN,
+  QuizFiltersSchema,
+  RESERVED_FILTER_KEYS,
+} from "./filters";
+export type { CatalogFilter, QuizFilters } from "./filters";
 export type { QuizIssue, QuizValidationResult } from "./validate";
 
 export type {

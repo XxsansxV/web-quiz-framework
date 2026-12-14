@@ -10,6 +10,7 @@
   "tsconfig": "tsconfig.json",
   "intentionallyNotExported": [
     "BaseQuestionSchema",
+    "CatalogFilterSchema",
     "ClozeBlankSchema",
     "ClozeQuestionSchema",
     "FontFileSchema",
@@ -23,6 +24,7 @@
     "OrderingQuestionSchema",
     "QuestionSchema",
     "QuizDocumentSchema",
+    "QuizFiltersSchema",
     "QuizSettingsSchema",
     "RubricCriterionSchema",
     "ShortAnswerQuestionSchema",

@@ -22,6 +22,8 @@ export interface CatalogQuizEntry {
   category?: string;
   difficulty?: string;
   tags: string[];
+  /** Values for the site's custom filters (`CatalogData.filters`), by filter key. */
+  filters?: Record<string, string[]>;
   estimatedMinutes?: number;
   questionCount: number;
   /** Present when the site config enables `includeSources`. */
@@ -34,7 +36,15 @@ export interface CatalogData {
   logo?: string;
   /** What the progress bar counts; absent when the site config turns it off. */
   progress?: "completed" | "passed";
+  /** Custom filters from `catalogFilters`, each with the values quizzes use, in display order. */
+  filters?: CatalogFilterData[];
   quizzes: CatalogQuizEntry[];
+}
+
+export interface CatalogFilterData {
+  key: string;
+  label: string;
+  values: string[];
 }
 
 export interface CatalogAppProps {
@@ -84,6 +94,12 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
   const [category, setCategory] = useState("all");
   const [difficulty, setDifficulty] = useState("all");
   const [tag, setTag] = useState("all");
+  /** The chosen value of each custom filter, by key ("all" when unset). */
+  const [custom, setCustom] = useState<Record<string, string>>({});
+  const customFilters = data.filters ?? [];
+  const setCustomValue = (key: string, value: string): void => {
+    setCustom((current) => ({ ...current, [key]: value }));
+  };
   const [sourceSlug, setSourceSlug] = useState<string | null>(null);
   const narrow = useMediaQuery("(max-width: 640px)");
   const [feedbackMode, setFeedbackMode] = useState<FeedbackMode>(
@@ -125,7 +141,14 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
   const filtered = data.quizzes.filter((quiz) => {
     const query = search.trim().toLowerCase();
     if (query !== "") {
-      const haystack = `${quiz.title} ${quiz.description} ${quiz.tags.join(" ")}`.toLowerCase();
+      const haystack = [
+        quiz.title,
+        quiz.description,
+        ...quiz.tags,
+        ...Object.values(quiz.filters ?? {}).flat(),
+      ]
+        .join(" ")
+        .toLowerCase();
       if (!haystack.includes(query)) {
         return false;
       }
@@ -138,6 +161,12 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
     }
     if (tag !== "all" && !quiz.tags.includes(tag)) {
       return false;
+    }
+    for (const filter of customFilters) {
+      const chosen = custom[filter.key] ?? "all";
+      if (chosen !== "all" && !(quiz.filters?.[filter.key] ?? []).includes(chosen)) {
+        return false;
+      }
     }
     return true;
   });
@@ -172,6 +201,18 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
             clear: () => setTag("all"),
           },
         ]),
+    ...customFilters.flatMap((filter): ActiveFilter[] => {
+      const chosen = custom[filter.key] ?? "all";
+      return chosen === "all"
+        ? []
+        : [
+            {
+              key: `filter-${filter.key}`,
+              label: t("catalog.filter.custom", { label: filter.label, value: chosen }),
+              clear: () => setCustomValue(filter.key, "all"),
+            },
+          ];
+    }),
   ];
   const hasFilters = activeFilters.length > 0 || search !== "";
   const clearFilters = (): void => {
@@ -179,6 +220,7 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
     setCategory("all");
     setDifficulty("all");
     setTag("all");
+    setCustom({});
   };
 
   const filterFields = (
@@ -240,9 +282,29 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
           </select>
         </label>
       )}
+      {customFilters.map((filter) => (
+        <label key={filter.key} class="wqf-filter-field">
+          <span class="wqf-eyebrow">{filter.label}</span>
+          <select
+            class="wqf-select"
+            value={custom[filter.key] ?? "all"}
+            onChange={(event) => {
+              setCustomValue(filter.key, event.currentTarget.value);
+            }}
+          >
+            <option value="all">{t("catalog.all")}</option>
+            {filter.values.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
     </>
   );
-  const hasFilterFields = categories.length > 0 || difficulties.length > 0 || tags.length > 0;
+  const hasFilterFields =
+    categories.length > 0 || difficulties.length > 0 || tags.length > 0 || customFilters.length > 0;
   // Shown once the learner has started any quiz, on sites with more than one.
   const countedQuizzes = data.quizzes.filter((quiz) => {
     const best = progress[quiz.slug]?.bestScore;
@@ -431,6 +493,17 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                       {quiz.difficulty !== undefined && (
                         <li>{t(`difficulty.${quiz.difficulty}` as MessageKey)}</li>
                       )}
+                      {customFilters.map((filter) => {
+                        const values = quiz.filters?.[filter.key];
+                        return values === undefined ? null : (
+                          <li key={filter.key}>
+                            {t("catalog.filter.custom", {
+                              label: filter.label,
+                              value: values.join(", "),
+                            })}
+                          </li>
+                        );
+                      })}
                       <li>
                         {t(
                           quiz.questionCount === 1

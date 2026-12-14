@@ -83,4 +83,5 @@ export type {
 } from "./quiz";
 
 export { validateQuiz } from "./validate";
+export type { CatalogFilter, QuizFilters } from "./filters";
 export type { QuizIssue, QuizValidationResult } from "./validate";

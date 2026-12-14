@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { COLOR_SCHEMES, HEX_COLOR_PATTERN, StylesheetPathsSchema, THEME_NAMES } from "./config";
+import { QuizFiltersSchema } from "./filters";
 import {
   DIFFICULTIES,
   FEEDBACK_MODES,
@@ -98,6 +99,8 @@ export const QuizDocumentSchema = z
     category: z.string().min(1).optional(),
     difficulty: z.enum(DIFFICULTIES).optional(),
     tags: z.array(z.string().min(1)).default([]),
+    /** Values for the site's custom catalog filters (`catalogFilters`), e.g. `{ grade: "7" }`. */
+    filters: QuizFiltersSchema.optional(),
     author: z.string().min(1).optional(),
     estimatedMinutes: z.number().int().positive().optional(),
     settings: QuizSettingsSchema.prefault({}),

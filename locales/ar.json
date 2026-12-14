@@ -209,6 +209,8 @@
   "catalog.filter.category": "الفئة: {value}",
   "catalog.filter.difficulty": "الصعوبة: {value}",
   "catalog.filter.tag": "الوسم: {value}",
+  "catalog.all": "الكل",
+  "catalog.filter.custom": "{label}: {value}",
   "difficulty.beginner": "مبتدئ",
   "difficulty.intermediate": "متوسط",
   "difficulty.advanced": "متقدم",

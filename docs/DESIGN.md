@@ -12,10 +12,10 @@ This document specifies the learner experience, accessibility requirements, feed
 - **Controls**:
   - Instant search box filtering by title, description, or tags.
   - A **progress bar** under the catalog title and description (`catalogProgress`, on by default): the M3 linear track with a muted label such as "1 of 3 quizzes completed" (or "passed" with `"catalogProgress": "passed"`). The bar is `aria-hidden`; the label carries the information. It appears once the learner has started any quiz, only on sites with more than one quiz, and counts every quiz regardless of search and filters.
-  - Category, difficulty (`beginner` / `intermediate` / `advanced`), and tag selects shown inline beside the search on wide screens. At `<= 640px` a **Filters** button (with a count of enabled filters, `aria-expanded`) sits beside the search and opens the selects below as a compact two-column panel. A status row below shows the result count and each enabled filter as a removable chip (plus **Clear all**).
+  - Category, difficulty (`beginner` / `intermediate` / `advanced`), and tag selects, then one select per custom filter (`catalogFilters`, labeled by the config, with an "All" choice), shown inline beside the search on wide screens. At `<= 640px` a **Filters** button (with a count of enabled filters, `aria-expanded`) sits beside the search and opens the selects below as a compact two-column panel. A status row below shows the result count and each enabled filter as a removable chip (plus **Clear all**).
 - **Quiz Cards**:
   - The whole card is one link (the title link is stretched over the card), so there is a single tab stop per quiz. The description is clamped to three lines.
-  - A metadata line (`·`-separated: question count, estimated minutes, capitalized difficulty, category) and outlined tag chips.
+  - A metadata line (`·`-separated: question count, estimated minutes, capitalized difficulty, category, and custom filter values as "Grade: 5, 6") and outlined tag chips.
   - Read `wqf:progress:v1:<quizSlug>` from `localStorage` to display live learner status:
     - **Not started**
     - **In progress** (`X / N` answered)

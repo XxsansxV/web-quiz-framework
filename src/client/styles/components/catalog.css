@@ -124,11 +124,16 @@
     }
   }
 
+  /*
+   * Capped so a select that wraps to its own row (sites with several custom
+   * filters) stays select-sized instead of stretching across the page.
+   */
   .wqf-filter-field {
     display: flex;
     flex: 1 1 10rem;
     flex-direction: column;
     min-width: 0;
+    max-inline-size: 16rem;
   }
 
   /*
@@ -176,6 +181,7 @@
 
   .wqf-filter-panel > .wqf-filter-field {
     flex: none;
+    max-inline-size: none;
   }
 
   /* An odd last field (e.g. Tag) takes the full row. */

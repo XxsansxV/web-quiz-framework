@@ -17,6 +17,7 @@ describe("SiteConfigSchema", () => {
       messages: {},
       includeSources: false,
       catalogProgress: "completed",
+      catalogFilters: [],
       offline: false,
       externalResources: false,
       fonts: {},
@@ -152,5 +153,31 @@ describe("SiteConfigSchema", () => {
 
   it("rejects an unknown color scheme", () => {
     expect(() => parseSiteConfig({ colorScheme: "sepia" })).toThrow();
+  });
+
+  it("validates catalogFilters", () => {
+    expect(
+      parseSiteConfig({
+        catalogFilters: [{ key: "grade", label: "Grade", values: [6, "7", 8] }],
+      }).catalogFilters,
+    ).toEqual([{ key: "grade", label: "Grade", values: ["6", "7", "8"] }]);
+    expect(
+      parseSiteConfig({ catalogFilters: [{ key: "level", label: "Level" }] }).catalogFilters,
+    ).toHaveLength(1);
+    // Built-in names, bad keys, repeated keys or values, and unknown fields.
+    for (const catalogFilters of [
+      [{ key: "tag", label: "Tag" }],
+      [{ key: "Grade", label: "Grade" }],
+      [{ key: "grade", label: "" }],
+      [{ key: "grade", label: "Grade", values: [] }],
+      [{ key: "grade", label: "Grade", values: ["7", 7] }],
+      [
+        { key: "grade", label: "Grade" },
+        { key: "grade", label: "Year" },
+      ],
+      [{ key: "grade", label: "Grade", multiple: true }],
+    ]) {
+      expect(() => parseSiteConfig({ catalogFilters }), JSON.stringify(catalogFilters)).toThrow();
+    }
   });
 });
