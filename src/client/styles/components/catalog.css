@@ -372,6 +372,23 @@
     color: var(--wqf-accent);
     font-size: var(--wqf-text-sm);
     font-weight: 500;
+    text-underline-offset: 2px;
+  }
+
+  /* The whole card is the link; its hover, focus, and press show on the CTA. */
+  .wqf-quiz-card:has(.wqf-quiz-card__link:focus-visible) .wqf-quiz-card__cta {
+    text-decoration: underline;
+  }
+
+  @media (any-hover: hover) {
+    .wqf-quiz-card:hover .wqf-quiz-card__cta {
+      text-decoration: underline;
+    }
+  }
+
+  .wqf-quiz-card:has(.wqf-quiz-card__link:active) .wqf-quiz-card__cta {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
   }
 
   .wqf-source-dialog {

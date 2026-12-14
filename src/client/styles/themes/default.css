@@ -47,7 +47,8 @@
     transition:
       background-color var(--wqf-duration) var(--wqf-ease-standard),
       border-color var(--wqf-duration) var(--wqf-ease-standard),
-      color var(--wqf-duration) var(--wqf-ease-standard);
+      color var(--wqf-duration) var(--wqf-ease-standard),
+      border-radius 250ms var(--wqf-ease-spatial-fast);
   }
 
   /* Emphasized label large (600) on primary actions. */
@@ -75,7 +76,7 @@
 
   [data-wqf-theme="default"] .wqf-icon-button {
     border-color: transparent;
-    border-radius: var(--wqf-radius-pill);
+    border-radius: 1.5rem;
     background: var(--wqf-surface);
     box-shadow: var(--wqf-shadow-sm);
   }
@@ -128,12 +129,23 @@
     min-height: 2.75rem;
     border-color: transparent;
     border-radius: var(--wqf-radius-pill);
-    background: var(--wqf-surface);
+    background-color: var(--wqf-surface);
     box-shadow: var(--wqf-shadow-sm);
   }
 
   [data-wqf-theme="default"] .wqf-select {
-    padding-inline: var(--wqf-space-4);
+    padding-inline-start: var(--wqf-space-4);
+  }
+
+  /* Expressive menus are rounder than the base theme's. */
+  @supports (appearance: base-select) {
+    [data-wqf-theme="default"] .wqf-select::picker(select) {
+      border-radius: 1.25rem;
+    }
+
+    [data-wqf-theme="default"] .wqf-select option {
+      border-radius: 1rem;
+    }
   }
 
   [data-wqf-theme="default"] .wqf-search__box {
@@ -152,7 +164,7 @@
   }
 
   [data-wqf-theme="default"] .wqf-filter-panel .wqf-select {
-    background: var(--wqf-surface-container);
+    background-color: var(--wqf-surface-container);
     box-shadow: none;
   }
 
@@ -177,9 +189,18 @@
     background: var(--wqf-tonal-bg);
     color: var(--wqf-tonal-fg);
     font-weight: 600;
+    text-decoration: none;
     transition:
       background-color var(--wqf-duration) var(--wqf-ease-standard),
-      color var(--wqf-duration) var(--wqf-ease-standard);
+      color var(--wqf-duration) var(--wqf-ease-standard),
+      border-radius 250ms var(--wqf-ease-spatial-fast);
+  }
+
+  /* The whole card is the link, so its states drive the "Start quiz" pill. */
+  [data-wqf-theme="default"]
+    .wqf-quiz-card:has(.wqf-quiz-card__link:focus-visible)
+    .wqf-quiz-card__cta {
+    background: color-mix(in srgb, var(--wqf-tonal-fg) 10%, var(--wqf-tonal-bg));
   }
 
   /* M3 Text button: never underlined like body hyperlinks. */
@@ -205,9 +226,14 @@
       text-decoration: none;
     }
 
+    [data-wqf-theme="default"] .wqf-quiz-card:hover .wqf-quiz-card__cta {
+      background: color-mix(in srgb, var(--wqf-tonal-fg) 8%, var(--wqf-tonal-bg));
+      text-decoration: none;
+    }
+
     [data-wqf-theme="default"] .wqf-search__box:hover,
     [data-wqf-theme="default"] .wqf-select:hover {
-      background: color-mix(in srgb, var(--wqf-surface) 95%, var(--wqf-accent));
+      background-color: color-mix(in srgb, var(--wqf-surface) 95%, var(--wqf-accent));
     }
   }
 
@@ -271,11 +297,15 @@
     border-radius: 1.25rem;
   }
 
-  /* Selection uses tonal fill, an accent border, and emphasized type. */
+  /*
+   * Selection is a tonal fill and emphasized type, with no outline: in Material
+   * 3 an outline means keyboard focus, which keeps its own indicator.
+   */
   [data-wqf-theme="default"] .wqf-option:not([data-wqf-status]):has(input:checked),
   [data-wqf-theme="default"] .wqf-settings__choice:has(input:checked),
-  [data-wqf-theme="default"] .wqf-matching__pair--selected {
-    border-color: var(--wqf-accent);
+  [data-wqf-theme="default"] .wqf-matching__pair--selected,
+  [data-wqf-theme="default"] .wqf-button[aria-pressed="true"] {
+    border-color: transparent;
     background: var(--wqf-tonal-bg);
     color: var(--wqf-tonal-fg);
     box-shadow: none;
@@ -313,6 +343,15 @@
       border-color: transparent;
       background: var(--wqf-surface-muted);
     }
+  }
+
+  /* Pressed: a stronger state layer over whatever fill the row has. */
+  [data-wqf-theme="default"] .wqf-question:not(.wqf-question--locked) .wqf-option:active,
+  [data-wqf-theme="default"] .wqf-settings__choice:active {
+    background-image: linear-gradient(
+      color-mix(in srgb, currentColor 12%, transparent),
+      color-mix(in srgb, currentColor 12%, transparent)
+    );
   }
 
   /* ---------- Navigator tiles ---------- */
@@ -443,6 +482,23 @@
     letter-spacing: -0.025em;
     line-height: 1.05;
     color: var(--wqf-accent);
+  }
+
+  /* ---------- Pressed states ---------- */
+  /* Expressive buttons square up while pressed and spring back on release. */
+  [data-wqf-theme="default"] .wqf-button:not(.wqf-button--link):active:not(:disabled),
+  [data-wqf-theme="default"] .wqf-icon-button:active:not(:disabled),
+  [data-wqf-theme="default"] .wqf-ordering__button:active:not(:disabled),
+  [data-wqf-theme="default"] .wqf-quiz-card:has(.wqf-quiz-card__link:active) .wqf-quiz-card__cta {
+    border-radius: 0.75rem;
+  }
+
+  [data-wqf-theme="default"] .wqf-quiz-card:has(.wqf-quiz-card__link:active) .wqf-quiz-card__cta {
+    background: color-mix(in srgb, var(--wqf-tonal-fg) 16%, var(--wqf-tonal-bg));
+  }
+
+  [data-wqf-theme="default"] .wqf-quiz-card:has(.wqf-quiz-card__link:active) {
+    background: color-mix(in srgb, var(--wqf-surface) 92%, var(--wqf-accent));
   }
 
   @media (prefers-reduced-motion: no-preference) {

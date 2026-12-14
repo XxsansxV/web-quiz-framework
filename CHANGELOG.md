@@ -28,10 +28,14 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 - Relative `footerLinks` resolve from the catalog, so they work on quiz pages too.
 - A question with an empty answer (cleared text, no blanks filled) no longer counts as answered.
 - The catalog search placeholder reads "Search quizzes…".
+- Selects (catalog filters, matching on phones) have a themed chevron, and where the browser supports `appearance: base-select` their list is a styled menu.
+- In the `default` theme, selected options, settings choices, and toggles are shown by their fill alone; outlines are kept for keyboard focus. Buttons square their corners while pressed.
+- The backup and restore buttons in Settings sit further from the clear-data buttons.
 - `QuizGrader` is marked experimental: implementing your own grader may change before the protected mode ships. The default local grader is unaffected.
 
 ### Fixed
 
+- Pressed states on buttons only showed after the pointer left the button, because the hover rules came later in the stylesheet. Catalog cards' **Start quiz** pill now has hover, focus, and pressed states.
 - Matching pairs in the results review show "left → right" on one line.
 - The mobile question-list button's accessible name includes its visible "1/9" (WCAG 2.5.3).
 - The code copy button's accessible name follows its state ("Copied", "Copying is off" in integrity mode) and is announced.

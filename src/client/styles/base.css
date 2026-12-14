@@ -189,6 +189,132 @@
     border-color: var(--wqf-border);
   }
 
+  /*
+   * Selects draw their own chevron (two gradient triangles in a token color),
+   * so every theme styles the closed control the same way in every browser.
+   * Themes set background-color, not the background shorthand, to keep it.
+   */
+  .wqf-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-inline-end: 2.5rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--wqf-text-muted) 50%),
+      linear-gradient(135deg, var(--wqf-text-muted) 50%, transparent 50%);
+    background-position:
+      right 1.25rem center,
+      right 0.9375rem center;
+    background-size: 0.3125rem 0.3125rem;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+  }
+
+  :where([dir="rtl"]) .wqf-select {
+    background-position:
+      left 0.9375rem center,
+      left 1.25rem center;
+  }
+
+  /*
+   * Where the browser lets a select's list be styled (appearance: base-select),
+   * the list is a Material menu: a tonal surface with rounded items, a state
+   * layer on hover, and the chosen item filled. Elsewhere the native list shows.
+   */
+  @supports (appearance: base-select) {
+    .wqf-select,
+    .wqf-select::picker(select) {
+      appearance: base-select;
+    }
+
+    .wqf-select {
+      align-items: center;
+      gap: var(--wqf-space-2);
+      padding-inline-end: var(--wqf-space-3);
+      background-image: none;
+    }
+
+    /* A thin chevron in place of the browser's filled triangle. */
+    .wqf-select::picker-icon {
+      content: "";
+      flex: none;
+      inline-size: 0.4375rem;
+      block-size: 0.4375rem;
+      margin-inline: auto 0.25rem;
+      border: solid var(--wqf-text-muted);
+      border-width: 0 2px 2px 0;
+      translate: 0 -0.125rem;
+      rotate: 45deg;
+      transition:
+        rotate var(--wqf-duration) var(--wqf-ease-standard),
+        translate var(--wqf-duration) var(--wqf-ease-standard);
+    }
+
+    .wqf-select:open::picker-icon {
+      translate: 0 0.125rem;
+      rotate: 225deg;
+    }
+
+    .wqf-select::picker(select) {
+      margin-block: var(--wqf-space-1);
+      padding: var(--wqf-space-1);
+      max-block-size: min(22rem, 60vh);
+      border: none;
+      border-radius: var(--wqf-radius-md);
+      background: var(--wqf-surface-container);
+      color: var(--wqf-text);
+      box-shadow: var(--wqf-shadow-md);
+    }
+
+    .wqf-select option {
+      display: flex;
+      align-items: center;
+      gap: var(--wqf-space-2);
+      min-block-size: 2.75rem;
+      padding: var(--wqf-space-2) var(--wqf-space-3);
+      border-radius: calc(var(--wqf-radius-md) - var(--wqf-space-1));
+      transition: background-color var(--wqf-duration) var(--wqf-ease-standard);
+    }
+
+    .wqf-select option::checkmark {
+      color: var(--wqf-tonal-fg);
+    }
+
+    .wqf-select option:hover,
+    .wqf-select option:focus-visible {
+      background: color-mix(in srgb, var(--wqf-text) 8%, transparent);
+    }
+
+    .wqf-select option:focus-visible {
+      outline: 2px solid var(--wqf-accent);
+      outline-offset: -2px;
+    }
+
+    .wqf-select option:checked {
+      background: var(--wqf-tonal-bg);
+      color: var(--wqf-tonal-fg);
+      font-weight: 600;
+    }
+
+    .wqf-select option:checked:hover {
+      background: color-mix(in srgb, var(--wqf-tonal-fg) 8%, var(--wqf-tonal-bg));
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .wqf-select::picker(select) {
+        transition:
+          opacity var(--wqf-duration) var(--wqf-ease-standard),
+          translate 200ms var(--wqf-ease-standard);
+      }
+
+      @starting-style {
+        .wqf-select:open::picker(select) {
+          opacity: 0;
+          translate: 0 -0.25rem;
+        }
+      }
+    }
+  }
+
   /* Helper text explaining a disabled action. */
   .wqf-help {
     margin: 0;

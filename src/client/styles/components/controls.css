@@ -36,35 +36,10 @@
     opacity: 1;
   }
 
-  .wqf-button:active:not(:disabled) {
-    border-color: var(--wqf-accent);
-    background: var(--wqf-accent-tint-strong);
-  }
-
-  .wqf-button--primary:active:not(:disabled) {
-    background: color-mix(in srgb, var(--wqf-accent) 82%, var(--wqf-text));
-    border-color: transparent;
-  }
-
   .wqf-button--secondary {
     background: var(--wqf-tonal-bg);
     border-color: transparent;
     color: var(--wqf-tonal-fg);
-  }
-
-  .wqf-button--secondary:active:not(:disabled) {
-    background: color-mix(in srgb, var(--wqf-tonal-fg) 14%, var(--wqf-tonal-bg));
-    border-color: transparent;
-  }
-
-  .wqf-button--quiet:active:not(:disabled),
-  .wqf-button--link:active:not(:disabled) {
-    border-color: transparent;
-  }
-
-  .wqf-button--danger:active:not(:disabled) {
-    border-color: var(--wqf-incorrect);
-    background: var(--wqf-incorrect-bg);
   }
 
   .wqf-button--primary {
@@ -178,10 +153,6 @@
     cursor: not-allowed;
   }
 
-  .wqf-icon-button:active:not(:disabled) {
-    background: var(--wqf-accent-tint-strong);
-  }
-
   @media (max-width: 480px) {
     .wqf-icon-button__label {
       display: none;
@@ -206,7 +177,7 @@
     }
 
     .wqf-button--primary:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--wqf-accent) 90%, var(--wqf-text));
+      background: color-mix(in srgb, var(--wqf-accent-contrast) 8%, var(--wqf-accent));
       border-color: transparent;
       box-shadow: var(--wqf-shadow-sm);
     }
@@ -244,6 +215,52 @@
       background: var(--wqf-surface-container);
       color: var(--wqf-text);
     }
+  }
+
+  /*
+   * Pressed states come after the hover rules: they have the same specificity,
+   * so placed earlier they would only show once the pointer left the button.
+   */
+  .wqf-button:active:not(:disabled) {
+    border-color: var(--wqf-accent);
+    background: var(--wqf-accent-tint-strong);
+  }
+
+  .wqf-button--primary:active:not(:disabled) {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--wqf-accent-contrast) 16%, var(--wqf-accent));
+    box-shadow: none;
+  }
+
+  .wqf-button--secondary:active:not(:disabled) {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--wqf-tonal-fg) 16%, var(--wqf-tonal-bg));
+    box-shadow: none;
+  }
+
+  .wqf-button--quiet:active:not(:disabled) {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--wqf-text) 12%, transparent);
+    color: var(--wqf-text);
+  }
+
+  .wqf-button--link:active:not(:disabled) {
+    border-color: transparent;
+    background: none;
+  }
+
+  .wqf-button--danger:active:not(:disabled) {
+    border-color: var(--wqf-incorrect);
+    background: color-mix(in srgb, var(--wqf-incorrect) 16%, var(--wqf-incorrect-bg));
+  }
+
+  .wqf-icon-button:active:not(:disabled) {
+    background: var(--wqf-accent-tint-strong);
+  }
+
+  .wqf-icon-button--quiet:active:not(:disabled) {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--wqf-text) 12%, transparent);
   }
 
   /* ---------- Radio & checkbox ---------- */

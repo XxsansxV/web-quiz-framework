@@ -134,16 +134,17 @@
     justify-content: flex-start;
   }
 
+  /* Backup and restore sit apart from the destructive clear actions below. */
   .wqf-settings__backup {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
     gap: var(--wqf-space-2);
+    margin-block-end: var(--wqf-space-4);
   }
 
   @media (max-width: 420px) {
     .wqf-settings__backup {
       grid-template-columns: minmax(0, 1fr);
-      margin-block-end: var(--wqf-space-2);
     }
   }
 
