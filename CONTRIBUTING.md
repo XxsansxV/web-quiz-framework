@@ -105,7 +105,7 @@ Add the English string to `EN_MESSAGES` in `src/client/i18n.tsx` and a translati
 
 ## Reporting Issues
 
-Include the command you ran, the quiz file (or a minimal reproduction), expected vs. actual behavior, and the full diagnostic output. `wqf validate <path> --format json` is the most useful form for parse/schema errors.
+Include the command you ran, the quiz file (or a minimal reproduction), expected vs. actual behavior, and the full diagnostic output. `wqf validate <path> --format json` is the most useful form for parse/schema errors. 
 
 ## License
 
