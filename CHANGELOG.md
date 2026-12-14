@@ -2,11 +2,13 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
-## Unreleased
+## 0.8.0 - 2026-12-14
 
 ### Upgrading
 
 - **Files from other sites fail the build by default.** A remote image, audio, video, poster, or caption URL in a quiz, or an `@import`/`url()` to another site in `customCss`, now stops `wqf build` with `E_EXTERNAL_RESOURCE`. Download the files into the site, or allow their origins with `"externalResources": ["https://…"]` (or `true`) in `quiz.config.json`, or build with `--allow-external-resources` (GUIDE §5).
+- **The default look changed.** The `default` theme is now the Material Design 3 Expressive design. To keep the previous look, set `"theme": "classic"` in `quiz.config.json` (or in a quiz's `settings`). Custom CSS that targeted the old default may need adjusting.
+- The catalog shows a progress bar once a learner has started a quiz; set `"catalogProgress": false` to hide it.
 - GUIDE §8.2 is now "Fonts"; the former §8.2 and §8.3 are §8.3 and §8.4.
 
 ### Added
@@ -25,7 +27,7 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ### Changed
 
-- The `default` theme is the new Material design; use `"theme": "classic"` for the previous look. The quiz page JavaScript budget went from 40 to 42 KB gzipped.
+- The `default` theme is the new Material design (see Upgrading). The quiz page JavaScript budget went from 40 to 42 KB gzipped.
 - Relative `footerLinks` resolve from the catalog, so they work on quiz pages too.
 - A question with an empty answer (cleared text, no blanks filled) no longer counts as answered.
 - The catalog search placeholder reads "Search quizzes…".

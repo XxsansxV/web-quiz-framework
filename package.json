@@ -1,6 +1,6 @@
 {
   "name": "web-quiz-framework",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Schema-driven static quiz site generator and client-side assessment framework.",
   "keywords": [
     "utility",
