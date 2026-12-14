@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "default": "Web Quiz Framework",
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "default": "",
+      "type": "string"
+    },
+    "quizzesDir": {
+      "default": "./quizzes",
+      "type": "string",
+      "minLength": 1
+    },
+    "outDir": {
+      "default": "./dist",
+      "type": "string",
+      "minLength": 1
+    },
+    "basePath": {
+      "default": "/",
+      "type": "string"
+    },
+    "theme": {
+      "default": "default",
+      "type": "string",
+      "enum": ["default", "minimal", "vibrant", "classic"]
+    },
+    "themeSeed": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "colorScheme": {
+      "default": "auto",
+      "type": "string",
+      "enum": ["auto", "light", "dark"]
+    },
+    "customCss": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ]
+    },
+    "favicon": {
+      "type": "string",
+      "minLength": 1
+    },
+    "logo": {
+      "type": "string",
+      "minLength": 1
+    },
+    "footerText": {
+      "type": "string",
+      "minLength": 1
+    },
+    "footerLink": {
+      "default": true,
+      "type": "boolean"
+    },
+    "footerLinks": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "href": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?:https?:|mailto:|(?![a-zA-Z][a-zA-Z0-9+.-]*:))"
+          },
+          "icon": {
+            "type": "string",
+            "enum": ["github", "npm", "link"]
+          }
+        },
+        "required": ["label", "href"],
+        "additionalProperties": false
+      }
+    },
+    "analyticsSnippet": {
+      "type": "string",
+      "minLength": 1
+    },
+    "locale": {
+      "default": "en",
+      "type": "string",
+      "minLength": 1
+    },
+    "messages": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "includeSources": {
+      "default": false,
+      "type": "boolean"
+    },
+    "catalogProgress": {
+      "default": "completed",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": ["completed", "passed"]
+        },
+        {
+          "type": "boolean",
+          "const": false
+        }
+      ]
+    },
+    "offline": {
+      "default": false,
+      "type": "boolean"
+    },
+    "externalResources": {
+      "default": false,
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "fonts": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "sans": {
+          "type": "object",
+          "properties": {
+            "family": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} _.-]*$"
+            },
+            "files": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "weight": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{1,4}(?: \\d{1,4})?$"
+                      }
+                    ]
+                  },
+                  "style": {
+                    "default": "normal",
+                    "type": "string",
+                    "enum": ["normal", "italic"]
+                  },
+                  "unicodeRange": {
+                    "type": "string",
+                    "pattern": "^U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?(?:\\s*,\\s*U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?)*$"
+                  }
+                },
+                "required": ["path"],
+                "additionalProperties": false
+              }
+            },
+            "stylesheet": {
+              "type": "string",
+              "pattern": "^https:\\/\\/"
+            }
+          },
+          "required": ["family"],
+          "additionalProperties": false
+        },
+        "heading": {
+          "type": "object",
+          "properties": {
+            "family": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} _.-]*$"
+            },
+            "files": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "weight": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{1,4}(?: \\d{1,4})?$"
+                      }
+                    ]
+                  },
+                  "style": {
+                    "default": "normal",
+                    "type": "string",
+                    "enum": ["normal", "italic"]
+                  },
+                  "unicodeRange": {
+                    "type": "string",
+                    "pattern": "^U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?(?:\\s*,\\s*U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?)*$"
+                  }
+                },
+                "required": ["path"],
+                "additionalProperties": false
+              }
+            },
+            "stylesheet": {
+              "type": "string",
+              "pattern": "^https:\\/\\/"
+            }
+          },
+          "required": ["family"],
+          "additionalProperties": false
+        },
+        "mono": {
+          "type": "object",
+          "properties": {
+            "family": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} _.-]*$"
+            },
+            "files": {
+              "default": [],
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "weight": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{1,4}(?: \\d{1,4})?$"
+                      }
+                    ]
+                  },
+                  "style": {
+                    "default": "normal",
+                    "type": "string",
+                    "enum": ["normal", "italic"]
+                  },
+                  "unicodeRange": {
+                    "type": "string",
+                    "pattern": "^U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?(?:\\s*,\\s*U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?)*$"
+                  }
+                },
+                "required": ["path"],
+                "additionalProperties": false
+              }
+            },
+            "stylesheet": {
+              "type": "string",
+              "pattern": "^https:\\/\\/"
+            }
+          },
+          "required": ["family"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

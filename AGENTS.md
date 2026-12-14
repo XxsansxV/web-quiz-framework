@@ -75,6 +75,8 @@ Whenever you modify or extend a core contract, update **all** affected layers to
   - Use logical CSS properties (`inline-start`/`inline-end`, `text-align: start`), never `left`/`right`, so `dir="rtl"` pages mirror.
 - **Adding or changing a site config field**:
   - Update `src/schema/config.ts`, the field table in `docs/GUIDE.md` §7, and `docs/ARCHITECTURE.md` if the build output changes.
+- **Changing anything in `tests/api/public-surface.txt`** (exports, CLI flags, config fields, message keys, tokens, events, storage keys):
+  - Update the snapshot on purpose (`npx vitest run tests/api -u`) and list the change in `CHANGELOG.md`; a removal or rename is a breaking change.
 - **Completing a roadmap milestone**:
   - Update task status in `docs/PLAN.md`.
 

@@ -2,6 +2,13 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
+## Unreleased
+
+### Added
+
+- `schemas/config.schema.json`: a JSON Schema for `quiz.config.json`, shipped in the package. Point `"$schema"` at it for editor autocomplete (GUIDE §7).
+- `tests/api/public-surface.txt` lists the whole public API; a test fails when it changes, so every change to it is deliberate.
+
 ## 0.8.0 - 2026-12-14
 
 ### Upgrading

@@ -103,6 +103,8 @@ export type FontConfig = z.infer<typeof FontSchema>;
  * `customCss`, so an empty object is a valid configuration.
  */
 export const SiteConfigSchema = z.object({
+  /** Optional JSON Schema reference for editor autocomplete (`schemas/config.schema.json`). */
+  $schema: z.string().min(1).optional(),
   title: z.string().min(1).default("Web Quiz Framework"),
   description: z.string().default(""),
   quizzesDir: z.string().min(1).default("./quizzes"),

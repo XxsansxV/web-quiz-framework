@@ -55,7 +55,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
 - Defines `SiteConfig` for `quiz.config.json`.
 - Exports inferred TypeScript types (`QuizDocument`, `Question`, `CompiledQuiz`, etc.).
 - `constants.ts` holds the plain runtime values (`SCHEMA_VERSION`, `QUESTION_TYPES`, `FEEDBACK_MODES`, `resolveQuizSlug`, ...) with no Zod import. The engine and client import runtime values only from it, so Zod never reaches the browser bundle (enforced by ESLint and `tests/client/bundle.test.ts`).
-- Includes a build/maintenance script to export `schemas/quiz.schema.json` (JSON Schema) so JSON authors get native IDE autocomplete and hover docs.
+- Includes a build/maintenance script to export `schemas/quiz.schema.json` and `schemas/config.schema.json` (JSON Schema) so JSON authors and site owners get native IDE autocomplete and hover docs.
 
 ### `src/parsers/` — Dual Format Input & Diagnostics
 - `json.ts`: Parses `.json` files, tracks source location on syntax/schema errors, and validates via `src/schema/`.

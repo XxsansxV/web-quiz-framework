@@ -1,6 +1,19 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { generateQuizJsonSchema } from "../../src/schema/export-json-schema";
+import {
+  generateConfigJsonSchema,
+  generateQuizJsonSchema,
+} from "../../src/schema/export-json-schema";
+
+describe("schemas/config.schema.json", () => {
+  it("matches the committed JSON Schema generated from the Zod source", () => {
+    const committed = readFileSync(
+      new URL("../../schemas/config.schema.json", import.meta.url),
+      "utf8",
+    );
+    expect(JSON.parse(generateConfigJsonSchema())).toEqual(JSON.parse(committed));
+  });
+});
 
 describe("schemas/quiz.schema.json", () => {
   it("matches the committed JSON Schema generated from the Zod source", () => {

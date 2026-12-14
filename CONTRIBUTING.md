@@ -39,11 +39,13 @@ npm run build:examples # builds the examples/ workspace into examples/dist
 | `npm run test:package` | Packs the package, installs it in a temp consumer, and builds a scaffolded site. |
 | `npm run lint` | ESLint (flat config, typescript-eslint). |
 | `npm run format` / `format:check` | Prettier. |
-| `npm run schema:export` | Regenerate `schemas/quiz.schema.json`. |
+| `npm run schema:export` | Regenerate `schemas/quiz.schema.json` and `schemas/config.schema.json`. |
 | `npm run build:docs` | Render the docs site (Markdown → HTML). |
 | `npm run build:api` | Generate the TypeDoc API reference. |
 | `npm run build:examples` | Build the `examples/` workspace, then its French and Arabic copies into `examples/dist/fr` and `examples/dist/ar` (`build:examples:locales`). |
 | `npm run preview:examples` | Build the examples and the docs site, then serve them at <http://localhost:3000/>. |
+
+`tests/api/public-surface.txt` lists the public API (exports, CLI flags, config fields, message keys, CSS tokens, events, storage keys). If your change alters it, `tests/api/public-surface.test.ts` fails; update the snapshot with `npx vitest run tests/api -u`, check the diff, and list the change in `CHANGELOG.md` (removing or renaming anything there is a breaking change).
 
 Run a single test file with `npx vitest run tests/engine/grading.test.ts`, or a single Playwright test with `npx playwright test tests/e2e/quiz.spec.ts -g "keyboard"`.
 

@@ -86,7 +86,7 @@ The framework ships a CLI (`wqf`, `web-quiz`, or `web-quiz-framework`):
 From 1.0, these follow semantic versioning: a breaking change to any of them needs a major release, and additions (new optional fields, flags, exports, or tokens) come in minor releases.
 
 - **Quiz format**: `schemaVersion: "1.0"` JSON, the Markdown syntax, and `schemas/quiz.schema.json`.
-- **Site config**: the `quiz.config.json` fields.
+- **Site config**: the `quiz.config.json` fields and `schemas/config.schema.json`.
 - **CLI**: commands, flags, exit codes, and `wqf validate --format json` output.
 - **Package exports**: everything exported from `web-quiz-framework` (and `./client`), `./engine`, `./schema`, and `./styles.css`, including their TypeScript types.
 - **Generated site**: page URLs (`index.html`, `quizzes/<slug>/`), the embedded data blocks (`wqf-ui-data`, `wqf-quiz-data`, `wqf-quiz-key`), `localStorage` keys (old keys are migrated, never dropped), the backup file format, and share links.
@@ -100,7 +100,7 @@ Not covered:
 - **Wording**: UI strings and bundled translations can be reworded in any release (message keys are covered).
 - Anything not exported from the package entry points.
 
-Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
+The full list is kept in [`tests/api/public-surface.txt`](./tests/api/public-surface.txt), which a test checks on every change. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
 
 ## Documentation Map
 

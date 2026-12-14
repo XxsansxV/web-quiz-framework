@@ -312,6 +312,33 @@ A review of performance, architecture, and gaps at `331f26b`, backed by measurem
 
 ---
 
+## Pre-1.0 Checklist (2026-12-14)
+
+From 1.0, everything in the README's "API Stability" section follows semantic versioning, so a mistake there costs a major release. This list makes the frozen surface deliberate before then. Feature work stays in the v2 Roadmap.
+
+### Make the surface reviewable
+
+- [x] **R1. Public API snapshot** - `tests/api/public-surface.test.ts` writes `tests/api/public-surface.txt`: every export of `.`, `./engine`, and `./schema` (functions with their signatures as written, types with their properties), CLI commands and flags, site config fields, message keys, `--wqf-*` tokens and the `@layer` order, event names, `localStorage` keys, and the embedded data blocks. Any change fails the test until the snapshot is updated on purpose (`npx vitest run tests/api -u`), so the diff can be reviewed and listed in the changelog. TypeScript upgrades can change how types print; update the snapshot with them.
+- [x] **R2. Config JSON Schema** - `npm run schema:export` also writes `schemas/config.schema.json` (shipped in the package) from `SiteConfigSchema`; a test checks it is current. `quiz.config.json` accepts `"$schema"` for editor autocomplete.
+
+### Decide what to freeze
+
+- [ ] **R3. Trim the exports** - 225 names are public today (49 client, 86 engine, 90 schema); the docs present about a dozen as API. Removing an export is free before 1.0 and a major release after. Findings from the audit:
+  - **Client (`.`)**: documented and kept: `QuizProvider`, `useQuiz`, `useQuizContext`, `QuizPlayer`, `QuizApp`, `QuestionView`, `QuestionFeedback`, `ResultsView`, `createLocalGrader`, `QuizGrader`, `EN_MESSAGES`, and their props/option types. Undocumented, used only inside the framework: `SettingsMenu`, `RichContent`, `htmlToText`, `CatalogApp` (and `CatalogData`/`CatalogQuizEntry`, which mirror the generator's `catalog.json`), `FlashcardApp`, `dispatchQuizEvent` (embedders listen to events, they don't send them), `useColorScheme`, `resolveColorScheme`, `createMessages`, `formatMessage`. Decide whether custom UIs need `MessagesProvider` and `useTranslate`; if so, document them.
+  - **Engine (`./engine`)**: the session functions, `gradeQuestion`, the answer types, `splitCompiledQuiz`/`joinCompiledQuiz`, and the integrity helpers are the API. Candidates to make internal: the per-type graders (`gradeSingleChoice` … `gradeTerminalOutput`; `gradeQuestion` covers them), the PRNG and shuffle helpers (`fnv1a`, `mulberry32`, `createRng`, `Rng`, `shuffle*`, `selectPoolQuestionIds`, `PoolMember`), `resolveCorrectOrder`, and `countWords`. The registries `QUESTION_GRADERS` and `ANSWER_VALIDATORS` are mutable objects; freezing them now would decide how Phase 9 plugins register question types before that design exists.
+  - **Schema (`./schema`)**: 20 Zod schema objects are exported, and their types are Zod's own generics, so a Zod major upgrade would become a breaking change of this package. Keep `QuizDocumentSchema` and `SiteConfigSchema` with a note that their Zod type follows Zod's major version (or replace them with `validateQuiz`/`parseSiteConfig`-style functions), and make the per-question schemas internal.
+- [ ] **R4. Config shape** - `quiz.config.json` is flat: catalog settings (`includeSources`, `catalogProgress`), footer settings (`footerText`, `footerLink`, `footerLinks`), and theme settings (`theme`, `themeSeed`, `colorScheme`, `fonts`) sit side by side. Decide once whether to group them (`catalog: {…}`, `footer: {…}`); after 1.0 that is a major change. Also: unknown keys are silently dropped, so a typo does nothing. A `W_CONFIG_UNKNOWN_KEY` warning would catch it without breaking anything.
+- [ ] **R5. Room for v2 in 1.x** - build-time plugins and protected mode must arrive as additions. Check that `schemaVersion: "1.0"` can accept `x-<plugin>:<name>` question types without a version bump (X3), and that R3 leaves the registries free for X1–X3. `QuizGrader` stays experimental (already excluded in the README).
+
+### Release
+
+- [ ] **R6. Toolchain first** - merge or close the open Dependabot PRs (#3 TypeScript 7, #5 minor/patch) so 1.0's published `.d.ts` files come from the toolchain it ships with; update the R1 snapshot.
+- [ ] **R7. Let 0.8 settle** - real use and 0.8.x fixes; a manual pass in Firefox, Safari, and iOS/Android browsers (the browser tests run Chromium only); one session with a screen reader (NVDA or VoiceOver), since axe finds only part of the problems; a native-speaker review of the Spanish, French, German, and Arabic translations.
+- [ ] **R8. "Upgrading to 1.0" guide** - one page that gathers the 0.x "Upgrading" notes from the changelog.
+- [ ] **R9. 0.9.0 as release candidate, then 1.0.0** - tag 0.9.0 when R3–R6 are done; after a quiet period with R7 done, tag 1.0.0 with no code changes.
+
+---
+
 ## v2 Roadmap (2026-12-13)
 
 Direction agreed after the architecture review. **Audience:** classroom tests (teachers running graded quizzes for a class), not certification-grade exams; identity checks, lockdown browsers, and audit trails stay out of scope. **Server targets:** both a self-hosted Node server and serverless functions. **Integrity mode** ships in static mode too, as an honestly labelled deterrent.

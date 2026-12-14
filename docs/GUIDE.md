@@ -273,6 +273,8 @@ New fields may be added to a `detail` without changing `version`; removing or ch
 
 ## 7. Site Configuration (`quiz.config.json`)
 
+For autocomplete and checking in your editor, point `$schema` at the JSON Schema shipped with the package: `"$schema": "./node_modules/web-quiz-framework/schemas/config.schema.json"`.
+
 | Field | Default | Purpose |
 | --- | --- | --- |
 | `title` | `"Web Quiz Framework"` | Site title |
