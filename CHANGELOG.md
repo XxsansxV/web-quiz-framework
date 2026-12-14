@@ -2,7 +2,7 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
-## Unreleased
+## 0.8.1 - 2026-12-14
 
 ### Fixed
 
