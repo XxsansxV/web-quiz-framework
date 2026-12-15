@@ -96,4 +96,64 @@
     --wqf-ease-expressive: cubic-bezier(0.38, 1.21, 0.22, 1);
     --wqf-duration: 150ms;
   }
+
+  /*
+   * The Material color roles follow --wqf-accent: each role keeps its M3 tone
+   * (lightness) and takes the accent's hue, so overriding the accent alone
+   * recolors buttons, chips, containers, and tinted surfaces in both schemes.
+   * The chroma caps match the baseline palette above, and `c * 3` lets a gray
+   * accent give gray roles. Tertiary sits 66 degrees from the accent, as the
+   * baseline teal does from its blue. Text on the accent turns dark on a light
+   * accent. Browsers without relative colors keep the baseline values.
+   */
+  @supports (color: oklch(from red l c h)) {
+    :root {
+      --wqf-bg: light-dark(
+        oklch(from var(--wqf-accent) 0.963 min(0.012, c * 3) h),
+        oklch(from var(--wqf-accent) 0.186 min(0.013, c * 3) h)
+      );
+      --wqf-surface: light-dark(#ffffff, oklch(from var(--wqf-accent) 0.239 min(0.017, c * 3) h));
+      --wqf-surface-container: light-dark(
+        oklch(from var(--wqf-accent) 0.942 min(0.016, c * 3) h),
+        oklch(from var(--wqf-accent) 0.277 min(0.022, c * 3) h)
+      );
+      --wqf-surface-muted: light-dark(
+        oklch(from var(--wqf-accent) 0.915 min(0.02, c * 3) h),
+        oklch(from var(--wqf-accent) 0.317 min(0.026, c * 3) h)
+      );
+      --wqf-border: light-dark(
+        oklch(from var(--wqf-accent) 0.862 min(0.02, c * 3) h),
+        oklch(from var(--wqf-accent) 0.363 min(0.026, c * 3) h)
+      );
+      --wqf-border-control: light-dark(
+        oklch(from var(--wqf-accent) 0.561 min(0.022, c * 3) h),
+        oklch(from var(--wqf-accent) 0.672 min(0.025, c * 3) h)
+      );
+      --wqf-text-muted: light-dark(
+        oklch(from var(--wqf-accent) 0.398 min(0.014, c * 3) h),
+        oklch(from var(--wqf-accent) 0.825 min(0.021, c * 3) h)
+      );
+      /* White on a dark accent; a dark tone of the accent on a light one. */
+      --wqf-accent-contrast: oklch(
+        from var(--wqf-accent) clamp(0.32, (0.62 - l) * 1000, 1)
+          calc(clamp(0, (l - 0.62) * 1000, 1) * min(0.121, c * 1.5)) h
+      );
+      --wqf-tonal-bg: light-dark(
+        oklch(from var(--wqf-accent) 0.912 min(0.04, c * 3) h),
+        oklch(from var(--wqf-accent) 0.409 min(0.163, c * 3) h)
+      );
+      --wqf-tonal-fg: light-dark(
+        oklch(from var(--wqf-accent) 0.246 min(0.087, c * 3) h),
+        oklch(from var(--wqf-accent) 0.912 min(0.04, c * 3) h)
+      );
+      --wqf-tertiary-bg: light-dark(
+        oklch(from var(--wqf-accent) 0.91 min(0.029, c * 3) calc(h - 66)),
+        oklch(from var(--wqf-accent) 0.363 min(0.05, c * 3) calc(h - 66))
+      );
+      --wqf-tertiary-fg: light-dark(
+        oklch(from var(--wqf-accent) 0.22 min(0.038, c * 3) calc(h - 66)),
+        oklch(from var(--wqf-accent) 0.91 min(0.029, c * 3) calc(h - 66))
+      );
+    }
+  }
 }

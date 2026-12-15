@@ -2,6 +2,12 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
+## Unreleased
+
+### Fixed
+
+- **`--wqf-accent` recolors the whole Material palette.** Overriding it in custom CSS used to change only buttons, links, and focus rings, while chips, tonal buttons, the navigator, the cover placeholder, and the tinted surfaces stayed blue. The tonal, tertiary, and surface colors, the borders, the muted text, and the text on accent buttons are now computed from the accent (same tone, the accent's hue), in light and dark mode. The default colors are unchanged. Browsers without CSS relative colors (before Chrome 119, Firefox 128, Safari 18) keep the fixed default palette. `minimal`, `vibrant`, and `classic` keep their own palettes; their tertiary color now follows their accent.
+
 ## 0.9.2 - 2026-12-15
 
 ### Added

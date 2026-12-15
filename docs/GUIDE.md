@@ -348,6 +348,8 @@ Custom CSS wins without `!important` because it is appended to the last cascade 
 }
 ```
 
+Setting `--wqf-accent` on `:root` recolors the whole palette of the `default` theme: buttons, chips, tonal containers, the question navigator, the cover placeholder, and the tinted surfaces all take the accent's hue, in light and dark mode. Use `light-dark()` to give each mode its own accent (`--wqf-accent: light-dark(#7c3aed, #c4b5fd)`); a single color is used in both, and a dark accent reads poorly on the dark background. Set it on `:root`, not on an inner element: the derived colors are computed where the accent is set. `themeSeed` does the same at build time with Material's own tonal palette. The `minimal`, `vibrant`, and `classic` themes keep their own palettes and change only the accent.
+
 Core tokens include `--wqf-bg`, `--wqf-surface`, `--wqf-text`, `--wqf-accent`, `--wqf-correct`, `--wqf-partial`, `--wqf-incorrect`, `--wqf-radius-md`, `--wqf-font-sans`, `--wqf-font-heading`, and `--wqf-font-mono`.
 
 Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON; a string or an ordered array of `.css` paths inside `quizzesDir`) to load stylesheets only on that quiz's page - not on its catalog card. They are appended to `@layer wqf-overrides` after the site-level custom CSS. `settings.colorScheme` (or `theme`) can likewise override the site appearance for that quiz.

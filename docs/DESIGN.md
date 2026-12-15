@@ -186,8 +186,6 @@ All styles are scoped with `.wqf-` classes and structured with CSS `@layer` so u
 | Typography | `--wqf-font-sans` | `"Roboto Flex Variable", …, system-ui, sans-serif` | UI & prompt font |
 | Typography | `--wqf-font-heading` | `var(--wqf-font-brand)` | Headings (`h1`–`h6` in the app) |
 | Typography | `--wqf-font-mono` | `ui-monospace, SFMono-Regular, monospace` | Inline code & code blocks |
-
-The `default` and `vibrant` themes use Google Sans Flex and Roboto Flex (both OFL, variable, Latin and Latin Extended), bundled from `@fontsource-variable`. The build copies them only when a page uses one of those themes and the site's `fonts` config does not replace that role; `minimal` and `classic` use system fonts. Other scripts (Arabic, Cyrillic, CJK) fall back to the system fonts in the same token.
 | Typography | `--wqf-text-xs` … `--wqf-text-3xl` | `0.75rem` … `2.25rem` | Type scale (xs, sm, base, lg, xl, 2xl, 3xl) |
 | Spacing | `--wqf-space-1` … `--wqf-space-8` | `0.25rem` … `3rem` | Spacing scale |
 | Layout | `--wqf-width-page` | `72rem` | Page width (catalog, top bar, workspace) |
@@ -204,6 +202,10 @@ The `default` and `vibrant` themes use Google Sans Flex and Roboto Flex (both OF
 | Shape | `--wqf-radius-pill` | `9999px` | Badges, progress tracks, search pills |
 | Shape | `--wqf-border-width-card` | `1px` (`0px` in `default`) | Card border width |
 | Elevation & Motion | `--wqf-shadow-sm` / `-md` / `-lg`, `--wqf-ease-standard` / `--wqf-ease-spatial-fast` / `--wqf-ease-expressive`, `--wqf-duration` | M3 elevation levels 1–3; `150ms` M3 Expressive Effects & Spatial curves | Borderless card elevation, subtle transitions, and dialogs |
+
+The color roles follow `--wqf-accent`: in browsers with CSS relative colors, `tokens.css` computes the tonal and tertiary pairs, the background and surface containers, the borders, the muted text, and `--wqf-accent-contrast` from it, keeping each role's M3 tone (OKLCH lightness) and taking the accent's hue (tertiary is 66° away). Chroma is capped at the baseline palette's, and scales with the accent's own, so a gray accent gives gray roles. The hex values in this table are the baseline the formulas reproduce, and what older browsers use.
+
+The `default` and `vibrant` themes use Google Sans Flex and Roboto Flex (both OFL, variable, Latin and Latin Extended), bundled from `@fontsource-variable`. The build copies them only when a page uses one of those themes and the site's `fonts` config does not replace that role; `minimal` and `classic` use system fonts. Other scripts (Arabic, Cyrillic, CJK) fall back to the system fonts in the same token.
 
 Dark values live in the same declarations (the second `light-dark()` argument); see `src/client/styles/tokens.css`.
 
