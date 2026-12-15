@@ -265,5 +265,7 @@
   "code.copyBlocked": "النسخ معطّل",
   "code.copyCode": "نسخ الشيفرة",
   "noscript.quiz": "يتطلب هذا الاختبار JavaScript. يُرجى تفعيلها للمتابعة.",
-  "noscript.catalog": "فعّل JavaScript للبحث في الاختبارات وتصفيتها."
+  "noscript.catalog": "فعّل JavaScript للبحث في الاختبارات وتصفيتها.",
+  "footer.builtWith": "أُنشئ باستخدام {framework} {version}",
+  "footer.links": "تذييل الصفحة"
 }

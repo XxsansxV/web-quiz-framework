@@ -297,6 +297,9 @@ export const EN_MESSAGES = {
 
   "noscript.quiz": "This quiz requires JavaScript. Please enable it to continue.",
   "noscript.catalog": "Enable JavaScript to search and filter quizzes.",
+
+  "footer.builtWith": "Built with {framework} {version}",
+  "footer.links": "Footer",
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;

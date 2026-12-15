@@ -293,6 +293,8 @@ type Messages {
   code.copyCode: string
   noscript.quiz: string
   noscript.catalog: string
+  footer.builtWith: string
+  footer.links: string
 }
 value MessagesProvider: (props: MessagesProviderProps) => JSX.Element
 type MessagesProviderProps {
@@ -1194,6 +1196,8 @@ flashcards.showAnswer
 flashcards.start
 flashcards.studyAll
 flashcards.title
+footer.builtWith
+footer.links
 hint.hide
 hint.show
 integrity.copies

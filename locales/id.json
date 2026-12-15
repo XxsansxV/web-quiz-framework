@@ -265,5 +265,7 @@
   "code.copyBlocked": "Penyalinan dinonaktifkan",
   "code.copyCode": "Salin kode",
   "noscript.quiz": "Quiz ini membutuhkan JavaScript. Aktifkan JavaScript untuk melanjutkan.",
-  "noscript.catalog": "Aktifkan JavaScript untuk mencari dan memfilter Quiz."
+  "noscript.catalog": "Aktifkan JavaScript untuk mencari dan memfilter Quiz.",
+  "footer.builtWith": "Dibuat dengan {framework} {version}",
+  "footer.links": "Footer"
 }

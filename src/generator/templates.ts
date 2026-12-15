@@ -249,11 +249,17 @@ function uiDataScript(site: SiteConfig): string {
 }
 
 function footer(site: SiteConfig): string {
+  const framework = site.footerLink
+    ? `<a href="${FRAMEWORK_REPOSITORY}">web-quiz-framework</a>`
+    : "web-quiz-framework";
   const attribution =
-    (site.footerText === undefined ? undefined : escapeHtml(site.footerText)) ??
-    (site.footerLink
-      ? `Built with <a href="${FRAMEWORK_REPOSITORY}">web-quiz-framework</a> ${escapeHtml(PACKAGE_VERSION)}`
-      : `Built with web-quiz-framework ${escapeHtml(PACKAGE_VERSION)}`);
+    site.footerText === undefined
+      ? escapeHtml(message(site, "footer.builtWith", "Built with {framework} {version}")).replace(
+          /\{(framework|version)\}/g,
+          (_match, name: string) =>
+            name === "framework" ? framework : escapeHtml(PACKAGE_VERSION),
+        )
+      : escapeHtml(site.footerText);
   const links = site.footerLinks
     .map((link) => {
       const catalogRelative = !/^(?:[a-z][a-z\d+.-]*:|\/|#|\?)/i.test(link.href);
@@ -266,7 +272,9 @@ function footer(site: SiteConfig): string {
     })
     .join("");
   return `<footer class="wqf-footer"><p class="wqf-footer__text">${attribution}</p>${
-    links === "" ? "" : `<nav class="wqf-footer__links" aria-label="Footer">${links}</nav>`
+    links === ""
+      ? ""
+      : `<nav class="wqf-footer__links" aria-label="${escapeHtml(message(site, "footer.links", "Footer"))}">${links}</nav>`
   }</footer>`;
 }
 

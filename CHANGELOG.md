@@ -2,7 +2,7 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
-## Unreleased
+## 0.9.2 - 2026-12-15
 
 ### Added
 
@@ -11,6 +11,12 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 - `lang` on `CompiledQuiz` and on catalog entries (`data/catalog.json`).
 - Direction detection reads script subtags: `pa-Arab` is right to left, `ar-Latn` left to right.
 - The logo: a gear shaped like a question mark, with a wordmark (`assets/`). The README and the docs site show it, and the example site uses it as its logo and favicon.
+- Message keys `footer.builtWith` ("Built with {framework} {version}") and `footer.links` (the label of the footer's link list), translated in every bundled language.
+
+### Fixed
+
+- The footer's "Built with web-quiz-framework" and its links' screen-reader label were English on every site. They now follow `locale` and `messages`.
+- The footer's framework link is underlined, so it doesn't rely on color alone inside the sentence (WCAG 1.4.1; axe `link-in-text-block`).
 
 ### Changed
 

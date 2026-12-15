@@ -509,9 +509,11 @@
     margin: 0;
   }
 
+  /* Underlined: the link sits inside a sentence, so color alone can't mark it. */
   .wqf-footer__text a {
     color: var(--wqf-accent);
-    text-decoration: none;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
   }
 
   .wqf-footer__links {
@@ -534,10 +536,6 @@
   }
 
   @media (any-hover: hover) {
-    .wqf-footer__text a:hover {
-      text-decoration: underline;
-    }
-
     .wqf-footer__link:hover {
       color: var(--wqf-accent);
     }

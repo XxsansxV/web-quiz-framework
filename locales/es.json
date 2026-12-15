@@ -265,5 +265,7 @@
   "code.copyBlocked": "Copia desactivada",
   "code.copyCode": "Copiar código",
   "noscript.quiz": "Este cuestionario necesita JavaScript. Actívalo para continuar.",
-  "noscript.catalog": "Activa JavaScript para buscar y filtrar cuestionarios."
+  "noscript.catalog": "Activa JavaScript para buscar y filtrar cuestionarios.",
+  "footer.builtWith": "Creado con {framework} {version}",
+  "footer.links": "Pie de página"
 }

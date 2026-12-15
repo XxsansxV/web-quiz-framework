@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { embedJson, escapeHtml, renderCatalogPage } from "../../src/generator";
 import { wqfSanitizeSchema } from "../../src/content";
 import { SiteConfigSchema } from "../../src/schema";
+import { resolveMessages } from "../../src/generator/locales";
 
 describe("embedJson", () => {
   it("escapes script-breaking characters", () => {
@@ -62,6 +63,19 @@ describe("footer", () => {
     const html = renderFooter({ footerLink: false });
     expect(html).toContain("Built with web-quiz-framework");
     expect(html).not.toContain("https://github.com/XxsansxV/web-quiz-framework");
+  });
+
+  it("translates the attribution and the links' label", () => {
+    const html = renderFooter({
+      locale: "fr",
+      messages: resolveMessages("fr", {}),
+      footerLinks: [{ label: "Docs", href: "./docs/" }],
+    });
+    expect(html).toMatch(
+      /Créé avec <a href="https:\/\/github\.com\/XxsansxV\/web-quiz-framework">web-quiz-framework<\/a> \d+\.\d+\.\d+/,
+    );
+    expect(html).toContain('aria-label="Pied de page"');
+    expect(html).not.toContain("Built with");
   });
 
   it("accepts custom footer text and icon links", () => {
