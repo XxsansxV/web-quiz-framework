@@ -142,6 +142,27 @@ function rewriteLinks(html: string, sourceFile: string, pages: Map<string, strin
   });
 }
 
+/**
+ * Copies images that pages reference by a relative path (e.g.
+ * `docs/images/catalog.png`) into `images/` next to the pages, and points
+ * `src` there, since every page is written to one flat folder.
+ */
+function copyImages(html: string, sourceFile: string): string {
+  return html.replace(/<img([^>]*?) src="([^"]+)"/g, (match, before: string, src: string) => {
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(src)) {
+      return match;
+    }
+    const source = resolve(dirname(sourceFile), decodeURI(src.split(/[?#]/)[0] ?? src));
+    if (!existsSync(source)) {
+      throw new Error(`${relative(root, sourceFile)}: image not found: ${src}`);
+    }
+    const target = `images/${basename(source)}`;
+    mkdirSync(join(outputDir, "images"), { recursive: true });
+    copyFileSync(source, join(outputDir, target));
+    return `<img${before} src="${target}"`;
+  });
+}
+
 function renderNav(pages: readonly Page[], groups: readonly NavGroup[], active: string): string {
   const byKey = new Map(pages.map((page) => [page.key, page]));
   return groups
@@ -835,7 +856,7 @@ async function main(): Promise<void> {
 
   mkdirSync(outputDir, { recursive: true });
   pages.forEach((page, index) => {
-    const content = rewriteLinks(page.html, page.file, pageMap);
+    const content = copyImages(rewriteLinks(page.html, page.file, pageMap), page.file);
     writeFileSync(
       join(outputDir, page.output),
       renderLayout(

@@ -4,6 +4,13 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ## Unreleased
 
+### Documentation
+
+- Screenshots of the example site in the README (catalog, a question with feedback, results, dark mode, a phone) and in the guide. `npm run docs:screenshots` regenerates them from the built examples.
+- The documentation site copies images that pages reference and serves them from `images/`.
+
+## 0.9.1 - 2026-12-14
+
 ### Added
 
 - **Keyboard-only answering.** Every step from the intro to the results takes one key or one combination:

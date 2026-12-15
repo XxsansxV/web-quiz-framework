@@ -78,6 +78,7 @@
     "build:examples:locales": "tsx src/cli/index.ts build -c examples/quiz.config.fr.json && tsx src/cli/index.ts build -c examples/quiz.config.ar.json",
     "preview:examples": "npm run build:examples && npm run build:docs -- examples/dist/docs && node scripts/serve-static.mjs examples/dist 3000",
     "build:docs": "tsx scripts/build-docs.ts",
+    "docs:screenshots": "tsx scripts/docs-screenshots.ts",
     "test:e2e": "playwright test",
     "test:visual": "WQF_VISUAL=1 playwright test visual",
     "test:visual:update": "WQF_VISUAL=1 playwright test visual --update-snapshots",

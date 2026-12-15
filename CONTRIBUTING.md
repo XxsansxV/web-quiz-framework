@@ -35,6 +35,7 @@ npm run build:examples # builds the examples/ workspace into examples/dist
 | `npm run test:coverage` | Vitest with V8 coverage. |
 | `npm run test:e2e` | Playwright suite against a built examples site, including axe accessibility scans in light and dark. |
 | `npm run test:visual:update` | Record screenshot baselines on your machine (gitignored; they depend on your browser and fonts). |
+| `npm run docs:screenshots` | Regenerate the README and guide screenshots in `docs/images/` from the built examples (run `npm run build:examples` first). Do this after a visible UI, theme, or logo change. |
 | `npm run test:visual` | Compare the main screens against those baselines. Record before a UI change, compare after it. |
 | `npm run test:package` | Packs the package, installs it in a temp consumer, and builds a scaffolded site. |
 | `npm run lint` | ESLint (flat config, typescript-eslint). |

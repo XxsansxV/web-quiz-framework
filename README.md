@@ -2,6 +2,8 @@
 
 A schema-driven static quiz site generator and client-side assessment framework. Write graded quizzes in validated **JSON** (`.json`) or **Markdown** (`.md`), and compile them into fast, accessible, self-contained static web pages with zero backend required.
 
+![The catalog page of the example site: a search box, category, difficulty, and tag filters, and three quiz cards with cover images, metadata, tags, and Start quiz buttons](./docs/images/catalog.png)
+
 ## AI Usage and Security Disclaimers
 Outside of the idea and the direction, everything in this repo is entirely AI. This includes the code, docs, as well as most of the architecture. All of the functionality do get tested by me (the maintainer at this time, XxsansxV). But, I do not guarantee safety or bug-freeness in this code, and therefore do not recommend the usage of this framework for critical infrastructure.
 
@@ -64,6 +66,24 @@ Then edit the quizzes in `quizzes/` and run `wqf validate quizzes/` before build
 - **Zero-Backend Static Output**: Built artifacts (`dist/`) deploy directly to GitHub Pages, Netlify, Cloudflare Pages, S3, or any static file server.
 
 ---
+
+## Screenshots
+
+Questions get feedback as soon as they're checked, with code highlighted and math typeset at build time:
+
+![A single-choice question about HTTP status codes with a highlighted code block, inline math, the correct option marked, and a green "Correct" feedback panel; a question navigator sits beside it](./docs/images/question.png)
+
+The results page scores the attempt and reviews every question, with flashcards and a share link:
+
+![The results page: 12 of 18 points, a Passed badge, Retry quiz, Study with flashcards, and Copy share link buttons, and a list of reviewed questions with their points](./docs/images/results.png)
+
+Dark mode follows the system or the Settings menu. Every question type works with the keyboard alone, including ordering (`Alt + ↑/↓`):
+
+![An ordering question in dark mode: four pipeline stages, each with move-up and move-down buttons, and Check answer and Next question buttons](./docs/images/question-dark.png)
+
+On phones, the question list moves behind a button in a compact top bar:
+
+<img src="./docs/images/phone.png" width="300" alt="The same single-choice question with its feedback on a phone-sized screen, with a compact top bar showing 1 of 9">
 
 ## CLI Overview
 
