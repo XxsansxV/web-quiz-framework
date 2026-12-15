@@ -256,7 +256,7 @@ describe("QuizApp", () => {
 
   it("renders the runner with navigator once the intro is skipped", () => {
     const html = render(<QuizApp quiz={{ ...quiz, intro: undefined }} />);
-    expect(html).toContain("Question 1: HTTP Created Status");
+    expect(html).toContain("Question 1: <span>HTTP Created Status</span>");
     expect(html).toContain("wqf-navigator");
     expect(html).toContain("Check answer");
   });

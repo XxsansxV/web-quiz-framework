@@ -3,6 +3,7 @@ schemaVersion: "1.0"
 id: web-basics-check
 title: Web Basics Check (Integrity Mode)
 description: A short classroom-style check with integrity mode on. Leaving the tab or full screen is recorded, and the third time submits the quiz.
+lang: en
 category: Classroom
 difficulty: beginner
 tags:

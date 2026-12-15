@@ -216,6 +216,31 @@ describe("buildSite", () => {
     });
   });
 
+  it("carries a quiz's lang to its page data and catalog card", async () => {
+    writeWorkspace(dir);
+    writeFileSync(
+      join(dir, "quizzes", "alpha.json"),
+      JSON.stringify({
+        ...alphaQuiz,
+        lang: "ar",
+        questions: [{ id: "q1", type: "true-false", prompt: "P", correctAnswer: true }],
+      }),
+    );
+    const result = await buildSite({ cwd: dir });
+    expect(result.ok).toBe(true);
+    const catalog = JSON.parse(readFileSync(join(dir, "dist", "data", "catalog.json"), "utf8")) as {
+      quizzes: { slug: string; lang?: string }[];
+    };
+    expect(Object.fromEntries(catalog.quizzes.map((quiz) => [quiz.slug, quiz.lang]))).toEqual({
+      "alpha-quiz": "ar",
+      "beta-quiz": undefined,
+    });
+    const quizHtml = readFileSync(join(dir, "dist", "quizzes", "alpha-quiz", "index.html"), "utf8");
+    expect(quizHtml).toContain('"lang":"ar"');
+    // The page itself keeps the site's locale; only the quiz's text is marked.
+    expect(quizHtml).toContain('<html lang="en" dir="ltr"');
+  });
+
   it("respects an outDir override and base path", async () => {
     writeWorkspace(dir, "custom");
     const result = await buildSite({ cwd: dir, outDir: "public", basePath: "/deep/" });

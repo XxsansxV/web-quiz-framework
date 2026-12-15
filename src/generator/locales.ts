@@ -1,17 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { languageDirection } from "../schema/constants";
 import { FRAMEWORK_ROOT } from "./client-assets";
 
 /** Folder of bundled UI translations, one `<language>.json` per language. */
 export const LOCALES_DIR = join(FRAMEWORK_ROOT, "locales");
 
-/** Languages written right to left (primary subtags). */
-const RTL_LANGUAGES = new Set(["ar", "he", "fa", "ur", "ps", "yi", "dv", "ckb", "sd", "ug"]);
-
 /** Text direction for a BCP-47 tag: `rtl` for Arabic, Hebrew, Persian, etc. */
 export function localeDirection(locale: string): "ltr" | "rtl" {
-  const language = locale.toLowerCase().split(/[-_]/)[0] ?? "";
-  return RTL_LANGUAGES.has(language) ? "rtl" : "ltr";
+  return languageDirection(locale);
 }
 
 /**

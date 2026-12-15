@@ -8,6 +8,7 @@ import { Icon } from "../Icon";
 import { RichContent } from "../RichContent";
 import { AnswerSummary, CorrectAnswerSummary } from "./AnswerSummary";
 import { GRADE_STATUS_KEYS } from "./status";
+import { useContentLang } from "../../content-lang";
 
 export interface ReviewListProps {
   results: GradeResult[];
@@ -27,6 +28,7 @@ export function ReviewList({
   showCorrectAnswer,
 }: ReviewListProps): JSX.Element {
   const t = useTranslate();
+  const contentLang = useContentLang();
   const [onlyMissed, setOnlyMissed] = useState(false);
   return (
     <section class="wqf-results__review" aria-labelledby="wqf-review-title">
@@ -57,7 +59,12 @@ export function ReviewList({
               <Icon name="chevron-down" />
               <span class="wqf-review-card__title">
                 {t("quiz.question", { number: index + 1 })}
-                {question.title === undefined ? "" : `: ${question.title}`}
+                {question.title !== undefined && (
+                  <>
+                    {": "}
+                    <span {...contentLang}>{question.title}</span>
+                  </>
+                )}
               </span>
               <span class={`wqf-badge wqf-badge--${result.status}`}>
                 {t(GRADE_STATUS_KEYS[result.status])}

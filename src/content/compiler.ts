@@ -467,6 +467,7 @@ export async function compileQuiz(
       slug: quizSlug,
       title: quiz.title,
       description: quiz.description,
+      lang: quiz.lang,
       cover,
       intro: await compiler.optionalHtml(quiz.intro),
       category: quiz.category,

@@ -17,6 +17,7 @@ Preferred format: Markdown (.md)
 Rules:
 - Output one complete Markdown quiz file and nothing else.
 - Start with YAML frontmatter: schemaVersion: "1.0", a kebab-case id, and a title.
+  If the quiz is in another language than the site, add lang (e.g. lang: ar).
 - Each question starts with a level-2 heading ending in an attribute block:
   ## Title {#unique-id type=<question type> points=<number>}
 - Put the question prompt as Markdown between the heading and the directives.

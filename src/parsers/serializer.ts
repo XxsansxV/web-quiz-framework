@@ -35,6 +35,9 @@ function frontmatterFor(quiz: QuizDocument): Record<string, unknown> {
   if (quiz.description !== "") {
     frontmatter["description"] = quiz.description;
   }
+  if (quiz.lang !== undefined) {
+    frontmatter["lang"] = quiz.lang;
+  }
   if (quiz.cover !== undefined) {
     frontmatter["cover"] = quiz.cover;
   }

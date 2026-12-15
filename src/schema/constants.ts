@@ -46,3 +46,34 @@ export const QUESTION_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
 export function resolveQuizSlug(quiz: { id: string; slug?: string | undefined }): string {
   return quiz.slug ?? quiz.id;
 }
+
+/** A BCP 47 language tag such as `en`, `ar`, `pt-BR`, or `zh-Hant`. */
+export const LANGUAGE_TAG_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
+
+/** Languages written right to left (primary subtags). */
+const RTL_LANGUAGES = new Set(["ar", "he", "fa", "ur", "ps", "yi", "dv", "ckb", "sd", "ug"]);
+/** Scripts written right to left (script subtags, e.g. `pa-Arab`). */
+const RTL_SCRIPTS = new Set([
+  "arab",
+  "hebr",
+  "thaa",
+  "syrc",
+  "nkoo",
+  "adlm",
+  "rohg",
+  "mand",
+  "samr",
+]);
+
+/**
+ * Text direction for a BCP 47 tag: `rtl` for Arabic, Hebrew, Persian, etc.
+ * A script subtag decides when present (`az-Arab` is `rtl`, `ug-Cyrl` is `ltr`).
+ */
+export function languageDirection(tag: string): "ltr" | "rtl" {
+  const [language = "", ...rest] = tag.toLowerCase().split(/[-_]/);
+  const script = rest.find((subtag) => /^[a-z]{4}$/.test(subtag));
+  if (script !== undefined) {
+    return RTL_SCRIPTS.has(script) ? "rtl" : "ltr";
+  }
+  return RTL_LANGUAGES.has(language) ? "rtl" : "ltr";
+}

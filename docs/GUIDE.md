@@ -371,6 +371,19 @@ Keys are listed in `src/client/i18n.tsx` (`EN_MESSAGES`), and the bundled transl
 
 Right-to-left languages (Arabic, Hebrew, Persian, Urdu, and others) get `dir="rtl"`: the layout mirrors, arrows point the reading direction, and code, keyboard keys, and math stay left to right.
 
+A quiz written in another language than the site sets `lang` in its frontmatter (JSON: `"lang": "en"`):
+
+```yaml
+---
+schemaVersion: "1.0"
+id: http-basics
+title: HTTP Basics
+lang: en
+---
+```
+
+The quiz's own text (title, description, prompts, options, explanations, and the learner's typed answers) then carries that language and its direction, on the quiz page and on its catalog card, while buttons and labels follow the site's `locale`. Without it, an English quiz on an Arabic site inherits right to left, and a sentence's final period shows at its start.
+
 ### 8.2 Fonts
 
 The `default` and `vibrant` themes use Google Sans Flex for headings and Roboto Flex for text, bundled with the framework (Latin and Latin Extended; other scripts use the system fonts). `minimal` and `classic` use system fonts. Setting `fonts.sans` or `fonts.heading` replaces the bundled face for that role, and the build leaves its files out.

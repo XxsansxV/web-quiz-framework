@@ -5,6 +5,7 @@ import { RichContent } from "../RichContent";
 import { ShortcutsHint } from "../ShortcutsDialog";
 import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "./keyboard";
 import { IntegrityNotice } from "./IntegrityNotice";
+import { useContentLang } from "../../content-lang";
 
 export interface IntroStageProps {
   quiz: CompiledQuiz;
@@ -27,12 +28,17 @@ export function IntroStage({
   onStudy,
 }: IntroStageProps): JSX.Element {
   const t = useTranslate();
+  const contentLang = useContentLang();
   return (
     <main id="wqf-main" class="wqf-card wqf-intro-screen">
-      <h1 class="wqf-intro-screen__title" tabIndex={-1} data-wqf-heading>
+      <h1 class="wqf-intro-screen__title" tabIndex={-1} data-wqf-heading {...contentLang}>
         {quiz.title}
       </h1>
-      {quiz.description !== "" && <p class="wqf-intro-screen__description">{quiz.description}</p>}
+      {quiz.description !== "" && (
+        <p class="wqf-intro-screen__description" {...contentLang}>
+          {quiz.description}
+        </p>
+      )}
       <ul class="wqf-meta">
         <li>
           {t(questionCount === 1 ? "intro.questionCount.one" : "intro.questionCount.other", {

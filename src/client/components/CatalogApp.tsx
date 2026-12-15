@@ -12,12 +12,15 @@ import {
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { Icon } from "./Icon";
 import { DialogHeader, Modal } from "./Modal";
+import { contentLangAttributes } from "../content-lang";
 import { SettingsMenu } from "./SettingsMenu";
 
 export interface CatalogQuizEntry {
   slug: string;
   title: string;
   description: string;
+  /** Language of the quiz's text (BCP 47), when the quiz sets one. */
+  lang?: string;
   cover?: CompiledQuiz["cover"];
   category?: string;
   difficulty?: string;
@@ -475,18 +478,21 @@ export function CatalogApp({ data }: CatalogAppProps): JSX.Element {
                           class="wqf-quiz-card__art"
                           src={quiz.cover.src}
                           alt={quiz.cover.alt}
+                          lang={quiz.lang}
                           loading="lazy"
                           decoding="async"
                         />
                       )}
                     </div>
-                    <h2 class="wqf-quiz-card__title">
+                    <h2 class="wqf-quiz-card__title" {...contentLangAttributes(quiz.lang)}>
                       <a class="wqf-quiz-card__link" href={`quizzes/${quiz.slug}/index.html`}>
                         {quiz.title}
                       </a>
                     </h2>
                     {quiz.description !== "" && (
-                      <p class="wqf-quiz-card__description">{quiz.description}</p>
+                      <p class="wqf-quiz-card__description" {...contentLangAttributes(quiz.lang)}>
+                        {quiz.description}
+                      </p>
                     )}
                     <ul class="wqf-meta">
                       {quiz.category !== undefined && <li>{quiz.category}</li>}

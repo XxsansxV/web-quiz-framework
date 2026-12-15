@@ -1,3 +1,13 @@
+<p align="center">
+  <img src="./assets/wqf-logo.svg" width="112" alt="" />
+</p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/wqf-wordmark-dark.svg" />
+    <img src="./assets/wqf-wordmark.svg" width="480" alt="Web Quiz Framework" />
+  </picture>
+</p>
+
 # web-quiz-framework
 
 A schema-driven static quiz site generator and client-side assessment framework. Write graded quizzes in validated **JSON** (`.json`) or **Markdown** (`.md`), and compile them into fast, accessible, self-contained static web pages with zero backend required.
@@ -80,6 +90,10 @@ The results page scores the attempt and reviews every question, with flashcards 
 Dark mode follows the system or the Settings menu. Every question type works with the keyboard alone, including ordering (`Alt + ↑/↓`):
 
 ![An ordering question in dark mode: four pipeline stages, each with move-up and move-down buttons, and Check answer and Next question buttons](./docs/images/question-dark.png)
+
+The interface comes in English, Spanish, French, German, and Arabic, and mirrors for right-to-left languages. A quiz in another language than the site keeps its own direction (`lang`), like this English quiz on the Arabic demo:
+
+![The same question on the Arabic demo: buttons, labels, and the question panel in Arabic and mirrored right to left, while the English question, options, and feedback read left to right](./docs/images/question-rtl.png)
 
 On phones, the question list moves behind a button in a compact top bar:
 

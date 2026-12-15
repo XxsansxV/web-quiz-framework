@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
+import { useContentLang } from "../content-lang";
 import { useTranslate } from "../i18n";
 
 export interface RichContentProps {
@@ -23,7 +24,8 @@ export function htmlToText(html: string): string {
 
 /**
  * Renders compiled quiz HTML (a prompt, option, or explanation from a
- * `CompiledQuiz`) and adds a copy button to code blocks.
+ * `CompiledQuiz`) and adds a copy button to code blocks. Carries the quiz's
+ * `lang` and direction when the quiz sets one.
  *
  * The HTML is inserted as-is. Only pass HTML the build produced: it is
  * sanitized at build time, and `RichContent` does not sanitize it again.
@@ -31,6 +33,7 @@ export function htmlToText(html: string): string {
  */
 export function RichContent({ html, class: className }: RichContentProps): JSX.Element {
   const t = useTranslate();
+  const contentLang = useContentLang();
   const ref = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -104,6 +107,7 @@ export function RichContent({ html, class: className }: RichContentProps): JSX.E
     <div
       ref={ref}
       class={className === undefined ? "wqf-rich" : `wqf-rich ${className}`}
+      {...contentLang}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

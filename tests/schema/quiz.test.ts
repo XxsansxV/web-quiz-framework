@@ -567,3 +567,25 @@ describe("quiz filters", () => {
     expect(QuizDocumentSchema.safeParse({ ...base, filters: { grade: true } }).success).toBe(false);
   });
 });
+
+describe("quiz lang", () => {
+  const base = {
+    schemaVersion: "1.0",
+    id: "language",
+    title: "Language",
+    questions: [{ id: "q1", type: "true-false", prompt: "P", correctAnswer: true }],
+  };
+
+  it("accepts language tags", () => {
+    for (const lang of ["en", "ar", "pt-BR", "zh-Hant", "az-Arab-IR", "ckb"]) {
+      expect(QuizDocumentSchema.parse({ ...base, lang }).lang).toBe(lang);
+    }
+    expect(QuizDocumentSchema.parse(base).lang).toBeUndefined();
+  });
+
+  it("rejects text that is not a language tag", () => {
+    for (const lang of ["", "Arabic", "en_US", "e", "en-", "ar rtl"]) {
+      expect(QuizDocumentSchema.safeParse({ ...base, lang }).success).toBe(false);
+    }
+  });
+});

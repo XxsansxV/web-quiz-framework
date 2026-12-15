@@ -3,6 +3,7 @@
   "id": "showcase-json",
   "title": "Showcase Quiz (JSON)",
   "description": "All 9 question types with code, math, tables, and images, authored in JSON.",
+  "lang": "en",
   "cover": { "src": "./assets/cover-json.svg", "alt": "" },
   "intro": "This showcase is authored in **JSON**.\n\n| Feature | Covered |\n| --- | --- |\n| Question types | 9 |\n| Rich content | Yes |\n\n![wqf logo](./assets/wqf-logo.svg)",
   "category": "Web Engineering",

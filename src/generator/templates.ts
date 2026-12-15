@@ -26,6 +26,8 @@ export interface CatalogQuizEntry {
   slug: string;
   title: string;
   description: string;
+  /** Language of the quiz's text (BCP 47), when the quiz sets one. */
+  lang?: string;
   cover?: CompiledQuiz["cover"];
   category?: string;
   difficulty?: string;

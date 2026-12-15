@@ -47,6 +47,7 @@ function toCatalogEntry(entry: CompiledQuizEntry, includeSources: boolean): Cata
     slug: entry.slug,
     title: entry.compiled.title,
     description: entry.compiled.description,
+    ...(entry.compiled.lang === undefined ? {} : { lang: entry.compiled.lang }),
     cover: entry.compiled.cover,
     category: entry.compiled.category,
     difficulty: entry.compiled.difficulty,

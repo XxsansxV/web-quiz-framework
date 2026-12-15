@@ -144,23 +144,27 @@ function rewriteLinks(html: string, sourceFile: string, pages: Map<string, strin
 
 /**
  * Copies images that pages reference by a relative path (e.g.
- * `docs/images/catalog.png`) into `images/` next to the pages, and points
- * `src` there, since every page is written to one flat folder.
+ * `docs/images/catalog.png`, or a `<picture>` source) into `images/` next to
+ * the pages, and points `src`/`srcset` there, since every page is written to
+ * one flat folder.
  */
 function copyImages(html: string, sourceFile: string): string {
-  return html.replace(/<img([^>]*?) src="([^"]+)"/g, (match, before: string, src: string) => {
-    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(src)) {
-      return match;
-    }
-    const source = resolve(dirname(sourceFile), decodeURI(src.split(/[?#]/)[0] ?? src));
-    if (!existsSync(source)) {
-      throw new Error(`${relative(root, sourceFile)}: image not found: ${src}`);
-    }
-    const target = `images/${basename(source)}`;
-    mkdirSync(join(outputDir, "images"), { recursive: true });
-    copyFileSync(source, join(outputDir, target));
-    return `<img${before} src="${target}"`;
-  });
+  return html.replace(
+    /<(img|source)([^>]*?) (src|srcset)="([^"]+)"/g,
+    (match, tag: string, before: string, attribute: string, src: string) => {
+      if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(src) || /[\s,]/.test(src.trim())) {
+        return match;
+      }
+      const source = resolve(dirname(sourceFile), decodeURI(src.split(/[?#]/)[0] ?? src));
+      if (!existsSync(source)) {
+        throw new Error(`${relative(root, sourceFile)}: image not found: ${src}`);
+      }
+      const target = `images/${basename(source)}`;
+      mkdirSync(join(outputDir, "images"), { recursive: true });
+      copyFileSync(source, join(outputDir, target));
+      return `<${tag}${before} ${attribute}="${target}"`;
+    },
+  );
 }
 
 function renderNav(pages: readonly Page[], groups: readonly NavGroup[], active: string): string {
@@ -240,6 +244,7 @@ function renderLayout(
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(page.title)} · web-quiz-framework</title>
+    <link rel="icon" href="logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="katex/katex.min.css" />
     <link rel="stylesheet" href="docs.css" />
   </head>
@@ -248,7 +253,7 @@ function renderLayout(
       <button class="wqf-docs-menu-toggle" type="button" aria-expanded="false" aria-controls="wqf-docs-menu" aria-label="Toggle documentation menu">
         <span class="wqf-docs-hamburger" aria-hidden="true"><span></span><span></span><span></span></span>
       </button>
-      <a class="wqf-docs-header__brand" href="index.html">web-quiz-framework</a>
+      <a class="wqf-docs-header__brand" href="index.html"><img class="wqf-docs-header__logo" src="logo.svg" alt="" />web-quiz-framework</a>
       <a class="wqf-docs-header__demo" href="../index.html">Live demo <span aria-hidden="true">→</span></a>
     </header>
     <div class="wqf-docs-layout">
@@ -328,10 +333,18 @@ body {
 
 .wqf-docs-header__brand {
   flex: 1;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   font-weight: 700;
   color: var(--wqf-docs-text);
   text-decoration: none;
+}
+
+.wqf-docs-header__logo {
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
 .wqf-docs-header__demo {
@@ -870,6 +883,7 @@ async function main(): Promise<void> {
     );
   });
   writeFileSync(join(outputDir, "docs.css"), DOCS_CSS, "utf8");
+  copyFileSync(join(root, "assets", "wqf-logo.svg"), join(outputDir, "logo.svg"));
   writeFileSync(join(outputDir, "docs.js"), DOCS_JS, "utf8");
   writeFileSync(
     join(outputDir, "search-index.js"),

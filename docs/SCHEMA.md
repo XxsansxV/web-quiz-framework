@@ -14,6 +14,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `slug` | `string` | No | Derived from `id` | URL slug for `quizzes/<slug>/`. Must match `^[a-z0-9]+(?:-[a-z0-9]+)*$`. |
 | `title` | `string` | **Yes** | — | Non-empty display title. |
 | `description` | `string` | No | `""` | Short summary shown on catalog cards and quiz header. |
+| `lang` | `string` | No | `undefined` | Language of the quiz's text as a BCP 47 tag (`"en"`, `"ar"`, `"pt-BR"`), for a quiz written in another language than the site's `locale`. The quiz's title, description, prompts, options, explanations, and text answers get this `lang` and its direction (`rtl` for Arabic, Hebrew, Persian, and other right-to-left languages), so an English quiz on an Arabic site reads left to right and screen readers use the right voice. Buttons and labels keep the site's language and direction. |
 | `cover` | `{ src: string, alt: string }` | No | `undefined` | Catalog card image. Provide a path relative to the quiz file or an HTTP(S) URL allowed by the site's external resources policy. Use empty alt text for decorative images. |
 | `intro` | `string` | No | `undefined` | Optional rich Markdown introductory passage shown before starting/above questions. |
 | `customCss` | `string \| string[]` | No | `undefined` | Optional extra stylesheet(s) for this quiz only (paths relative to the quiz file). Loaded on the quiz page, not the catalog card. |
@@ -367,7 +368,7 @@ Fill-in-the-blank prompt. `prompt` contains `{{blankId}}` markers where inputs a
 Markdown quizzes use **YAML frontmatter** + **Level-2 headings (`##`) with attribute blocks** + **CommonMark container directives (`:::name`)**. Using `:::directive` blocks guarantees that bullet lists, numbered lists, code blocks, math, and tables inside a question's `prompt` never collide with answer definitions.
 
 ### 5.1 Document Structure
-1. **YAML Frontmatter (`--- ... ---`)**: Mirrors top-level `QuizDocument` metadata (`schemaVersion: "1.0"`, `id`, `slug`, `title`, `description`, `category`, `difficulty`, `tags`, `filters`, `author`, `estimatedMinutes`, `customCss`, `settings`). `intro` and `questions` come from the document body, not the frontmatter.
+1. **YAML Frontmatter (`--- ... ---`)**: Mirrors top-level `QuizDocument` metadata (`schemaVersion: "1.0"`, `id`, `slug`, `title`, `description`, `lang`, `category`, `difficulty`, `tags`, `filters`, `author`, `estimatedMinutes`, `customCss`, `settings`). `intro` and `questions` come from the document body, not the frontmatter.
 2. **Optional Intro**: Any Markdown content between frontmatter and the first `##` question heading becomes `quiz.intro`.
 3. **Questions**: Each question starts with a level-2 heading ending with an attribute block:
    ```markdown

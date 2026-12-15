@@ -3,6 +3,7 @@ import type { CompiledShortAnswerQuestion } from "../../../schema";
 import { useTranslate } from "../../i18n";
 import { QuestionFrame } from "./Frame";
 import type { QuestionComponentProps } from "./types";
+import { useContentLang } from "../../content-lang";
 
 export function ShortAnswer({
   question,
@@ -14,6 +15,7 @@ export function ShortAnswer({
   onCheck,
 }: QuestionComponentProps<CompiledShortAnswerQuestion>): JSX.Element {
   const t = useTranslate();
+  const contentLang = useContentLang();
   const text = answer?.type === "short-answer" ? answer.text : "";
   const inputId = `wqf-${question.id}-input`;
 
@@ -26,6 +28,7 @@ export function ShortAnswer({
         id={inputId}
         class="wqf-text-input"
         type="text"
+        {...contentLang}
         value={text}
         placeholder={question.placeholder ?? t("question.typeAnswer")}
         autoComplete="off"

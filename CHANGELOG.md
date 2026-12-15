@@ -4,9 +4,20 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ## Unreleased
 
+### Added
+
+- **Quiz `lang`.** A quiz written in another language than the site sets `lang` (a BCP 47 tag such as `en`, `ar`, or `pt-BR`). Its title, description, prompts, options, explanations, and text answers get that `lang` and its direction, on the quiz page and its catalog card, while buttons and labels follow the site's `locale`. An English quiz on an Arabic site now reads left to right, with its punctuation in place. `wqf convert` keeps it, and the JSON Schema includes it.
+- `lang` on `CompiledQuiz` and on catalog entries (`data/catalog.json`).
+- Direction detection reads script subtags: `pa-Arab` is right to left, `ar-Latn` left to right.
+- The logo: a gear shaped like a question mark, with a wordmark (`assets/`). The README and the docs site show it, and the example site uses it as its logo and favicon.
+
+### Changed
+
+- The example quizzes set `lang: en`, so the Arabic demo shows them left to right.
+
 ### Documentation
 
-- Screenshots of the example site in the README (catalog, a question with feedback, results, dark mode, a phone) and in the guide. `npm run docs:screenshots` regenerates them from the built examples.
+- Screenshots of the example site in the README (catalog, a question with feedback, results, dark mode, the Arabic demo, a phone) and in the guide. `npm run docs:screenshots` regenerates them from the built examples.
 - The documentation site copies images that pages reference and serves them from `images/`.
 
 ## 0.9.1 - 2026-12-14

@@ -7,6 +7,7 @@ import { HintToggle } from "../HintToggle";
 import { QuestionFeedback } from "../QuestionFeedback";
 import { initialAnswer, QuestionView } from "../questions";
 import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "./keyboard";
+import { useContentLang } from "../../content-lang";
 
 export interface QuestionCardProps {
   quiz: CompiledQuiz;
@@ -48,6 +49,7 @@ export function QuestionCard({
   actions,
 }: QuestionCardProps): JSX.Element {
   const t = useTranslate();
+  const contentLang = useContentLang();
   const canCheck = immediate && result === undefined && !locked && reviewMode !== true;
   // An untouched ordering question can be checked in its shown order.
   const fallback =
@@ -65,7 +67,12 @@ export function QuestionCard({
       <header class="wqf-question-card__header">
         <h2 id={`wqf-q-${index}`} class="wqf-question-card__title">
           {t("quiz.question", { number: index + 1 })}
-          {question.title === undefined ? "" : `: ${question.title}`}
+          {question.title !== undefined && (
+            <>
+              {": "}
+              <span {...contentLang}>{question.title}</span>
+            </>
+          )}
         </h2>
         <span class="wqf-question-card__points">
           {t(question.points === 1 ? "question.points.one" : "question.points.other", {

@@ -9,6 +9,7 @@ type CompiledQuiz {
   slug: string
   title: string
   description: string
+  lang?: string | undefined
   cover?: { src: string; alt: string; } | undefined
   intro?: string | undefined
   category?: string | undefined
@@ -753,6 +754,7 @@ type CompiledQuiz {
   slug: string
   title: string
   description: string
+  lang?: string | undefined
   cover?: { src: string; alt: string; } | undefined
   intro?: string | undefined
   category?: string | undefined
@@ -940,6 +942,7 @@ type QuizDocument {
   questions: ({ id: string; prompt: string; points: number; tags: string[]; type: "cloze"; blanks: { id: string; acceptedAnswers: string[]; caseSensitive: boolean; placeholder?: string | undefined; }[]; scoring: "exact" | "partial"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "long-answer"; gradingMode: "self-assessment" | "keyword"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; sampleAnswer?: string | undefined; rubric?: { id: string; criterion: string; points: number; }[] | undefined; keywords?: { term: string; weight: number; caseSensitive: boolean; }[] | undefined; minWords?: number | undefined; maxWords?: number | undefined; placeholder?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "matching"; pairs: { id: string; left: string; right: string; }[]; distractors: string[]; scoring: "exact" | "partial"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "multi-select"; options: { id: string; text: string; }[]; correctOptionIds: string[]; scoring: "exact" | "partial"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "ordering"; items: { id: string; text: string; }[]; scoring: "exact" | "partial"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; correctOrder?: string[] | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "single-choice"; options: { id: string; text: string; }[]; correctOptionId: string; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "true-false"; correctAnswer: boolean; labels: { true: string; false: string; }; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "short-answer"; acceptedAnswers: string[]; caseSensitive: boolean; trimWhitespace: boolean; normalizeWhitespace: boolean; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; regexPattern?: string | undefined; placeholder?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "terminal-output"; shell: string; command: string; options: { id: string; text: string; }[]; correctOptionId: string; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; })[]
   $schema?: string | undefined
   slug?: string | undefined
+  lang?: string | undefined
   cover?: { src: string; alt: string; } | undefined
   intro?: string | undefined
   customCss?: string | string[] | undefined

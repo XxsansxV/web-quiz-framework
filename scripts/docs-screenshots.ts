@@ -201,7 +201,18 @@ async function main(): Promise<void> {
     await shoot(page, "question-dark");
     await dark.close();
 
-    // Phone, light: the matching question.
+    // Arabic, desktop: the right-to-left interface around the English quiz (`lang: en`).
+    const arabic = await browser.newContext({ ...DESKTOP, colorScheme: "light" });
+    page = await arabic.newPage();
+    await page.goto(`${base}ar/${QUIZ}`);
+    await page.locator(".wqf-intro-screen").waitFor();
+    await primary(page);
+    await page.locator("#wqf-question-q1").waitFor();
+    await answerFirst(page);
+    await shoot(page, "question-rtl");
+    await arabic.close();
+
+    // Phone, light: question 1 with its feedback.
     const phone = await browser.newContext({ ...PHONE, colorScheme: "light" });
     page = await phone.newPage();
     await startQuiz(page, base);

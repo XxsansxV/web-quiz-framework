@@ -272,6 +272,13 @@ describe("Markdown <-> JSON parity", () => {
     expect(parseMarkdownOrThrow(written)).toEqual(markdownQuiz);
   });
 
+  it("round-trips the quiz lang through frontmatter", () => {
+    const jsonQuiz = { ...parseJsonOrThrow(allTypesJson), lang: "ar" };
+    const written = serializeQuizToMarkdown(jsonQuiz);
+    expect(written).toContain("\nlang: ar\n");
+    expect(parseMarkdownOrThrow(written)).toEqual(jsonQuiz);
+  });
+
   it("round-trips pool membership through heading attributes", () => {
     const quiz = parseMarkdownOrThrow(sampleMarkdown);
     const pooled = {

@@ -1,5 +1,6 @@
 import type { JSX } from "preact";
 import type { CompiledQuiz } from "../../schema";
+import { contentLangAttributes } from "../content-lang";
 import { formatDateTime, formatNumber } from "../format";
 import { useTranslate } from "../i18n";
 import type { SharedResult } from "../share";
@@ -15,6 +16,7 @@ export interface SharedResultViewProps {
 export function SharedResultView({ quiz, result }: SharedResultViewProps): JSX.Element {
   const t = useTranslate();
   const questionsById = new Map(quiz.questions.map((question) => [question.id, question]));
+  const contentLang = contentLangAttributes(quiz.lang);
 
   return (
     <div class="wqf-root wqf-root--quiz">
@@ -28,7 +30,9 @@ export function SharedResultView({ quiz, result }: SharedResultViewProps): JSX.E
           <Icon name="close" />
           <span class="wqf-icon-button__label">{t("common.exit")}</span>
         </a>
-        <p class="wqf-topbar__title">{quiz.title}</p>
+        <p class="wqf-topbar__title" {...contentLang}>
+          {quiz.title}
+        </p>
       </header>
       <main id="wqf-main" class="wqf-results">
         <section class="wqf-card wqf-results__summary" aria-labelledby="wqf-shared-title">
@@ -71,7 +75,14 @@ export function SharedResultView({ quiz, result }: SharedResultViewProps): JSX.E
                   <tr key={entry.id}>
                     <th scope="row">
                       {t("quiz.question", { number: index + 1 })}
-                      {question?.title === undefined ? "" : `: ${question.title}`}
+                      {question?.title === undefined ? (
+                        ""
+                      ) : (
+                        <>
+                          {": "}
+                          <span {...contentLang}>{question.title}</span>
+                        </>
+                      )}
                     </th>
                     <td>
                       <span class={`wqf-badge wqf-badge--${entry.status}`}>

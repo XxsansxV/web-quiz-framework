@@ -8,6 +8,7 @@ import { Icon } from "../Icon";
 import { htmlToText, RichContent } from "../RichContent";
 import { QuestionFrame } from "./Frame";
 import type { QuestionComponentProps } from "./types";
+import { useContentLang } from "../../content-lang";
 
 /**
  * Matching: pick a left item, then a right value (two columns on wide
@@ -23,6 +24,7 @@ export function Matching({
   seed,
 }: QuestionComponentProps<CompiledMatchingQuestion>): JSX.Element {
   const t = useTranslate();
+  const contentLang = useContentLang();
   const matches = answer?.type === "matching" ? answer.matches : {};
   const values = useMemo(
     () => shuffleMatchingValues(question.pairs, question.distractors, `${seed}:${question.id}`),
@@ -131,7 +133,7 @@ export function Matching({
                 >
                   <option value="">{t("question.chooseMatch")}</option>
                   {values.map((value) => (
-                    <option key={value} value={value}>
+                    <option key={value} value={value} {...contentLang}>
                       {htmlToText(value)}
                     </option>
                   ))}

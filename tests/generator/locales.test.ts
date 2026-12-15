@@ -57,5 +57,9 @@ describe("locale resolution", () => {
     expect(localeDirection("fa")).toBe("rtl");
     expect(localeDirection("en-US")).toBe("ltr");
     expect(localeDirection("fr")).toBe("ltr");
+    expect(localeDirection("ckb-IQ")).toBe("rtl");
+    expect(localeDirection("pa-Arab")).toBe("rtl");
+    expect(localeDirection("ug-Cyrl")).toBe("ltr");
+    expect(localeDirection("ar-Latn")).toBe("ltr");
   });
 });

@@ -9,6 +9,7 @@ import { HintToggle } from "./HintToggle";
 import { Icon } from "./Icon";
 import { QuestionFeedback } from "./QuestionFeedback";
 import { initialAnswer, QuestionView } from "./questions";
+import { useContentLang } from "../content-lang";
 
 export interface QuizPlayerProps {
   quiz: CompiledQuiz;
@@ -40,6 +41,7 @@ export function QuizPlayer({
   class: className,
 }: QuizPlayerProps): JSX.Element {
   const t = useTranslate();
+  const contentLang = useContentLang();
   const state = useQuiz({ quiz, storage, storageKey, persist, seed, initialFeedbackMode });
   const question = state.currentQuestion;
   const lastAttempt = state.session.lastAttempt;
@@ -99,7 +101,11 @@ export function QuizPlayer({
             total: state.questions.length,
           })}
         </span>
-        {question.title !== undefined && <h2 class="wqf-player__title">{question.title}</h2>}
+        {question.title !== undefined && (
+          <h2 class="wqf-player__title" {...contentLang}>
+            {question.title}
+          </h2>
+        )}
       </header>
       <QuestionView
         question={question}

@@ -134,6 +134,8 @@ export interface CompiledQuiz {
   slug: string;
   title: string;
   description: string;
+  /** Language of the quiz's text (BCP 47), when the quiz sets one. */
+  lang?: string;
   /** Catalog image, with a URL resolved relative to the catalog. */
   cover?: QuizDocument["cover"];
   intro?: string;

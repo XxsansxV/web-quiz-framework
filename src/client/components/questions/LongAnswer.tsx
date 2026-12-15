@@ -8,6 +8,7 @@ import { RichContent } from "../RichContent";
 import { QuestionFrame } from "./Frame";
 import { KEY_ATTRIBUTE, PRIMARY_KEYS } from "../quiz/keyboard";
 import type { QuestionComponentProps } from "./types";
+import { useContentLang } from "../../content-lang";
 
 const RATINGS = [
   { value: "met", labelKey: "question.rating.met", hint: "100%" },
@@ -26,6 +27,7 @@ export function LongAnswer({
   reviewMode,
 }: QuestionComponentProps<CompiledLongAnswerQuestion>): JSX.Element {
   const t = useTranslate();
+  const contentLang = useContentLang();
   const longAnswer = answer?.type === "long-answer" ? answer : undefined;
   const text = longAnswer?.text ?? "";
   const assessment = longAnswer?.selfAssessment;
@@ -92,6 +94,7 @@ export function LongAnswer({
             id={textareaId}
             class="wqf-textarea"
             rows={6}
+            {...contentLang}
             value={text}
             placeholder={question.placeholder ?? t("question.writeResponse")}
             aria-describedby={countId}

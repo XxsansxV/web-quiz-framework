@@ -8,6 +8,7 @@ import { requestFullscreen, useIntegrityMonitor } from "../hooks/useIntegrityMon
 import { useTranslate } from "../i18n";
 import type { StorageLike } from "../storage";
 import { useQuiz } from "../useQuiz";
+import { ContentLangContext } from "../content-lang";
 import { FlashcardApp } from "./FlashcardApp";
 import { FinishDialog } from "./quiz/FinishDialog";
 import { IntegrityWarning } from "./quiz/IntegrityWarning";
@@ -554,10 +555,12 @@ export function QuizApp({
   }
 
   return (
-    <div class="wqf-root wqf-root--quiz" ref={rootRef}>
-      {topbar}
-      {body}
-      {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
-    </div>
+    <ContentLangContext.Provider value={quiz.lang}>
+      <div class="wqf-root wqf-root--quiz" ref={rootRef}>
+        {topbar}
+        {body}
+        {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
+      </div>
+    </ContentLangContext.Provider>
   );
 }

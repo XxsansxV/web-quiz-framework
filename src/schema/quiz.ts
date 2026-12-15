@@ -5,6 +5,7 @@ import {
   DIFFICULTIES,
   FEEDBACK_MODES,
   INTEGRITY_FOCUS_ACTIONS,
+  LANGUAGE_TAG_PATTERN,
   LAYOUTS,
   QUIZ_ID_PATTERN,
   SCHEMA_VERSION,
@@ -89,6 +90,17 @@ export const QuizDocumentSchema = z
       .optional(),
     title: z.string().min(1, "Quiz title must not be empty"),
     description: z.string().default(""),
+    /**
+     * Language of the quiz's text (BCP 47, e.g. `ar`) when it differs from the
+     * site's `locale`. Sets `lang` and the text direction on the quiz's own text.
+     */
+    lang: z
+      .string()
+      .regex(
+        LANGUAGE_TAG_PATTERN,
+        'Quiz lang must be a language tag such as "en", "ar", or "pt-BR"',
+      )
+      .optional(),
     cover: z
       .object({ src: z.string().trim().min(1), alt: z.string() })
       .strict()

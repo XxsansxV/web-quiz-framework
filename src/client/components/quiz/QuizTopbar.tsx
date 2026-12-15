@@ -4,6 +4,7 @@ import { useTranslate } from "../../i18n";
 import { Icon } from "../Icon";
 import { SettingsMenu } from "../SettingsMenu";
 import { formatDuration } from "./useExamTimer";
+import { useContentLang } from "../../content-lang";
 
 export interface QuizTopbarProps {
   quiz: CompiledQuiz;
@@ -46,6 +47,7 @@ export function QuizTopbar({
   progressPercent,
 }: QuizTopbarProps): JSX.Element {
   const t = useTranslate();
+  const contentLang = useContentLang();
   return (
     <header class="wqf-topbar">
       {onBack !== undefined ? (
@@ -71,11 +73,11 @@ export function QuizTopbar({
         </a>
       )}
       {answering ? (
-        <h1 class="wqf-topbar__title" title={quiz.title}>
+        <h1 class="wqf-topbar__title" title={quiz.title} {...contentLang}>
           {quiz.title}
         </h1>
       ) : (
-        <p class="wqf-topbar__title" title={showTitle ? quiz.title : undefined}>
+        <p class="wqf-topbar__title" title={showTitle ? quiz.title : undefined} {...contentLang}>
           {showTitle ? quiz.title : ""}
         </p>
       )}
