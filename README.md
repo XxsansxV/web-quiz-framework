@@ -69,7 +69,7 @@ Then edit the quizzes in `quizzes/` and run `wqf validate quizzes/` before build
 - **Results, Review & Study**: Per-tag performance analytics, attempt history with JSON/CSV export, shareable result links (encoded in the URL fragment), a persisted missed-question queue, and a spaced-repetition flashcard mode.
 - **Interop & Printing**: Import CSV or Anki text exports, export CSV/QTI 2.1/SCORM 1.2 packages, and print handouts with a dedicated print stylesheet.
 - **Theming & CSS Architecture**: Isolated `.wqf-*` styles structured with CSS `@layer` cascade rules and `--wqf-*` design tokens. Four preset themes with light/dark support: a Material Design 3 Expressive `default` (with a palette generated at build time from one `themeSeed` color), `minimal`, `vibrant`, and `classic` (the original look), plus site-wide and per-quiz CSS overrides.
-- **Translations & Right-to-Left**: Bundled UI translations (Spanish, French, German, Arabic) chosen by `locale`, per-string `messages` overrides, and mirrored right-to-left layouts.
+- **Translations & Right-to-Left**: Bundled UI translations (Spanish, French, German, Indonesian, Arabic) chosen by `locale`, per-string `messages` overrides, and mirrored right-to-left layouts.
 - **Integrity Mode & Attempt Events**: Opt-in per-quiz integrity mode records leaving the page, leaving full screen, and copying, with warnings or automatic submission (a classroom deterrent, stated as such); `wqf:*` DOM events let a site forward attempts to its own endpoint.
 - **Offline & Portable Progress**: Opt-in `offline: true` caches the whole site with a service worker; learners can back up their progress to a file and restore it in another browser.
 - **Site Extras**: Logo, footer links, analytics hook, favicon, self-hosted fonts, and per-quiz custom CSS.
@@ -91,7 +91,7 @@ Dark mode follows the system or the Settings menu. Every question type works wit
 
 ![An ordering question in dark mode: four pipeline stages, each with move-up and move-down buttons, and Check answer and Next question buttons](./docs/images/question-dark.png)
 
-The interface comes in English, Spanish, French, German, and Arabic, and mirrors for right-to-left languages. A quiz in another language than the site keeps its own direction (`lang`), like this English quiz on the Arabic demo:
+The interface comes in English, Spanish, French, German, Indonesian, and Arabic, and mirrors for right-to-left languages. A quiz in another language than the site keeps its own direction (`lang`), like this English quiz on the Arabic demo:
 
 ![The same question on the Arabic demo: buttons, labels, and the question panel in Arabic and mirrored right to left, while the English question, options, and feedback read left to right](./docs/images/question-rtl.png)
 

@@ -6,6 +6,7 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ### Added
 
+- **Indonesian** (`"locale": "id"`) joins the bundled translations.
 - **Quiz `lang`.** A quiz written in another language than the site sets `lang` (a BCP 47 tag such as `en`, `ar`, or `pt-BR`). Its title, description, prompts, options, explanations, and text answers get that `lang` and its direction, on the quiz page and its catalog card, while buttons and labels follow the site's `locale`. An English quiz on an Arabic site now reads left to right, with its punctuation in place. `wqf convert` keeps it, and the JSON Schema includes it.
 - `lang` on `CompiledQuiz` and on catalog entries (`data/catalog.json`).
 - Direction detection reads script subtags: `pa-Arab` is right to left, `ar-Latn` left to right.

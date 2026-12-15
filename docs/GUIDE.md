@@ -354,7 +354,7 @@ Per-quiz overrides: set `customCss` on a quiz (frontmatter or JSON; a string or 
 
 ### 8.1 Translating the UI
 
-The framework's own labels (buttons, statuses, settings, catalog controls) are English by default. Set `locale` to use a bundled translation: **Spanish** (`es`), **French** (`fr`), **German** (`de`), or **Arabic** (`ar`). A regional tag such as `fr-CA` uses `fr-ca.json` if the framework ships one, else `fr.json`; a language with no bundled file stays English. Question content is authored in whatever language you like.
+The framework's own labels (buttons, statuses, settings, catalog controls) are English by default. Set `locale` to use a bundled translation: **Spanish** (`es`), **French** (`fr`), **German** (`de`), **Indonesian** (`id`), or **Arabic** (`ar`). A regional tag such as `fr-CA` uses `fr-ca.json` if the framework ships one, else `fr.json`; a language with no bundled file stays English. Question content is authored in whatever language you like.
 
 `messages` overrides single strings on top of the bundled translation, or translates the UI into a language the framework doesn't ship:
 

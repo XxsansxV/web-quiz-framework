@@ -18,7 +18,7 @@ const files = readdirSync(LOCALES_DIR).filter((file) => file.endsWith(".json"));
 describe("bundled locales", () => {
   it("ships at least the documented languages", () => {
     expect(files.sort()).toEqual(
-      expect.arrayContaining(["ar.json", "de.json", "es.json", "fr.json"]),
+      expect.arrayContaining(["ar.json", "de.json", "es.json", "fr.json", "id.json"]),
     );
   });
 
