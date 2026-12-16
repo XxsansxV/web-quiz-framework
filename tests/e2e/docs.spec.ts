@@ -32,18 +32,28 @@ test("docs site renders, searches, links, and copies code", async ({ page, conte
     "Quiz Schema & Authoring Specification",
   );
 
+  // On phones the search and the table of contents are in the menu.
+  const menu = page.getByRole("button", { name: "Toggle documentation menu" });
+  const phone = await menu.isVisible();
+  if (phone) {
+    await menu.click();
+  }
+
   // Sidebar search filters the generated index.
   await page.getByPlaceholder("Search docs…").fill("rehype-sanitize");
   await expect(page.locator("#wqf-docs-search-results li").first()).toBeVisible();
+
+  // Table-of-contents anchors deep-link into the page.
+  await page.locator(".wqf-docs-toc__link").nth(1).click();
+  await expect(page).toHaveURL(/#.+/);
+  if (phone && (await menu.getAttribute("aria-expanded")) === "true") {
+    await menu.click();
+  }
 
   // Code blocks get copy buttons.
   const copy = page.locator(".wqf-docs-copy").first();
   await copy.click();
   await expect(copy).toHaveText("Copied");
-
-  // Table-of-contents anchors deep-link into the page.
-  await page.locator(".wqf-docs-toc__link").nth(1).click();
-  await expect(page).toHaveURL(/#.+/);
 
   // Previous/next pager follows the nav order.
   await page.locator(".wqf-docs-pager__link--next").click();

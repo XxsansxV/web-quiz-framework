@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Uses a system Chromium when Playwright's own browsers are not installed
@@ -43,6 +43,15 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:4173",
     launchOptions: executablePath === undefined ? {} : { executablePath, args: ["--no-sandbox"] },
   },
+  // Keep baseline names free of the project name (visual tests run on desktop only).
+  snapshotPathTemplate: "{testDir}/{testFilePath}-snapshots/{arg}{-snapshotSuffix}{ext}",
+  projects: [
+    { name: "desktop" },
+    // A phone: touch, Pixel 7's 412px viewport, and the collapsed layouts that
+    // go with it (question sheet, filter disclosure, docs menu, matching selects).
+    // The visual tests set their own desktop and phone viewports, so they run once.
+    { name: "mobile", use: { ...devices["Pixel 7"] }, testIgnore: /visual\.spec\.ts$/ },
+  ],
   webServer: {
     command:
       "npm run build:examples && npm run build:docs -- examples/dist/docs && node scripts/serve-static.mjs examples/dist 4173",

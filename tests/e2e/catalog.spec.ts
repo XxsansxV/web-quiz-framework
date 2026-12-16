@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { finishQuiz, openQuiz } from "./helpers";
+import { finishQuiz, openQuiz, showCatalogFilters } from "./helpers";
 
 test("the JSON and Markdown illustrations fill wide cover panels", async ({ page }) => {
   await page.goto("/");
@@ -30,18 +30,21 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   await expect(cards.first()).toContainText("Showcase Quiz (Markdown)");
   await page.getByRole("searchbox").fill("");
 
+  await showCatalogFilters(page);
   await page.getByLabel("Category").selectOption("Web Engineering");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Showcase Quiz (JSON)");
   await page.getByRole("button", { name: "Remove filter: Category: Web Engineering" }).click();
   await expect(cards).toHaveCount(3);
 
+  await showCatalogFilters(page);
   await page.getByLabel("Difficulty").selectOption("intermediate");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Showcase Quiz (Markdown)");
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(cards).toHaveCount(3);
 
+  await showCatalogFilters(page);
   await page.getByLabel("Tag").selectOption("json");
   await expect(cards).toHaveCount(1);
   await page.getByRole("button", { name: "Clear all" }).click();

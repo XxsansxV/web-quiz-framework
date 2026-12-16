@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { finishQuiz, openQuiz, setFeedbackMode } from "./helpers";
+import { expectAnswered, finishQuiz, goToQuestion, openQuiz, setFeedbackMode } from "./helpers";
 
 async function checkCurrent(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Check answer", exact: true }).click();
@@ -53,15 +53,26 @@ test("completes the showcase quiz in immediate mode", async ({ page }) => {
   await checkCurrent(page);
   await next(page);
 
-  // q7: matching cards
-  const leftCards = page.locator(".wqf-matching__card--left");
-  const rightCards = page.locator(".wqf-matching__card--right");
-  await leftCards.nth(0).click();
-  await rightCards.filter({ hasText: "Checks schema compliance" }).click();
-  await leftCards.nth(1).click();
-  await rightCards.filter({ hasText: "Translates between .md and .json" }).click();
-  await leftCards.nth(2).click();
-  await rightCards.filter({ hasText: "Generates static HTML and assets" }).click();
+  // q7: matching, by cards on wide screens and one select per item on phones
+  const answers = [
+    "Checks schema compliance",
+    "Translates between .md and .json",
+    "Generates static HTML and assets",
+  ];
+  const selects = page.locator(".wqf-matching--select select");
+  await expect(page.locator(".wqf-matching")).toBeVisible();
+  if ((await selects.count()) > 0) {
+    for (const [index, answer] of answers.entries()) {
+      await selects.nth(index).selectOption({ label: answer });
+    }
+  } else {
+    const leftCards = page.locator(".wqf-matching__card--left");
+    const rightCards = page.locator(".wqf-matching__card--right");
+    for (const [index, answer] of answers.entries()) {
+      await leftCards.nth(index).click();
+      await rightCards.filter({ hasText: answer }).click();
+    }
+  }
   await checkCurrent(page);
 
   await finishQuiz(page);
@@ -80,15 +91,14 @@ test("clearing the last selection updates progress and disables checking", async
   const radius = await row.evaluate((element) => getComputedStyle(element).borderRadius);
   await option.check();
   await expect(row).toHaveCSS("border-radius", "20px");
-  const progress = page.locator(".wqf-sidebar .wqf-progress__label");
-  await expect(progress).toHaveText("1 of 9 answered");
+  await expectAnswered(page, "1 of 9 answered");
   await option.uncheck();
   await expect(row).toHaveCSS("border-radius", radius);
-  await expect(progress).toHaveText("0 of 9 answered");
+  await expectAnswered(page, "0 of 9 answered");
   await expect(page.getByRole("button", { name: "Check answer", exact: true })).toBeDisabled();
   await page.reload();
   await page.getByRole("button", { name: "Resume quiz", exact: true }).click();
-  await expect(progress).toHaveText("0 of 9 answered");
+  await expectAnswered(page, "0 of 9 answered");
 });
 
 test("clicking anywhere on an option card selects it", async ({ page }) => {
@@ -130,8 +140,7 @@ test("changes appearance from the settings menu", async ({ page }) => {
 test("runs long-answer self-assessment from the deferred review stage", async ({ page }) => {
   await openQuiz(page);
   await setFeedbackMode(page, "Deferred");
-  const navigator = page.getByRole("navigation", { name: "Question navigator" });
-  await navigator.getByRole("button").nth(4).click();
+  await goToQuestion(page, 4);
 
   await page
     .locator("#wqf-q5-response")
@@ -149,8 +158,7 @@ test("runs long-answer self-assessment from the deferred review stage", async ({
 
 test("reorders ordering items by dragging", async ({ page }) => {
   await openQuiz(page);
-  const navigator = page.getByRole("navigation", { name: "Question navigator" });
-  await navigator.getByRole("button").nth(5).click();
+  await goToQuestion(page, 5);
 
   const items = page.locator(".wqf-ordering__item");
   const firstText = await items.nth(0).locator(".wqf-ordering__text").textContent();
@@ -222,14 +230,13 @@ test("operates choice, hint, and ordering controls with the keyboard", async ({ 
   await page.keyboard.press("Shift+Enter");
   await expect(page.getByRole("heading", { name: /Question 1/ })).toBeVisible();
 
-  const navigator = page.getByRole("navigation", { name: "Question navigator" });
-  await navigator.getByRole("button").nth(2).click();
+  await goToQuestion(page, 2);
   const hint = page.getByRole("button", { name: "Show hint" });
   await hint.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Hide hint" })).toBeVisible();
 
-  await navigator.getByRole("button").nth(5).click();
+  await goToQuestion(page, 5);
   const firstItem = page.locator(".wqf-ordering__item").first();
   await firstItem.focus();
   const firstText = await firstItem.locator(".wqf-ordering__text").textContent();
@@ -242,7 +249,7 @@ test("operates choice, hint, and ordering controls with the keyboard", async ({ 
 
 test("fills cloze blanks rendered inside the prompt text", async ({ page }) => {
   await openQuiz(page);
-  await page.locator(".wqf-navigator__item").filter({ hasText: /^9/ }).click();
+  await goToQuestion(page, 8);
 
   const inputs = page.locator(".wqf-cloze__text p .wqf-cloze__input");
   await expect(inputs).toHaveCount(2);
@@ -250,8 +257,8 @@ test("fills cloze blanks rendered inside the prompt text", async ({ page }) => {
   await page.getByRole("textbox", { name: "Blank 2: scheme" }).fill("https");
 
   // Answers survive leaving the question and coming back.
-  await page.locator(".wqf-navigator__item").filter({ hasText: /^1/ }).first().click();
-  await page.locator(".wqf-navigator__item").filter({ hasText: /^9/ }).click();
+  await goToQuestion(page, 0);
+  await goToQuestion(page, 8);
   await expect(page.getByRole("textbox", { name: "Blank 1: port" })).toHaveValue("443");
 
   await checkCurrent(page);
@@ -263,7 +270,7 @@ test("asks before finishing with unanswered questions and keeps the attempt open
   page,
 }) => {
   await openQuiz(page);
-  await page.locator(".wqf-navigator__item").last().click();
+  await goToQuestion(page, "last");
   // On the last question, Next becomes Finish.
   await expect(page.getByRole("button", { name: "Next question" })).toHaveCount(0);
   await page.getByRole("button", { name: "Finish quiz" }).click();
@@ -283,7 +290,7 @@ test("asks before finishing with unanswered questions and keeps the attempt open
 
 test("checks an ordering question in its shown order", async ({ page }) => {
   await openQuiz(page);
-  await page.locator(".wqf-navigator__item").nth(5).click();
+  await goToQuestion(page, 5);
   await page.getByRole("button", { name: "Check answer", exact: true }).click();
   await expect(page.locator(".wqf-feedback")).toBeVisible();
   // Graded items keep full contrast and drop their editing controls.

@@ -19,10 +19,22 @@ test("the Arabic demo is translated and right to left", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.getByPlaceholder("ابحث في الاختبارات…")).toBeVisible();
   await expect(page.locator(".wqf-quiz-card")).toHaveCount(3);
-  // The layout mirrors: the search field sits to the right of the filters.
+  // The layout mirrors: what comes first in the source sits further right.
   const search = await page.getByRole("searchbox").boundingBox();
-  const category = await page.getByLabel("الفئة").boundingBox();
-  expect(search !== null && category !== null && search.x > category.x).toBe(true);
+  const filtersToggle = page.locator('[aria-controls="wqf-filter-panel"]');
+  if (await filtersToggle.isVisible()) {
+    // Phones: the search sits right of the Filters button, and the filters
+    // panel fills its two columns from the right.
+    const toggle = await filtersToggle.boundingBox();
+    expect(search !== null && toggle !== null && search.x > toggle.x).toBe(true);
+    await filtersToggle.click();
+    const category = await page.getByLabel("الفئة").boundingBox();
+    const second = await page.locator("#wqf-filter-panel select").nth(1).boundingBox();
+    expect(category !== null && second !== null && category.x > second.x).toBe(true);
+  } else {
+    const category = await page.getByLabel("الفئة").boundingBox();
+    expect(search !== null && category !== null && search.x > category.x).toBe(true);
+  }
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

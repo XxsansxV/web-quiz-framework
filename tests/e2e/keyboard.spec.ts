@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { isTouchOnly } from "./helpers";
 
 /**
  * Keyboard-only runs: no clicks, no Tab hunting. Every step from the intro
@@ -32,7 +33,9 @@ async function checkAndContinue(page: Page): Promise<void> {
 
 test("answers every question type and finishes with the keyboard alone", async ({ page }) => {
   await gotoQuiz(page);
-  await expect(page.getByText("for keyboard shortcuts")).toBeVisible();
+  // The hint is for keyboards: touch-only devices don't show it.
+  const hint = page.getByText("for keyboard shortcuts");
+  await ((await isTouchOnly(page)) ? expect(hint).toBeHidden() : expect(hint).toBeVisible());
   await primary(page); // Start quiz
   await expectQuestion(page, 1);
 
@@ -69,14 +72,30 @@ test("answers every question type and finishes with the keyboard alone", async (
   await checkAndContinue(page);
 
   // matching: Enter on a left card, Enter on a right card, three times.
+  // At 640px and below each item is a select: type to choose, Tab onward.
   await expectQuestion(page, 7);
-  // Wait for focus to move between columns, as a person would see it move.
-  for (let pair = 0; pair < 3; pair += 1) {
-    await page.keyboard.press("Enter");
-    await expect(page.locator(".wqf-matching__card--right:focus")).toHaveCount(1);
-    await page.keyboard.press("Enter");
-    if (pair < 2) {
-      await expect(page.locator(".wqf-matching__card--left:focus")).toHaveCount(1);
+  const selects = page.locator(".wqf-matching--select select");
+  if ((await selects.count()) > 0) {
+    await expect(selects.nth(0)).toBeFocused();
+    for (const [index, start] of ["Checks", "Translates", "Generates"].entries()) {
+      await page.keyboard.type(start);
+      await expect(selects.nth(index).locator("option:checked")).toHaveText(
+        new RegExp(`^${start}`),
+      );
+      if (index < 2) {
+        await page.keyboard.press("Tab");
+        await expect(selects.nth(index + 1)).toBeFocused();
+      }
+    }
+  } else {
+    // Wait for focus to move between columns, as a person would see it move.
+    for (let pair = 0; pair < 3; pair += 1) {
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".wqf-matching__card--right:focus")).toHaveCount(1);
+      await page.keyboard.press("Enter");
+      if (pair < 2) {
+        await expect(page.locator(".wqf-matching__card--left:focus")).toHaveCount(1);
+      }
     }
   }
   await checkAndContinue(page);
