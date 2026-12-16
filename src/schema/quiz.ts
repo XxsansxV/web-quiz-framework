@@ -5,12 +5,15 @@ import {
   DIFFICULTIES,
   FEEDBACK_MODES,
   INTEGRITY_FOCUS_ACTIONS,
+  isLanguageTag,
   LANGUAGE_TAG_PATTERN,
   LAYOUTS,
   QUIZ_ID_PATTERN,
   SCHEMA_VERSION,
 } from "./constants";
 import { QuestionSchema } from "./questions";
+
+const QUIZ_LANG_MESSAGE = 'Quiz lang must be a language tag such as "en", "ar", or "pt-BR"';
 
 export {
   DIFFICULTIES,
@@ -96,10 +99,8 @@ export const QuizDocumentSchema = z
      */
     lang: z
       .string()
-      .regex(
-        LANGUAGE_TAG_PATTERN,
-        'Quiz lang must be a language tag such as "en", "ar", or "pt-BR"',
-      )
+      .regex(LANGUAGE_TAG_PATTERN, { message: QUIZ_LANG_MESSAGE, abort: true })
+      .refine(isLanguageTag, QUIZ_LANG_MESSAGE)
       .optional(),
     cover: z
       .object({ src: z.string().trim().min(1), alt: z.string() })

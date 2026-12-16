@@ -296,7 +296,7 @@ web-quiz-framework/
 │       ├── templates.ts
 │       ├── export.ts
 │       └── qti.ts
-├── locales/                     # Bundled UI translations (es, fr, de, ar)
+├── locales/                     # Bundled UI translations (es, fr, de, id, ar)
 └── tests/
     ├── cli/
     ├── client/

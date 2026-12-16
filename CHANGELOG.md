@@ -2,6 +2,21 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
+## Unreleased
+
+### Changed
+
+- **The site's `locale` must be a language tag** (BCP 47, such as `en`, `ar`, or `pt-BR`), like a quiz's `lang`. It used to accept any text, which ended up in `<html lang>` and in the browser's number and date formatting. `wqf validate` and `wqf build` now report anything else, and the config JSON Schema includes the pattern.
+- **`locale` and quiz `lang` reject malformed tags** that have the right shape but that browsers refuse, such as `en-a`, `de-1`, or `en-US-US`.
+
+### Upgrading
+
+- If `wqf validate` reports `locale must be a language tag`, write the tag with hyphens (`en_US` becomes `en-US`) or use the language's code instead of its name (`German` becomes `de`).
+
+### Tests
+
+- The browser tests also run on a phone (Playwright's Pixel 7 profile: touch and a 412px screen), as a second CI job. The tests use the question sheet, the filter disclosure, the docs menu, and the matching selects that phones get; the Arabic test checks the phone layout's mirroring; and the keyboard run answers matching with the selects.
+
 ## 0.9.3 - 2026-12-15
 
 ### Fixed

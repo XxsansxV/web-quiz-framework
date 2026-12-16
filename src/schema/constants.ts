@@ -50,6 +50,24 @@ export function resolveQuizSlug(quiz: { id: string; slug?: string | undefined })
 /** A BCP 47 language tag such as `en`, `ar`, `pt-BR`, or `zh-Hant`. */
 export const LANGUAGE_TAG_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*$/;
 
+/**
+ * True for a well-formed BCP 47 tag that starts with a language: it has
+ * `LANGUAGE_TAG_PATTERN`'s shape and `Intl` accepts it, which rules out
+ * tags such as `en-a`, `de-1`, or `en-US-US` that would make the browser's
+ * number and date formatting throw.
+ */
+export function isLanguageTag(tag: string): boolean {
+  if (!LANGUAGE_TAG_PATTERN.test(tag)) {
+    return false;
+  }
+  try {
+    Intl.getCanonicalLocales(tag);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Languages written right to left (primary subtags). */
 const RTL_LANGUAGES = new Set(["ar", "he", "fa", "ur", "ps", "yi", "dv", "ckb", "sd", "ug"]);
 /** Scripts written right to left (script subtags, e.g. `pa-Arab`). */

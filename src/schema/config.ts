@@ -1,5 +1,8 @@
 import { z } from "zod";
+import { isLanguageTag, LANGUAGE_TAG_PATTERN } from "./constants";
 import { CatalogFiltersSchema } from "./filters";
+
+const LOCALE_MESSAGE = 'locale must be a language tag such as "en", "ar", or "pt-BR"';
 
 /** Built-in theme presets (see docs/DESIGN.md §3.3). */
 export const THEME_NAMES = ["default", "minimal", "vibrant", "classic"] as const;
@@ -141,8 +144,15 @@ export const SiteConfigSchema = z.object({
     .default([]),
   /** Trusted owner-provided HTML/JS injected before `</body>` (analytics hook). */
   analyticsSnippet: z.string().min(1).optional(),
-  /** BCP-47 language tag used for `<html lang>` and the UI. */
-  locale: z.string().min(1).default("en"),
+  /**
+   * BCP 47 language tag used for `<html lang>`, the text direction, the UI
+   * language, and number and date formatting, e.g. `en`, `ar`, or `pt-BR`.
+   */
+  locale: z
+    .string()
+    .regex(LANGUAGE_TAG_PATTERN, { message: LOCALE_MESSAGE, abort: true })
+    .refine(isLanguageTag, LOCALE_MESSAGE)
+    .default("en"),
   /** Overrides for framework UI strings (see docs/GUIDE.md). */
   messages: z.record(z.string(), z.string()).default({}),
   /** Embed each quiz's source file in the catalog for an interactive source viewer. */

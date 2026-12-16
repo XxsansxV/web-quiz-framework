@@ -151,6 +151,31 @@ describe("SiteConfigSchema", () => {
     expect(() => parseSiteConfig({ themeSeed: "blue" })).toThrow();
   });
 
+  it("accepts language tags as locale", () => {
+    for (const locale of ["en", "ar", "id", "pt-BR", "zh-Hant", "sr-Latn-RS", "en-u-ca-gregory"]) {
+      expect(parseSiteConfig({ locale }).locale).toBe(locale);
+    }
+  });
+
+  it("rejects a locale that is not a language tag", () => {
+    // Words, underscores, and tags Intl refuses (which would break number formatting).
+    for (const locale of [
+      "",
+      "English",
+      "en_US",
+      "e",
+      "en-",
+      "fr rtl",
+      "en-a",
+      "de-1",
+      "en-US-US",
+    ]) {
+      const result = SiteConfigSchema.safeParse({ locale });
+      expect(result.success, locale).toBe(false);
+      expect(result.error?.issues[0]?.message).toContain("language tag");
+    }
+  });
+
   it("rejects an unknown color scheme", () => {
     expect(() => parseSiteConfig({ colorScheme: "sepia" })).toThrow();
   });

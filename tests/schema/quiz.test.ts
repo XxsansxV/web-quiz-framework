@@ -584,7 +584,7 @@ describe("quiz lang", () => {
   });
 
   it("rejects text that is not a language tag", () => {
-    for (const lang of ["", "Arabic", "en_US", "e", "en-", "ar rtl"]) {
+    for (const lang of ["", "Arabic", "en_US", "e", "en-", "ar rtl", "en-a", "de-1", "en-US-US"]) {
       expect(QuizDocumentSchema.safeParse({ ...base, lang }).success).toBe(false);
     }
   });

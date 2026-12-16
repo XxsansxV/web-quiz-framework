@@ -296,7 +296,7 @@ For autocomplete and checking in your editor, point `$schema` at the JSON Schema
 | `footerLink` | `true` | Link the default attribution to the framework repository |
 | `footerLinks` | `[]` | `{ label, href, icon? }` footer links (`icon`: `github`, `npm`, or `link`; relative paths resolve from the site catalog on every page) |
 | `analyticsSnippet` | — | Trusted HTML/JS injected before `</body>` (analytics hook) |
-| `locale` | `"en"` | BCP-47 tag for `<html lang>`, the text direction, and the UI language (bundled: `en`, `es`, `fr`, `de`, `ar`; see §8.1) |
+| `locale` | `"en"` | BCP 47 language tag (`"en"`, `"ar"`, `"pt-BR"`) for `<html lang>`, the text direction, the UI language, and number and date formats (bundled: `en`, `es`, `fr`, `de`, `id`, `ar`; see §8.1). Other text, such as `en_US` or `German`, is an error. |
 | `messages` | `{}` | Overrides for framework UI strings (see below) |
 | `includeSources` | `false` | Embed each quiz's source file in the catalog for an expandable source viewer |
 | `catalogProgress` | `"completed"` | Progress bar under the catalog title: `"completed"` counts quizzes finished at least once, `"passed"` counts quizzes whose best score passed, `false` hides it. It appears once the learner has started a quiz, on sites with more than one quiz, and always counts every quiz (not only those matching the search or filters) |
