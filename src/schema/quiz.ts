@@ -151,6 +151,21 @@ export const QuizDocumentSchema = z
         });
       }
     }
+    // A pick for a pool no question belongs to is a typo (`Easy` for `easy`).
+    for (const pool of Object.keys(quiz.settings.pools)) {
+      if (!pools.has(pool)) {
+        const known = [...pools.keys()].map((name) => `"${name}"`).join(", ");
+        ctx.addIssue({
+          code: "custom",
+          path: ["settings", "pools", pool],
+          message:
+            pools.size === 0
+              ? `Pool "${pool}" has no questions: no question sets pool`
+              : `Pool "${pool}" has no questions (pools in this quiz: ${known})`,
+          params: { diagnosticCode: "E_POOL_UNKNOWN" },
+        });
+      }
+    }
   });
 
 export type QuizDocument = z.infer<typeof QuizDocumentSchema>;

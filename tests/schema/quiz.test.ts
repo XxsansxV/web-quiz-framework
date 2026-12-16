@@ -132,6 +132,21 @@ describe("QuizDocumentSchema", () => {
     const result = parseQuiz({ questions, settings: { pools: { security: 3 } } });
     expect(issueCodes(result)).toContain("E_POOL_TOO_SMALL");
   });
+
+  it("rejects picks for a pool no question belongs to", () => {
+    const questions = [
+      validSingleChoice({ id: "p1", pool: "security" }),
+      validSingleChoice({ id: "p2", pool: "security" }),
+    ];
+    const typo = parseQuiz({ questions, settings: { pools: { Security: 1 } } });
+    expect(issueCodes(typo)).toEqual(["E_POOL_UNKNOWN"]);
+    expect(typo.success ? "" : typo.error.issues[0]?.message).toContain('"security"');
+    const none = parseQuiz({
+      questions: [validSingleChoice()],
+      settings: { pools: { security: 1 } },
+    });
+    expect(issueCodes(none)).toEqual(["E_POOL_UNKNOWN"]);
+  });
 });
 
 describe("single-choice question", () => {

@@ -132,7 +132,7 @@ Commands:
 - `wqf convert <input> --to <json|md> [-o <output>]`: Converts between `.md` and canonical `.json`, validating before and after conversion.
 - `wqf import <file.csv|file.txt> [--to json|md] [-o <output>]`: Imports CSV or Anki text Q/A rows as a quiz.
 - `wqf export <quiz> --format <csv|qti|scorm> [-o <path>]`: Exports a question table, a QTI 2.1 package, or a SCORM 1.2 content package.
-- `wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources]`: Builds the complete static site. The flag allows files from other sites for this build, whatever `externalResources` says.
+- `wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources]`: Builds the complete static site. `--base` overrides `basePath` and follows the same rule (a URL path such as `/my-repo/`; otherwise `E_INVALID_BASE_PATH` and nothing is written). `--allow-external-resources` allows files from other sites for this build, whatever `externalResources` says.
 - `wqf dev [-c quiz.config.json] [--port 4173] [--allow-external-resources]`: Starts local preview with live reload (served from `/`, built into a temporary directory).
 - `wqf init [dir]`: Scaffolds a starter workspace (`quiz.config.json`, sample `.json` and `.md` quizzes, optional `styles/custom.css`).
 

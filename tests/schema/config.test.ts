@@ -151,6 +151,39 @@ describe("SiteConfigSchema", () => {
     expect(() => parseSiteConfig({ themeSeed: "blue" })).toThrow();
   });
 
+  it("accepts URL paths as basePath", () => {
+    for (const basePath of [
+      "",
+      "/",
+      "repo",
+      "/repo",
+      "/repo/",
+      "/web-quiz-framework/ar/",
+      "/v1.2/~me/",
+    ]) {
+      expect(parseSiteConfig({ basePath }).basePath).toBe(basePath);
+    }
+  });
+
+  it("rejects a basePath that is not a plain URL path", () => {
+    for (const basePath of [
+      "https://example.com/quizzes/",
+      "//cdn.example.com/",
+      "/a//b/",
+      "/../up/",
+      "/./",
+      "/a b/",
+      "/quizzes?x=1",
+      "/quizzes#top",
+      "\\quizzes",
+      "/ä/",
+    ]) {
+      const result = SiteConfigSchema.safeParse({ basePath });
+      expect(result.success, basePath).toBe(false);
+      expect(result.error?.issues[0]?.message).toContain("URL path");
+    }
+  });
+
   it("accepts language tags as locale", () => {
     for (const locale of ["en", "ar", "id", "pt-BR", "zh-Hant", "sr-Latn-RS", "en-u-ca-gregory"]) {
       expect(parseSiteConfig({ locale }).locale).toBe(locale);

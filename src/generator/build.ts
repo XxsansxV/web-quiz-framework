@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import type { Diagnostic } from "../parsers/diagnostics";
 import { FONT_ROLES, type SiteConfig } from "../schema";
+import { BASE_PATH_MESSAGE, BASE_PATH_PATTERN } from "../schema/config";
 import { installClientAssets, readManifest } from "./client-assets";
 import { compileQuizzes, type BuildCache, type CompiledQuizEntry } from "./compile";
 import { discoverQuizFiles, loadQuizzes, readQuizCustomCss, uniqueBySlug } from "./discover";
@@ -65,6 +66,15 @@ export async function checkSite(options: BuildOptions = {}): Promise<SiteCheck> 
   const config = loadConfig(options.configPath, cwd, diagnostics);
   const outDir =
     options.outDir !== undefined ? resolve(cwd, options.outDir) : resolve(configDir, config.outDir);
+  if (options.basePath !== undefined && !BASE_PATH_PATTERN.test(options.basePath)) {
+    // The config's basePath is checked by its schema; this is --base.
+    diagnostics.push({
+      severity: "error",
+      code: "E_INVALID_BASE_PATH",
+      message: BASE_PATH_MESSAGE.replace(/^basePath/, "--base"),
+    });
+    return { ok: false, outDir, quizzes: 0, diagnostics };
+  }
   const basePath = normalizeBasePath(options.basePath ?? config.basePath);
   const siteFiles = readSiteFiles(config, configDir, diagnostics);
 

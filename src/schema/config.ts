@@ -2,6 +2,17 @@ import { z } from "zod";
 import { isLanguageTag, LANGUAGE_TAG_PATTERN } from "./constants";
 import { CatalogFiltersSchema } from "./filters";
 
+/**
+ * A URL path for `basePath`: optional slashes around segments of letters,
+ * digits, `-`, `_`, `.`, and `~`. No full URLs, `.` or `..` segments, empty
+ * segments (`//`), spaces, `?`, or `#`.
+ */
+export const BASE_PATH_PATTERN =
+  /^\/?(?:(?!\.{1,2}(?:\/|$))[A-Za-z0-9._~-]+\/)*(?:(?!\.{1,2}$)[A-Za-z0-9._~-]+)?$/;
+
+export const BASE_PATH_MESSAGE =
+  'basePath must be a URL path such as "/" or "/my-repo/": letters, digits, "-", "_", ".", and "~" between slashes, without a domain, "..", "?", or "#"';
+
 const LOCALE_MESSAGE = 'locale must be a language tag such as "en", "ar", or "pt-BR"';
 
 /** Built-in theme presets (see docs/DESIGN.md §3.3). */
@@ -113,7 +124,8 @@ export const SiteConfigSchema = z.object({
   description: z.string().default(""),
   quizzesDir: z.string().min(1).default("./quizzes"),
   outDir: z.string().min(1).default("./dist"),
-  basePath: z.string().default("/"),
+  /** URL path the site is served under, e.g. `/my-repo/` (see BASE_PATH_PATTERN). */
+  basePath: z.string().regex(BASE_PATH_PATTERN, BASE_PATH_MESSAGE).default("/"),
   theme: z.enum(THEME_NAMES).default("default"),
   /** Optional 6-digit hex seed color (`#RRGGBB`) for generating Material Design 3 tokens. */
   themeSeed: z

@@ -45,7 +45,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `themeSeed` | `string` (`#RRGGBB`) | `undefined` | Optional per-quiz Material Design 3 seed color (falls back to site `themeSeed`; applies when resolved theme is `"default"`). |
 | `colorScheme` | `"auto" \| "light" \| "dark"` | `undefined` | Optional per-quiz appearance override (falls back to site config). |
 | `timeLimitSeconds` | `number` | `undefined` | Optional whole-quiz countdown (exam mode); the attempt auto-submits at zero. |
-| `pools` | `Record<string, number>` | `{}` | Questions drawn per named pool each attempt (default `1` for each named pool). |
+| `pools` | `Record<string, number>` | `{}` | Questions drawn per named pool each attempt (default `1` for each named pool). Each key must be the `pool` of at least one question. |
 | `integrity` | `object` | `undefined` | Opt-in integrity mode (see below). Omit it to turn the mode off. |
 
 `integrity` fields (each optional; `{}` turns the mode on with these defaults):
@@ -560,4 +560,4 @@ Key cross-field invariants enforced by Zod `.superRefine()`:
 8. `matching`: `pairs.length >= 2`; `pairs[].right` and `distractors[]` contain no ambiguous duplicate values.
 9. `terminal-output`: `options.length >= 2` with unique ids; `correctOptionId` exists in `options`.
 10. `cloze`: `blanks` is non-empty with unique ids; every `{{id}}` marker has a blank and every blank appears in the prompt.
-11. Pools: `settings.pools[pool]` must not exceed the number of questions tagged with that pool.
+11. Pools: `settings.pools[pool]` must not exceed the number of questions tagged with that pool (`E_POOL_TOO_SMALL`), and every key of `settings.pools` must be the `pool` of at least one question (`E_POOL_UNKNOWN`).

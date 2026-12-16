@@ -202,6 +202,8 @@ settings:
   timeLimitSeconds: 600
 ```
 
+Every name under `pools` must be the `pool` of at least one question, so a typo such as `Security` is an error (`E_POOL_UNKNOWN`) instead of silently drawing one question.
+
 The draw is deterministic per attempt seed and is persisted with the attempt. `timeLimitSeconds` enables exam mode: a countdown appears in the top bar and the attempt is submitted automatically when it reaches zero.
 
 ## 6. Generated Pages
@@ -285,7 +287,7 @@ For autocomplete and checking in your editor, point `$schema` at the JSON Schema
 | `description` | `""` | Catalog subtitle |
 | `quizzesDir` | `"./quizzes"` | Where quiz files live |
 | `outDir` | `"./dist"` | Build output (deleted and recreated on each build; must be empty or an earlier build's output) |
-| `basePath` | `"/"` | URL prefix (e.g. `"/my-repo/"` on GitHub Pages) |
+| `basePath` | `"/"` | URL path the site is served under (e.g. `"/my-repo/"` on GitHub Pages): letters, digits, `-`, `_`, `.`, and `~` between slashes. A full URL (`https://…`), `..`, `?`, or `#` is an error. |
 | `theme` | `"default"` | `default`, `minimal`, `vibrant`, or `classic` |
 | `themeSeed` | — | Optional 6-digit hex color (`#RRGGBB`) generating a build-time Material Design 3 tonal palette for `default` |
 | `colorScheme` | `"auto"` | `auto` (browser preference), `light`, or `dark` |
@@ -559,6 +561,9 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 | `E_CLOZE_BLANK_NOT_RENDERED` | A cloze `{{id}}` appears only inside code or math, so no input would be shown |
 | `E_MEDIA_OUTSIDE_ROOT` | Media paths must be relative and stay inside `quizzesDir` |
 | `E_MEDIA_TYPE` | Only image, audio, video, and `.vtt` files can be embedded |
+| `E_POOL_UNKNOWN` | `settings.pools` names a pool that no question's `pool` uses (check the spelling and case) |
+| `E_POOL_TOO_SMALL` | `settings.pools` draws more questions than the pool has |
+| `E_INVALID_BASE_PATH` | `--base` must be a URL path such as `/my-repo/`, not a full URL (the config's `basePath` reports `E_INVALID_FORMAT` with the same message) |
 | `E_UNSAFE_OUT_DIR` | `outDir` would delete the project or an unrelated folder; pick an empty or dedicated folder |
 | `E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT` | A quiz's `customCss` must stay inside `quizzesDir` |
 | `E_UNKNOWN_FILTER` | A quiz's `filters` uses a key that `catalogFilters` in `quiz.config.json` doesn't declare (check the spelling, or declare it) |

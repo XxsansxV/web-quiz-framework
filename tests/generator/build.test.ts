@@ -241,6 +241,17 @@ describe("buildSite", () => {
     expect(quizHtml).toContain('<html lang="en" dir="ltr"');
   });
 
+  it("rejects a --base that is not a plain URL path", async () => {
+    writeWorkspace(dir);
+    const result = await buildSite({ cwd: dir, basePath: "https://example.com/q/" });
+    expect(result.ok).toBe(false);
+    expect(result.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
+      "E_INVALID_BASE_PATH",
+    ]);
+    expect(result.diagnostics[0]?.message).toMatch(/^--base must be a URL path/);
+    expect(existsSync(join(dir, "dist"))).toBe(false);
+  });
+
   it("respects an outDir override and base path", async () => {
     writeWorkspace(dir, "custom");
     const result = await buildSite({ cwd: dir, outDir: "public", basePath: "/deep/" });

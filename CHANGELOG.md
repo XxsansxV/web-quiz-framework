@@ -7,11 +7,15 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 ### Changed
 
 - **The site's `locale` must be a language tag** (BCP 47, such as `en`, `ar`, or `pt-BR`), like a quiz's `lang`. It used to accept any text, which ended up in `<html lang>` and in the browser's number and date formatting. `wqf validate` and `wqf build` now report anything else, and the config JSON Schema includes the pattern.
+- **`basePath` must be a URL path**, such as `/` or `/my-repo/`: letters, digits, `-`, `_`, `.`, and `~` between slashes. A full URL used to become a broken path (`/https://cdn.example.com/q/`), and `..`, spaces, `?`, and `#` went into every asset link. The config reports anything else, and so does `wqf build --base` (`E_INVALID_BASE_PATH`, before anything is written). The config JSON Schema includes the pattern.
+- **A quiz's `settings.pools` must name existing pools.** A pick for a pool that no question belongs to (often a typo such as `Security` for `security`) used to be ignored, so the real pool drew one question. It is now an error, `E_POOL_UNKNOWN`, listing the quiz's pools.
 - **`locale` and quiz `lang` reject malformed tags** that have the right shape but that browsers refuse, such as `en-a`, `de-1`, or `en-US-US`.
 
 ### Upgrading
 
-- If `wqf validate` reports `locale must be a language tag`, write the tag with hyphens (`en_US` becomes `en-US`) or use the language's code instead of its name (`German` becomes `de`).
+- If `wqf validate` reports `basePath must be a URL path`, keep only the path: `https://user.github.io/my-repo/` becomes `/my-repo/`.
+- If it reports `E_POOL_UNKNOWN`, fix the spelling under `settings.pools` to match the questions' `pool`, or remove the entry.
+- If it reports `locale must be a language tag`, write the tag with hyphens (`en_US` becomes `en-US`) or use the language's code instead of its name (`German` becomes `de`).
 
 ### Tests
 
