@@ -1103,7 +1103,7 @@ value validateQuiz: (input: unknown) => QuizValidationResult
 commands: validate, convert, import, export, build, dev, init
 runValidateCommand: --format (-f) string, --config (-c) string, --allow-external-resources boolean, --no-color boolean, --help (-h) boolean
 runConvertCommand: --to (-t) string, --output (-o) string, --help (-h) boolean, --no-color boolean
-runBuildCommand: --config (-c) string, --out (-o) string, --base string, --allow-external-resources boolean, --help (-h) boolean
+runBuildCommand: --config (-c) string, --out (-o) string, --base string, --allow-external-resources boolean, --no-color boolean, --help (-h) boolean
 runDevCommand: --config (-c) string, --out (-o) string, --base string, --port string, --allow-external-resources boolean, --help (-h) boolean
 runInitCommand: --help (-h) boolean
 runImportCommand: --to (-t) string, --output (-o) string, --title string, --id string, --help (-h) boolean

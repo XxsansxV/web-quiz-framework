@@ -9,6 +9,7 @@ import { runInit } from "./commands/init";
 import { runValidate, runValidateSite } from "./commands/validate";
 import { stylerFor } from "./style";
 import { VERSION } from "./version";
+import { options } from "preact";
 
 const USAGE = `wqf - web-quiz-framework CLI
 
@@ -34,7 +35,7 @@ const VALIDATE_USAGE =
   "With paths, checks those quiz files. Without paths, checks the whole site like wqf build, without writing it.";
 const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>] [--no-color]";
 const BUILD_USAGE =
-  "Usage: wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources]";
+  "Usage: wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources] [--no-color]";
 const DEV_USAGE = "Usage: wqf dev [-c quiz.config.json] [--port 4173] [--allow-external-resources]";
 const INIT_USAGE = "Usage: wqf init [dir]";
 const IMPORT_USAGE = "Usage: wqf import <file.csv|file.txt> [--to json|md] [-o <output>]";
@@ -139,6 +140,7 @@ async function runBuildCommand(args: readonly string[]): Promise<number> {
         out: { type: "string", short: "o" },
         base: { type: "string" },
         "allow-external-resources": { type: "boolean", default: false },
+        "no-color": { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
@@ -152,11 +154,14 @@ async function runBuildCommand(args: readonly string[]): Promise<number> {
     process.stdout.write(`${BUILD_USAGE}\n`);
     return 0;
   }
+  const style = stylerFor(process.stderr, values["no-color"]);
+
   return runBuild({
     configPath: values.config,
     outDir: values.out,
     basePath: values.base,
     allowExternalResources: values["allow-external-resources"],
+    style,
   });
 }
 

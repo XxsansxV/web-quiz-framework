@@ -1,5 +1,6 @@
 import { buildSite } from "../../generator";
-import { formatDiagnostic } from "../../parsers/diagnostics";
+import { formatDiagnosticStyled } from "../format";
+import { plainStyler, type Styler } from "../style";
 
 export interface BuildCommandOptions {
   configPath?: string;
@@ -8,10 +9,12 @@ export interface BuildCommandOptions {
   allowExternalResources?: boolean;
   write?: (text: string) => void;
   writeError?: (text: string) => void;
+  style?: Styler;
 }
 
 /** Runs `wqf build` and returns the process exit code. */
 export async function runBuild(options: BuildCommandOptions = {}): Promise<number> {
+  const style = options.style ?? plainStyler;
   const write =
     options.write ??
     ((text: string): void => {
@@ -30,7 +33,7 @@ export async function runBuild(options: BuildCommandOptions = {}): Promise<numbe
     allowExternalResources: options.allowExternalResources,
   });
   for (const diagnostic of result.diagnostics) {
-    writeError(`${formatDiagnostic(diagnostic)}\n`);
+    writeError(`${formatDiagnosticStyled(diagnostic, style)}\n`);
   }
   if (!result.ok) {
     return 1;
