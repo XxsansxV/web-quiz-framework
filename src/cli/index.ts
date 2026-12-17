@@ -9,7 +9,6 @@ import { runInit } from "./commands/init";
 import { runValidate, runValidateSite } from "./commands/validate";
 import { stylerFor } from "./style";
 import { VERSION } from "./version";
-import { options } from "preact";
 
 const USAGE = `wqf - web-quiz-framework CLI
 
