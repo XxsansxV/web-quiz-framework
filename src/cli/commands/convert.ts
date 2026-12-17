@@ -1,9 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { extname } from "node:path";
-import { formatDiagnostic, type Diagnostic } from "../../parsers/diagnostics";
+import { type Diagnostic } from "../../parsers/diagnostics";
+import { formatDiagnosticStyled } from "../format";
 import { parseQuizJson } from "../../parsers/json";
 import { parseQuizMarkdown } from "../../parsers/markdown";
 import { serializeQuiz, type QuizOutputFormat } from "../../parsers/serializer";
+import { plainStyler, type Styler } from "../style";
 
 export interface ConvertOptions {
   to: QuizOutputFormat;
@@ -12,6 +14,7 @@ export interface ConvertOptions {
   write?: (text: string) => void;
   /** Diagnostic sink; defaults to `process.stderr.write`. */
   writeError?: (text: string) => void;
+  style?: Styler;
 }
 
 export type ConvertResult = { ok: true; output: string } | { ok: false; diagnostics: Diagnostic[] };
@@ -53,6 +56,7 @@ export function convertQuizSource(
 
 /** Runs `wqf convert` and returns the process exit code (0 ok, 1 errors). */
 export function runConvert(input: string, options: ConvertOptions): number {
+  const style = options.style ?? plainStyler;
   const write =
     options.write ??
     ((text: string): void => {
@@ -77,7 +81,7 @@ export function runConvert(input: string, options: ConvertOptions): number {
   const result = convertQuizSource(source, extname(input), options.to, input);
   if (!result.ok) {
     for (const diagnostic of result.diagnostics) {
-      writeError(`${formatDiagnostic(diagnostic)}\n`);
+      writeError(`${formatDiagnosticStyled(diagnostic, style)}\n`);
     }
     return 1;
   }

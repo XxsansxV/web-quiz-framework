@@ -32,7 +32,7 @@ Options:
 const VALIDATE_USAGE =
   "Usage: wqf validate [paths...] [--format text|json] [-c quiz.config.json] [--allow-external-resources] [--no-color]\n" +
   "With paths, checks those quiz files. Without paths, checks the whole site like wqf build, without writing it.";
-const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>]";
+const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>] [--no-color]";
 const BUILD_USAGE =
   "Usage: wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources]";
 const DEV_USAGE = "Usage: wqf dev [-c quiz.config.json] [--port 4173] [--allow-external-resources]";
@@ -99,6 +99,7 @@ function runConvertCommand(args: readonly string[]): number {
         to: { type: "string", short: "t" },
         output: { type: "string", short: "o" },
         help: { type: "boolean", short: "h", default: false },
+        "no-color": { type: "boolean", default: false },
       },
     });
   } catch (error) {
@@ -117,13 +118,14 @@ function runConvertCommand(args: readonly string[]): number {
     process.stderr.write('wqf convert: --to is required and must be "json" or "md"\n');
     return 1;
   }
+  const style = stylerFor(process.stderr, values["no-color"]);
   const [input] = positionals;
   if (input === undefined || positionals.length > 1) {
     process.stderr.write(`${CONVERT_USAGE}\n`);
     return 1;
   }
 
-  return runConvert(input, { to: values.to, output: values.output });
+  return runConvert(input, { to: values.to, output: values.output, style });
 }
 
 async function runBuildCommand(args: readonly string[]): Promise<number> {
