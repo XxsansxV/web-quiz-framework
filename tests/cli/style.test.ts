@@ -55,7 +55,7 @@ describe("stylerFor", () => {
   });
 
   it("is plain for a pipe", () => {
-    const style = stylerFor({ isTTY: false }, false, {});
+    const style = stylerFor({ isTTY: undefined }, false, {});
     expect(style).toBe(plainStyler);
   });
 
@@ -65,12 +65,12 @@ describe("stylerFor", () => {
   });
 
   it("NO_COLOR env wins in a TTY", () => {
-    const style = stylerFor({ isTTY: true }, false, {NO_COLOR: "1"})
+    const style = stylerFor({ isTTY: true }, false, { NO_COLOR: "1" });
     expect(style).toBe(plainStyler);
   });
 
-  it("FORCE_COLOR=\"1\" colors a pipe", () => {
-    const style = stylerFor({ isTTY: false }, false, {FORCE_COLOR: "1"})
+  it('FORCE_COLOR="1" colors a pipe', () => {
+    const style = stylerFor({ isTTY: false }, false, { FORCE_COLOR: "1" });
     expect(style.error("x")).not.toBe("x");
   });
 });

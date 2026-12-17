@@ -33,7 +33,7 @@ const FORMATS = {
   error: "red",
   warning: "yellow",
   path: "cyan",
-  info: "dim",
+  dim: "dim",
   success: "green",
 } as const;
 
@@ -51,7 +51,7 @@ export function createStyler(useColor: boolean): Styler {
     error: (text) => styleText(FORMATS.error, text, { validateStream: false }),
     warning: (text) => styleText(FORMATS.warning, text, { validateStream: false }),
     path: (text) => styleText(FORMATS.path, text, { validateStream: false }),
-    dim: (text) => styleText(FORMATS.info, text, { validateStream: false }),
+    dim: (text) => styleText(FORMATS.dim, text, { validateStream: false }),
     success: (text) => styleText(FORMATS.success, text, { validateStream: false }),
   };
 }

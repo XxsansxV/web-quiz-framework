@@ -76,7 +76,7 @@ async function runValidateCommand(args: readonly string[]): Promise<number> {
       format: values.format,
       configPath: values.config,
       allowExternalResources: values["allow-external-resources"],
-      style: style,
+      style,
     });
   }
   if (values.config !== undefined || values["allow-external-resources"]) {
