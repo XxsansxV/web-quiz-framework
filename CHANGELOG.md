@@ -4,6 +4,10 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 
 ## Unreleased
 
+### Added
+
+- **Colored CLI output.** Diagnostics, `wqf <command>:` error prefixes, and the `validate` summary are colored when the stream is a terminal (cyan paths, red errors, yellow warnings, dim codes, green success). Color is off for pipes and files, when `NO_COLOR` is set, when `TERM=dumb`, and with the new `--no-color` flag; `FORCE_COLOR` turns it on for a pipe. Each stream is checked on its own, so `wqf build > log.txt` keeps colored errors on screen. Content written to stdout (`convert`, `import`, `export`, `validate --format json`) is never colored. Every command except `init` accepts `--no-color`.
+
 ### Security
 
 - **`wqf build` only replaces an output folder that it made.** A non-empty `outDir` used to count as an earlier build when it had `index.html` and an `assets/` folder, which most static sites have, so pointing `outDir` at another site deleted it. Now only the `.wqf-build` marker that every build writes counts, and it must be a file. Otherwise the build stops with `E_UNSAFE_OUT_DIR` and names the missing marker.

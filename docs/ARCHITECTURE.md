@@ -128,13 +128,19 @@ A `CompiledQuiz` is split into a `PublicQuiz` (what a learner may see before ans
 
 ### `src/cli/` — Command-Line Interface (`wqf` / `web-quiz` / `web-quiz-framework`)
 Commands:
-- `wqf validate [paths...] [--format text|json] [-c <config>] [--allow-external-resources]`: With paths, validates quiz files/directories (syntax, schema, Markdown structure). Without paths, runs `checkSite` from `src/generator/build.ts`, the checks `buildSite` runs before it writes anything (config, quizzes, media, per-quiz CSS, external resources, output folder), and writes nothing. Exits `0` on success, `1` on errors.
-- `wqf convert <input> --to <json|md> [-o <output>]`: Converts between `.md` and canonical `.json`, validating before and after conversion.
-- `wqf import <file.csv|file.txt> [--to json|md] [-o <output>]`: Imports CSV or Anki text Q/A rows as a quiz.
-- `wqf export <quiz> --format <csv|qti|scorm> [-o <path>]`: Exports a question table, a QTI 2.1 package, or a SCORM 1.2 content package.
-- `wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources]`: Builds the complete static site. `--base` overrides `basePath` and follows the same rule (a URL path such as `/my-repo/`; otherwise `E_INVALID_BASE_PATH` and nothing is written). `--allow-external-resources` allows files from other sites for this build, whatever `externalResources` says.
-- `wqf dev [-c quiz.config.json] [--port 4173] [--allow-external-resources]`: Starts local preview with live reload (served from `/`, built into a temporary directory).
+- `wqf validate [paths...] [--format text|json] [-c <config>] [--allow-external-resources] [--no-color]`: With paths, validates quiz files/directories (syntax, schema, Markdown structure). Without paths, runs `checkSite` from `src/generator/build.ts`, the checks `buildSite` runs before it writes anything (config, quizzes, media, per-quiz CSS, external resources, output folder), and writes nothing. Exits `0` on success, `1` on errors.
+- `wqf convert <input> --to <json|md> [-o <output>] [--no-color]`: Converts between `.md` and canonical `.json`, validating before and after conversion.
+- `wqf import <file.csv|file.txt> [--to json|md] [-o <output>] [--no-color]`: Imports CSV or Anki text Q/A rows as a quiz.
+- `wqf export <quiz> --format <csv|qti|scorm> [-o <path>] [--no-color]`: Exports a question table, a QTI 2.1 package, or a SCORM 1.2 content package.
+- `wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources] [--no-color]`: Builds the complete static site. `--base` overrides `basePath` and follows the same rule (a URL path such as `/my-repo/`; otherwise `E_INVALID_BASE_PATH` and nothing is written). `--allow-external-resources` allows files from other sites for this build, whatever `externalResources` says.
+- `wqf dev [-c quiz.config.json] [--port 4173] [--allow-external-resources] [--no-color]`: Starts local preview with live reload (served from `/`, built into a temporary directory).
 - `wqf init [dir]`: Scaffolds a starter workspace (`quiz.config.json`, sample `.json` and `.md` quizzes, optional `styles/custom.css`).
+
+Terminal color:
+- `style.ts` is the only place that reads `NO_COLOR`, `FORCE_COLOR`, `TERM`, and `isTTY`. `shouldUseColor` decides (precedence: `--no-color`, `NO_COLOR`, `FORCE_COLOR`, then a TTY that isn't `TERM=dumb`), `createStyler` builds a styler of semantic roles (`error`, `warning`, `path`, `dim`, `success`) on `util.styleText`, and `stylerFor(stream, flag)` ties them to a real stream. With color off, the styler returns text unchanged, so commands never branch on it.
+- `format.ts` renders diagnostics (`formatDiagnosticStyled`) and one-line errors (`formatCliError`) with a styler. Its output with codes stripped equals `parsers`' `formatDiagnostic`, which a test enforces; `parsers` itself stays free of terminal concerns.
+- Each command takes an optional `style`. Commands that print diagnostics on stderr get a stderr styler; `validate`, which prints its report on stdout, gets a stdout one. Only diagnostics and messages are styled, never content a user may redirect to a file, and `--format json` is never styled.
+- `generator` doesn't import from `cli`: `startDevServer` takes a `formatDiagnostic` option that `wqf dev` fills with the styled formatter.
 
 ---
 
@@ -183,6 +189,8 @@ web-quiz-framework/
 ├── src/
 │   ├── cli/
 │   │   ├── index.ts
+│   │   ├── format.ts            # Styled diagnostics and CLI error lines
+│   │   ├── style.ts             # Color detection and the styler
 │   │   ├── version.ts
 │   │   └── commands/
 │   │       ├── build.ts
