@@ -1101,13 +1101,13 @@ value validateQuiz: (input: unknown) => QuizValidationResult
 
 ## CLI
 commands: validate, convert, import, export, build, dev, init
-runValidateCommand: --format (-f) string, --config (-c) string, --allow-external-resources boolean, --help (-h) boolean
-runConvertCommand: --to (-t) string, --output (-o) string, --help (-h) boolean
-runBuildCommand: --config (-c) string, --out (-o) string, --base string, --allow-external-resources boolean, --help (-h) boolean
-runDevCommand: --config (-c) string, --out (-o) string, --base string, --port string, --allow-external-resources boolean, --help (-h) boolean
+runValidateCommand: --format (-f) string, --config (-c) string, --allow-external-resources boolean, --no-color boolean, --help (-h) boolean
+runConvertCommand: --to (-t) string, --output (-o) string, --help (-h) boolean, --no-color boolean
+runBuildCommand: --config (-c) string, --out (-o) string, --base string, --allow-external-resources boolean, --no-color boolean, --help (-h) boolean
+runDevCommand: --config (-c) string, --out (-o) string, --base string, --port string, --allow-external-resources boolean, --no-color boolean, --help (-h) boolean
 runInitCommand: --help (-h) boolean
-runImportCommand: --to (-t) string, --output (-o) string, --title string, --id string, --help (-h) boolean
-runExportCommand: --format (-f) string, --output (-o) string, --help (-h) boolean
+runImportCommand: --to (-t) string, --output (-o) string, --title string, --id string, --no-color boolean, --help (-h) boolean
+runExportCommand: --format (-f) string, --output (-o) string, --no-color boolean, --help (-h) boolean
 
 ## Site config fields
 $schema, title, description, quizzesDir, outDir, basePath, theme, themeSeed, colorScheme, customCss, favicon, logo, footerText, footerLink, footerLinks, analyticsSnippet, locale, messages, includeSources, catalogProgress, catalogFilters, offline, externalResources, fonts

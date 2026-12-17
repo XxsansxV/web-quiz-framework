@@ -5,12 +5,16 @@ import { writeQtiPackage } from "../../generator/qti";
 import { parseQuizJson } from "../../parsers/json";
 import { parseQuizMarkdown } from "../../parsers/markdown";
 import { resolveQuizSlug, type QuizDocument } from "../../schema";
+import { formatCliError } from "../format";
+import { plainStyler, type Styler } from "../style";
 
 export interface ExportCommandOptions {
   format: ExportFormat;
   output?: string;
   write?: (text: string) => void;
   writeError?: (text: string) => void;
+  /** Styles errors on stderr; defaults to plain text. */
+  style?: Styler;
 }
 
 function readQuiz(input: string): QuizDocument | undefined {
@@ -27,6 +31,7 @@ function readQuiz(input: string): QuizDocument | undefined {
 
 /** Runs `wqf export` and returns the process exit code. */
 export async function runExport(input: string, options: ExportCommandOptions): Promise<number> {
+  const style = options.style ?? plainStyler;
   const write =
     options.write ??
     ((text: string): void => {
@@ -43,12 +48,16 @@ export async function runExport(input: string, options: ExportCommandOptions): P
     quiz = readQuiz(input);
   } catch (error) {
     writeError(
-      `wqf export: could not read ${input}: ${error instanceof Error ? error.message : String(error)}\n`,
+      formatCliError(
+        "export",
+        `could not read ${input}: ${error instanceof Error ? error.message : String(error)}`,
+        style,
+      ),
     );
     return 1;
   }
   if (quiz === undefined) {
-    writeError(`wqf export: ${input} is not a valid quiz\n`);
+    writeError(formatCliError("export", `${input} is not a valid quiz`, style));
     return 1;
   }
 
@@ -66,7 +75,13 @@ export async function runExport(input: string, options: ExportCommandOptions): P
   if (options.format === "qti") {
     const qti = await writeQtiPackage(quiz, outDir, { sourceDir: dirname(resolve(input)) });
     for (const issue of qti.issues) {
-      writeError(`wqf export: ${issue.severity ?? "error"} [${issue.code}] ${issue.message}\n`);
+      writeError(
+        formatCliError(
+          "export",
+          `${issue.severity ?? "error"} [${issue.code}] ${issue.message}`,
+          style,
+        ),
+      );
     }
     if (qti.files.length === 0) {
       return 1;

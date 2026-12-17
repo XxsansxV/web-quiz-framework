@@ -113,6 +113,8 @@ The framework ships a CLI (`wqf`, `web-quiz`, or `web-quiz-framework`):
 | `wqf dev` | Start a local Vite-powered development server with live reload on quiz or theme edits. |
 | `wqf init [dir]` | Scaffold a starter quiz project with `quiz.config.json`, sample quizzes, and custom CSS hooks. |
 
+Output is colored on a terminal. Pass `--no-color` (every command except `init`) or set `NO_COLOR` to turn it off; `FORCE_COLOR=1` turns it on for a pipe. Content written to stdout is never colored.
+
 ---
 
 ## API Stability

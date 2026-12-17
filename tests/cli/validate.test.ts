@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runValidate, validatePaths, validateSite } from "../../src/cli/commands/validate";
+import { createStyler } from "../../src/cli/style";
 
 const validQuiz = JSON.stringify({
   schemaVersion: "1.0",
@@ -162,6 +163,30 @@ describe("wqf validate", () => {
     expect(report.valid).toBe(true);
     expect(report.files).toBe(1);
     expect(report.diagnostics).toEqual([]);
+  });
+
+  it("outputs the error color code when styled", () => {
+    const file = join(dir, "quiz.json");
+    writeFileSync(file, invalidQuiz);
+    const sink = capture();
+    runValidate([file], { style: createStyler(true), write: sink.write });
+    expect(sink.output()).toContain("\u001b[");
+  });
+
+  it("outputs no error color code when unstyled", () => {
+    const file = join(dir, "quiz.json");
+    writeFileSync(file, invalidQuiz);
+    const sink = capture();
+    runValidate([file], { write: sink.write });
+    expect(sink.output()).not.toContain("\u001b[");
+  });
+
+  it("outputs no color codes when using format: json", () => {
+    const file = join(dir, "quiz.json");
+    writeFileSync(file, invalidQuiz);
+    const sink = capture();
+    runValidate([file], { style: createStyler(true), write: sink.write, format: "json" });
+    expect(sink.output()).not.toContain("\u001b[");
   });
 
   describe("without paths (the whole site)", () => {

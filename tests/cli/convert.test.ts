@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { convertQuizSource, runConvert } from "../../src/cli/commands/convert";
+import { createStyler } from "../../src/cli/style";
 import { parseQuizJson } from "../../src/parsers/json";
 import { parseQuizMarkdown } from "../../src/parsers/markdown";
 
@@ -133,5 +134,54 @@ describe("runConvert", () => {
       }),
     ).toBe(1);
     expect(errors).toContain("E_JSON_SYNTAX");
+  });
+
+  it("colors diagnostics on stderr when a color styler is given", () => {
+    const input = join(dir, "broken.json");
+    writeFileSync(input, "{ not json }");
+    let errors = "";
+
+    expect(
+      runConvert(input, {
+        to: "md",
+        style: createStyler(true),
+        writeError: (text) => {
+          errors += text;
+        },
+      }),
+    ).toBe(1);
+    expect(errors).toContain("\u001b[");
+  });
+
+  it("leaves diagnostics plain without a styler", () => {
+    const input = join(dir, "broken.json");
+    writeFileSync(input, "{ not json }");
+    let errors = "";
+
+    runConvert(input, {
+      to: "md",
+      writeError: (text) => {
+        errors += text;
+      },
+    });
+    expect(errors).not.toContain("\u001b[");
+  });
+
+  it("never colors the converted quiz on stdout", () => {
+    const input = join(dir, "quiz.md");
+    writeFileSync(input, markdownQuiz);
+    let content = "";
+
+    expect(
+      runConvert(input, {
+        to: "json",
+        style: createStyler(true),
+        write: (text) => {
+          content += text;
+        },
+      }),
+    ).toBe(0);
+    expect(content).not.toContain("\u001b[");
+    expect(parseJsonOrThrow(content).id).toBe("convert-demo");
   });
 });

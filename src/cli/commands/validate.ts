@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, relative, resolve } from "node:path";
-import { formatDiagnostic, hasErrors, type Diagnostic } from "../../parsers/diagnostics";
+import { hasErrors, type Diagnostic } from "../../parsers/diagnostics";
 import { parseQuizJson } from "../../parsers/json";
 import { parseQuizMarkdown } from "../../parsers/markdown";
 import { checkSite } from "../../generator";
+import { plainStyler, type Styler } from "../style";
+import { formatDiagnosticStyled } from "../format";
 
 export type ValidateFormat = "text" | "json";
 
@@ -12,6 +14,8 @@ export interface ValidateOptions {
   cwd?: string;
   /** Output sink; defaults to `process.stdout.write`. */
   write?: (text: string) => void;
+  /** styler */
+  style?: Styler;
 }
 
 export interface ValidateReport {
@@ -186,16 +190,17 @@ function printReport(
   if ((options.format ?? "text") === "json") {
     write(`${JSON.stringify(report, null, 2)}\n`);
   } else {
+    const style = options.style ?? plainStyler;
     for (const diagnostic of report.diagnostics) {
-      write(`${formatDiagnostic(diagnostic)}\n`);
+      write(`${formatDiagnosticStyled(diagnostic, style)}\n`);
     }
     const errors = report.diagnostics.filter(
       (diagnostic) => diagnostic.severity === "error",
     ).length;
     write(
       errors === 0
-        ? `${report.files} quiz file(s) valid.\n`
-        : `${report.files} file(s) checked, ${errors} error(s).\n`,
+        ? `\n${style.success(`${report.files} quiz file(s) valid.`)}\n`
+        : `\n${report.files} file(s) checked, ${style.error(`${errors} error(s).`)}\n`,
     );
     if (errors === 0 && scope === "files") {
       write(
