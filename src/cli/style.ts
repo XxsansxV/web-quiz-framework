@@ -51,5 +51,4 @@ export function createStyler(useColor: boolean): Styler {
     path: (text) => styleText(FORMATS.path, text, { validateStream: false }),
     dim: (text) => styleText(FORMATS.dim, text, { validateStream: false }),
   };
-  return plainStyler;
 }
