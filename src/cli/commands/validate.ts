@@ -199,8 +199,8 @@ function printReport(
     ).length;
     write(
       errors === 0
-        ? `${style.success(`${report.files} quiz file(s) valid.`)}\n`
-        : `${report.files} file(s) checked, ${style.error(`${errors} error(s).`)}\n`,
+        ? `\n${style.success(`${report.files} quiz file(s) valid.`)}\n`
+        : `\n${report.files} file(s) checked, ${style.error(`${errors} error(s).`)}\n`,
     );
     if (errors === 0 && scope === "files") {
       write(
