@@ -33,3 +33,11 @@ export function formatDiagnosticStyled(diagnostic: Diagnostic, style: Styler): s
 
   return `${heading}\n  ${diagnostic.message}`;
 }
+
+/**
+ * Renders a one-line CLI error such as `wqf build: message`, with the
+ * `wqf <command>:` prefix in the error style. Includes the trailing newline.
+ */
+export function formatCliError(command: string, message: string, style: Styler): string {
+  return `${style.error(`wqf ${command}:`)} ${message}\n`;
+}

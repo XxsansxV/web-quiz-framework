@@ -2,6 +2,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { importQuiz, type ImportFormat } from "../../parsers/import";
 import { serializeQuizToJson, serializeQuizToMarkdown } from "../../parsers/serializer";
+import { formatCliError } from "../format";
+import { plainStyler, type Styler } from "../style";
 
 export interface ImportCommandOptions {
   to?: "json" | "md";
@@ -10,10 +12,13 @@ export interface ImportCommandOptions {
   id?: string;
   write?: (text: string) => void;
   writeError?: (text: string) => void;
+  /** Styles errors on stderr; defaults to plain text. */
+  style?: Styler;
 }
 
 /** Runs `wqf import` and returns the process exit code. */
 export function runImport(input: string, options: ImportCommandOptions = {}): number {
+  const style = options.style ?? plainStyler;
   const write =
     options.write ??
     ((text: string): void => {
@@ -34,7 +39,11 @@ export function runImport(input: string, options: ImportCommandOptions = {}): nu
         : undefined;
   if (format === undefined) {
     writeError(
-      `wqf import: unsupported file type "${extension || "(none)"}"; expected .csv, .txt, or .tsv\n`,
+      formatCliError(
+        "import",
+        `unsupported file type "${extension || "(none)"}"; expected .csv, .txt, or .tsv`,
+        style,
+      ),
     );
     return 1;
   }
@@ -44,7 +53,11 @@ export function runImport(input: string, options: ImportCommandOptions = {}): nu
     source = readFileSync(input, "utf8");
   } catch (error) {
     writeError(
-      `wqf import: could not read ${input}: ${error instanceof Error ? error.message : String(error)}\n`,
+      formatCliError(
+        "import",
+        `could not read ${input}: ${error instanceof Error ? error.message : String(error)}`,
+        style,
+      ),
     );
     return 1;
   }
@@ -63,7 +76,9 @@ export function runImport(input: string, options: ImportCommandOptions = {}): nu
     }
     return 0;
   } catch (error) {
-    writeError(`wqf import: ${error instanceof Error ? error.message : String(error)}\n`);
+    writeError(
+      formatCliError("import", error instanceof Error ? error.message : String(error), style),
+    );
     return 1;
   }
 }

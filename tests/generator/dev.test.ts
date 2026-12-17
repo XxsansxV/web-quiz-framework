@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startDevServer, type DevServerHandle } from "../../src/generator";
 
 const quiz = {
@@ -69,4 +69,25 @@ describe("startDevServer", () => {
     writeFileSync(join(dir, "quizzes", "dev.json"), JSON.stringify({ ...quiz, title: "Second" }));
     await waitFor(async () => (await (await fetch(url)).text()).includes("Second"));
   }, 60000);
+
+  it("renders diagnostics with the formatter it is given", async () => {
+    writeFileSync(join(dir, "quizzes", "dev.json"), "{ not json }");
+    const written: string[] = [];
+    const spy = vi.spyOn(process.stderr, "write").mockImplementation((text) => {
+      written.push(String(text));
+      return true;
+    });
+    try {
+      await expect(
+        startDevServer({
+          cwd: dir,
+          port: 0,
+          formatDiagnostic: (diagnostic) => `CUSTOM ${diagnostic.code}`,
+        }),
+      ).rejects.toThrow("Initial build failed");
+    } finally {
+      spy.mockRestore();
+    }
+    expect(written.join("")).toContain("CUSTOM E_JSON_SYNTAX");
+  });
 });

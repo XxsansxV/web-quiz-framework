@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { extname } from "node:path";
-import { type Diagnostic } from "../../parsers/diagnostics";
-import { formatDiagnosticStyled } from "../format";
+import type { Diagnostic } from "../../parsers/diagnostics";
+import { formatCliError, formatDiagnosticStyled } from "../format";
 import { parseQuizJson } from "../../parsers/json";
 import { parseQuizMarkdown } from "../../parsers/markdown";
 import { serializeQuiz, type QuizOutputFormat } from "../../parsers/serializer";
@@ -73,7 +73,11 @@ export function runConvert(input: string, options: ConvertOptions): number {
     source = readFileSync(input, "utf8");
   } catch (error) {
     writeError(
-      `wqf convert: could not read ${input}: ${error instanceof Error ? error.message : String(error)}\n`,
+      formatCliError(
+        "convert",
+        `could not read ${input}: ${error instanceof Error ? error.message : String(error)}`,
+        style,
+      ),
     );
     return 1;
   }
@@ -91,7 +95,11 @@ export function runConvert(input: string, options: ConvertOptions): number {
       writeFileSync(options.output, result.output, "utf8");
     } catch (error) {
       writeError(
-        `wqf convert: could not write ${options.output}: ${error instanceof Error ? error.message : String(error)}\n`,
+        formatCliError(
+          "convert",
+          `could not write ${options.output}: ${error instanceof Error ? error.message : String(error)}`,
+          style,
+        ),
       );
       return 1;
     }

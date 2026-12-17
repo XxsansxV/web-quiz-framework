@@ -4,12 +4,18 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { preview as vitePreview, type Plugin } from "vite";
 import { isInsideDirectory, MEDIA_EXTENSIONS } from "../content";
-import { formatDiagnostic } from "../parsers/diagnostics";
+import { formatDiagnostic, type Diagnostic } from "../parsers/diagnostics";
 import { buildSite, createBuildCache, type BuildOptions } from "./build";
 import { FRAMEWORK_ROOT, hasClientSources, invalidateClientCache } from "./client-assets";
 
 export interface DevOptions extends BuildOptions {
   port?: number;
+  /**
+   * Renders a diagnostic for the terminal; defaults to the plain
+   * `formatDiagnostic`. The CLI passes a styled one, so the generator never
+   * needs to know about terminal colors.
+   */
+  formatDiagnostic?: (diagnostic: Diagnostic) => string;
 }
 
 export interface DevServerHandle {
@@ -51,6 +57,7 @@ const IGNORED_DIRECTORIES = new Set([
 export async function startDevServer(options: DevOptions = {}): Promise<DevServerHandle> {
   const cwd = options.cwd ?? process.cwd();
   const port = options.port ?? 4173;
+  const render = options.formatDiagnostic ?? formatDiagnostic;
   const temporaryOutDir =
     options.outDir === undefined ? mkdtempSync(join(tmpdir(), "wqf-dev-")) : undefined;
   // Rebuilds reuse unchanged quizzes and the client bundle (see onChange).
@@ -72,7 +79,7 @@ export async function startDevServer(options: DevOptions = {}): Promise<DevServe
 
   let result = await buildSite(buildOptions);
   for (const diagnostic of result.diagnostics) {
-    process.stderr.write(`${formatDiagnostic(diagnostic)}\n`);
+    process.stderr.write(`${render(diagnostic)}\n`);
   }
   if (!result.ok) {
     removeTemporaryOutDir();
@@ -121,7 +128,7 @@ export async function startDevServer(options: DevOptions = {}): Promise<DevServe
         pending = false;
         result = await buildSite(buildOptions);
         for (const diagnostic of result.diagnostics) {
-          process.stderr.write(`${formatDiagnostic(diagnostic)}\n`);
+          process.stderr.write(`${render(diagnostic)}\n`);
         }
       } while (pending);
       if (result.ok) {

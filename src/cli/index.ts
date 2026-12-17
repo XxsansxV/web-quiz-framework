@@ -7,7 +7,8 @@ import { runExport } from "./commands/export";
 import { runImport } from "./commands/import";
 import { runInit } from "./commands/init";
 import { runValidate, runValidateSite } from "./commands/validate";
-import { stylerFor } from "./style";
+import { formatCliError } from "./format";
+import { stylerFor, type Styler } from "./style";
 import { VERSION } from "./version";
 
 const USAGE = `wqf - web-quiz-framework CLI
@@ -27,6 +28,9 @@ Commands:
 Options:
   -h, --help            Show this help
   -v, --version         Show the CLI version
+
+Output is colored on a terminal. Every command except init accepts --no-color,
+and NO_COLOR / FORCE_COLOR are honored.
 `;
 
 const VALIDATE_USAGE =
@@ -35,10 +39,21 @@ const VALIDATE_USAGE =
 const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>] [--no-color]";
 const BUILD_USAGE =
   "Usage: wqf build [-c quiz.config.json] [-o dist] [--base /] [--allow-external-resources] [--no-color]";
-const DEV_USAGE = "Usage: wqf dev [-c quiz.config.json] [--port 4173] [--allow-external-resources]";
+const DEV_USAGE =
+  "Usage: wqf dev [-c quiz.config.json] [--port 4173] [--allow-external-resources] [--no-color]";
 const INIT_USAGE = "Usage: wqf init [dir]";
-const IMPORT_USAGE = "Usage: wqf import <file.csv|file.txt> [--to json|md] [-o <output>]";
-const EXPORT_USAGE = "Usage: wqf export <quiz.json|quiz.md> --format csv|qti|scorm [-o <path>]";
+const IMPORT_USAGE =
+  "Usage: wqf import <file.csv|file.txt> [--to json|md] [-o <output>] [--no-color]";
+const EXPORT_USAGE =
+  "Usage: wqf export <quiz.json|quiz.md> --format csv|qti|scorm [-o <path>] [--no-color]";
+
+/**
+ * Styler for error messages on stderr. Errors can happen while parsing the
+ * arguments, before `--no-color` has been read, so look at the raw list.
+ */
+function errorStyle(args: readonly string[]): Styler {
+  return stylerFor(process.stderr, args.includes("--no-color"));
+}
 
 async function runValidateCommand(args: readonly string[]): Promise<number> {
   let parsed;
@@ -56,7 +71,11 @@ async function runValidateCommand(args: readonly string[]): Promise<number> {
     });
   } catch (error) {
     process.stderr.write(
-      `wqf validate: ${error instanceof Error ? error.message : String(error)}\n`,
+      formatCliError(
+        "validate",
+        `${error instanceof Error ? error.message : String(error)}`,
+        errorStyle(args),
+      ),
     );
     return 1;
   }
@@ -67,7 +86,9 @@ async function runValidateCommand(args: readonly string[]): Promise<number> {
     return 0;
   }
   if (values.format !== "text" && values.format !== "json") {
-    process.stderr.write('wqf validate: --format must be "text" or "json"\n');
+    process.stderr.write(
+      formatCliError("validate", `--format must be "text" or "json"`, errorStyle(args)),
+    );
     return 1;
   }
   const style = stylerFor(process.stdout, values["no-color"]);
@@ -81,7 +102,11 @@ async function runValidateCommand(args: readonly string[]): Promise<number> {
   }
   if (values.config !== undefined || values["allow-external-resources"]) {
     process.stderr.write(
-      "wqf validate: -c and --allow-external-resources apply only when checking the whole site (no paths)\n",
+      formatCliError(
+        "validate",
+        `-c and --allow-external-resources apply only when checking the whole site (no paths)`,
+        errorStyle(args),
+      ),
     );
     return 1;
   }
@@ -104,7 +129,11 @@ function runConvertCommand(args: readonly string[]): number {
     });
   } catch (error) {
     process.stderr.write(
-      `wqf convert: ${error instanceof Error ? error.message : String(error)}\n`,
+      formatCliError(
+        "convert",
+        `${error instanceof Error ? error.message : String(error)}`,
+        errorStyle(args),
+      ),
     );
     return 1;
   }
@@ -115,7 +144,9 @@ function runConvertCommand(args: readonly string[]): number {
     return 0;
   }
   if (values.to !== "json" && values.to !== "md") {
-    process.stderr.write('wqf convert: --to is required and must be "json" or "md"\n');
+    process.stderr.write(
+      formatCliError("convert", `--to is required and must be "json" or "md"`, errorStyle(args)),
+    );
     return 1;
   }
   const style = stylerFor(process.stderr, values["no-color"]);
@@ -144,7 +175,13 @@ async function runBuildCommand(args: readonly string[]): Promise<number> {
       },
     });
   } catch (error) {
-    process.stderr.write(`wqf build: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(
+      formatCliError(
+        "build",
+        `${error instanceof Error ? error.message : String(error)}`,
+        errorStyle(args),
+      ),
+    );
     return 1;
   }
 
@@ -176,11 +213,18 @@ async function runDevCommand(args: readonly string[]): Promise<number> {
         base: { type: "string" },
         port: { type: "string" },
         "allow-external-resources": { type: "boolean", default: false },
+        "no-color": { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
   } catch (error) {
-    process.stderr.write(`wqf dev: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(
+      formatCliError(
+        "dev",
+        `${error instanceof Error ? error.message : String(error)}`,
+        errorStyle(args),
+      ),
+    );
     return 1;
   }
 
@@ -193,7 +237,9 @@ async function runDevCommand(args: readonly string[]): Promise<number> {
   if (values.port !== undefined) {
     port = Number(values.port);
     if (!Number.isInteger(port) || port < 0 || port > 65535) {
-      process.stderr.write("wqf dev: --port must be an integer between 0 and 65535\n");
+      process.stderr.write(
+        formatCliError("dev", `--port must be an integer between 0 and 65535`, errorStyle(args)),
+      );
       return 1;
     }
   }
@@ -203,6 +249,7 @@ async function runDevCommand(args: readonly string[]): Promise<number> {
     basePath: values.base,
     port,
     allowExternalResources: values["allow-external-resources"],
+    style: stylerFor(process.stderr, values["no-color"]),
   });
 }
 
@@ -217,7 +264,13 @@ function runInitCommand(args: readonly string[]): number {
       },
     });
   } catch (error) {
-    process.stderr.write(`wqf init: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(
+      formatCliError(
+        "init",
+        `${error instanceof Error ? error.message : String(error)}`,
+        errorStyle(args),
+      ),
+    );
     return 1;
   }
 
@@ -244,11 +297,18 @@ function runImportCommand(args: readonly string[]): number {
         output: { type: "string", short: "o" },
         title: { type: "string" },
         id: { type: "string" },
+        "no-color": { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
   } catch (error) {
-    process.stderr.write(`wqf import: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(
+      formatCliError(
+        "import",
+        `${error instanceof Error ? error.message : String(error)}`,
+        errorStyle(args),
+      ),
+    );
     return 1;
   }
 
@@ -264,7 +324,7 @@ function runImportCommand(args: readonly string[]): number {
   }
   const to = values.to;
   if (to !== undefined && to !== "json" && to !== "md") {
-    process.stderr.write('wqf import: --to must be "json" or "md"\n');
+    process.stderr.write(formatCliError("import", `--to must be "json" or "md"`, errorStyle(args)));
     return 1;
   }
   return runImport(input, {
@@ -272,6 +332,7 @@ function runImportCommand(args: readonly string[]): number {
     output: values.output,
     title: values.title,
     id: values.id,
+    style: stylerFor(process.stderr, values["no-color"]),
   });
 }
 
@@ -284,11 +345,18 @@ async function runExportCommand(args: readonly string[]): Promise<number> {
       options: {
         format: { type: "string", short: "f" },
         output: { type: "string", short: "o" },
+        "no-color": { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
   } catch (error) {
-    process.stderr.write(`wqf export: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(
+      formatCliError(
+        "export",
+        `${error instanceof Error ? error.message : String(error)}`,
+        errorStyle(args),
+      ),
+    );
     return 1;
   }
 
@@ -304,10 +372,20 @@ async function runExportCommand(args: readonly string[]): Promise<number> {
   }
   const format = values.format;
   if (format !== "csv" && format !== "qti" && format !== "scorm") {
-    process.stderr.write('wqf export: --format is required and must be "csv", "qti", or "scorm"\n');
+    process.stderr.write(
+      formatCliError(
+        "export",
+        `--format is required and must be "csv", "qti", or "scorm"`,
+        errorStyle(args),
+      ),
+    );
     return 1;
   }
-  return runExport(input, { format, output: values.output });
+  return runExport(input, {
+    format,
+    output: values.output,
+    style: stylerFor(process.stderr, values["no-color"]),
+  });
 }
 
 /** Dispatches a CLI invocation and returns the process exit code. */
@@ -340,7 +418,9 @@ async function main(argv: readonly string[]): Promise<number> {
     case "init":
       return runInitCommand(argv.slice(1));
     default:
-      process.stderr.write(`wqf: unknown command "${command}".\n\n${USAGE}`);
+      process.stderr.write(
+        `${errorStyle(argv).error("wqf:")} unknown command "${command}".\n\n${USAGE}`,
+      );
       return 1;
   }
 }

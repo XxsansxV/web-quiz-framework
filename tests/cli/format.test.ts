@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { stripVTControlCharacters } from "node:util";
 import { createStyler, plainStyler } from "../../src/cli/style";
-import { formatDiagnosticStyled } from "../../src/cli/format";
+import { formatCliError, formatDiagnosticStyled } from "../../src/cli/format";
 import type { Diagnostic } from "../../src/parsers/diagnostics";
 import { formatDiagnostic } from "../../src/parsers/diagnostics";
 
@@ -64,5 +64,22 @@ describe("formatDiagnosticStyled", () => {
   });
   it("should contain (\\u001b[) with color on and severity: error", () => {
     expect(formatDiagnosticStyled(d, createStyler(true))).toContain("\u001b[");
+  });
+});
+
+describe("formatCliError", () => {
+  it("renders a prefixed, newline-terminated line without a styler", () => {
+    expect(formatCliError("build", "boom", plainStyler)).toBe("wqf build: boom\n");
+  });
+
+  it("keeps the visible text unchanged when styled", () => {
+    const out = formatCliError("build", "boom", createStyler(true));
+    expect(stripVTControlCharacters(out)).toBe("wqf build: boom\n");
+  });
+
+  it("colors only the prefix, leaving the message and newline outside the style", () => {
+    const out = formatCliError("build", "boom", createStyler(true));
+    expect(out).toContain("\u001b[");
+    expect(out.endsWith(" boom\n")).toBe(true);
   });
 });
