@@ -7,6 +7,7 @@ import { runExport } from "./commands/export";
 import { runImport } from "./commands/import";
 import { runInit } from "./commands/init";
 import { runValidate, runValidateSite } from "./commands/validate";
+import { stylerFor } from "./style";
 import { VERSION } from "./version";
 
 const USAGE = `wqf - web-quiz-framework CLI
@@ -29,7 +30,7 @@ Options:
 `;
 
 const VALIDATE_USAGE =
-  "Usage: wqf validate [paths...] [--format text|json] [-c quiz.config.json] [--allow-external-resources]\n" +
+  "Usage: wqf validate [paths...] [--format text|json] [-c quiz.config.json] [--allow-external-resources] [--no-color]\n" +
   "With paths, checks those quiz files. Without paths, checks the whole site like wqf build, without writing it.";
 const CONVERT_USAGE = "Usage: wqf convert <input> --to json|md [-o <output>]";
 const BUILD_USAGE =
@@ -49,6 +50,7 @@ async function runValidateCommand(args: readonly string[]): Promise<number> {
         format: { type: "string", short: "f", default: "text" },
         config: { type: "string", short: "c" },
         "allow-external-resources": { type: "boolean", default: false },
+        "no-color": { type: "boolean", default: false },
         help: { type: "boolean", short: "h", default: false },
       },
     });
@@ -68,11 +70,13 @@ async function runValidateCommand(args: readonly string[]): Promise<number> {
     process.stderr.write('wqf validate: --format must be "text" or "json"\n');
     return 1;
   }
+  const style = stylerFor(process.stdout, values["no-color"]);
   if (positionals.length === 0) {
     return runValidateSite({
       format: values.format,
       configPath: values.config,
       allowExternalResources: values["allow-external-resources"],
+      style: style,
     });
   }
   if (values.config !== undefined || values["allow-external-resources"]) {
@@ -82,7 +86,7 @@ async function runValidateCommand(args: readonly string[]): Promise<number> {
     return 1;
   }
 
-  return runValidate(positionals, { format: values.format });
+  return runValidate(positionals, { format: values.format, style: style });
 }
 
 function runConvertCommand(args: readonly string[]): number {

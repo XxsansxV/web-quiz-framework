@@ -55,3 +55,15 @@ export function createStyler(useColor: boolean): Styler {
     success: (text) => styleText(FORMATS.success, text, { validateStream: false }),
   };
 }
+
+export interface StyleStream {
+  isTTY?: boolean | undefined;
+}
+
+export function stylerFor(
+  stream: StyleStream,
+  noColorFlag: boolean,
+  env: Record<string, string | undefined> = process.env,
+): Styler {
+  return createStyler(shouldUseColor({ isTTY: stream.isTTY, noColorFlag, env }));
+}

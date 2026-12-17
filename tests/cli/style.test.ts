@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { stripVTControlCharacters } from "node:util";
-import { createStyler, plainStyler, shouldUseColor } from "../../src/cli/style";
+import { createStyler, plainStyler, shouldUseColor, stylerFor } from "../../src/cli/style";
 
 const base = { noColorFlag: false, env: {}, isTTY: true };
 
@@ -45,5 +45,32 @@ describe("createStyler", () => {
     const out = createStyler(true).error("boom");
     expect(out).not.toBe("boom");
     expect(stripVTControlCharacters(out)).toBe("boom");
+  });
+});
+
+describe("stylerFor", () => {
+  it("colors a TTY stream", () => {
+    const style = stylerFor({ isTTY: true }, false, {});
+    expect(style.error("x")).not.toBe("x");
+  });
+
+  it("is plain for a pipe", () => {
+    const style = stylerFor({ isTTY: false }, false, {});
+    expect(style).toBe(plainStyler);
+  });
+
+  it("--no-color wins in a TTY", () => {
+    const style = stylerFor({ isTTY: true }, true, {});
+    expect(style).toBe(plainStyler);
+  });
+
+  it("NO_COLOR env wins in a TTY", () => {
+    const style = stylerFor({ isTTY: true }, false, {NO_COLOR: "1"})
+    expect(style).toBe(plainStyler);
+  });
+
+  it("FORCE_COLOR=\"1\" colors a pipe", () => {
+    const style = stylerFor({ isTTY: false }, false, {FORCE_COLOR: "1"})
+    expect(style.error("x")).not.toBe("x");
   });
 });
