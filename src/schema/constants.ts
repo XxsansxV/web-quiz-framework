@@ -95,3 +95,9 @@ export function languageDirection(tag: string): "ltr" | "rtl" {
   }
   return RTL_LANGUAGES.has(language) ? "rtl" : "ltr";
 }
+
+/**
+ * Longest learner answer a short-answer `regexPattern` is tested against. Longer
+ * answers do not match: it bounds the work of a backtracking regex.
+ */
+export const MAX_REGEX_INPUT_LENGTH = 500;

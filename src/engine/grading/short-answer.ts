@@ -1,3 +1,4 @@
+import { MAX_REGEX_INPUT_LENGTH } from "../../schema/constants";
 import type { ShortAnswerQuestion } from "../../schema";
 import {
   gradeResult,
@@ -50,7 +51,7 @@ export function gradeShortAnswer(
   let matchedBy: GradeDetails["matchedBy"];
   if (accepted) {
     matchedBy = "accepted-answer";
-  } else if (question.regexPattern !== undefined) {
+  } else if (question.regexPattern !== undefined && normalized.length <= MAX_REGEX_INPUT_LENGTH) {
     try {
       const pattern = new RegExp(question.regexPattern, question.caseSensitive ? "" : "i");
       if (pattern.test(normalized)) {

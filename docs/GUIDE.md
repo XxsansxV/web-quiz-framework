@@ -557,6 +557,7 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 | `E_MEDIA_NOT_FOUND` | The relative image/audio/video path does not exist next to the quiz |
 | `W_UNKNOWN_CODE_LANGUAGE` | A code block's language isn't known to Shiki (check for typos); it is shown unhighlighted |
 | `W_UNANCHORED_REGEX` | A short-answer regex without `^...$` matches anywhere (`443` accepts `14435`); anchor it unless that's intended |
+| `E_UNSAFE_REGEX` | The short-answer regex could take so long on some answers that the page freezes, for example a repeated group with a repeat inside (`(a+)+`). Simplify it, or list the answers in `acceptedAnswers` instead (SCHEMA §4.4 lists the rules) |
 | `E_UNSUPPORTED_REGEX_FLAGS` | Markdown `/pattern/flags` supports no flags (case-insensitivity comes from `caseSensitive`) |
 | `E_CLOZE_BLANK_NOT_RENDERED` | A cloze `{{id}}` appears only inside code or math, so no input would be shown |
 | `E_MEDIA_OUTSIDE_ROOT` | Media paths must be relative and stay inside `quizzesDir` |
@@ -564,7 +565,7 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 | `E_POOL_UNKNOWN` | `settings.pools` names a pool that no question's `pool` uses (check the spelling and case) |
 | `E_POOL_TOO_SMALL` | `settings.pools` draws more questions than the pool has |
 | `E_INVALID_BASE_PATH` | `--base` must be a URL path such as `/my-repo/`, not a full URL (the config's `basePath` reports `E_INVALID_FORMAT` with the same message) |
-| `E_UNSAFE_OUT_DIR` | `outDir` would delete the project or an unrelated folder; pick an empty or dedicated folder |
+| `E_UNSAFE_OUT_DIR` | `outDir` would delete the project or an unrelated folder; pick an empty or dedicated folder. A folder is only replaced when it is empty or has the `.wqf-build` file an earlier `wqf build` left there |
 | `E_QUIZ_CUSTOM_CSS_OUTSIDE_ROOT` | A quiz's `customCss` must stay inside `quizzesDir` |
 | `E_UNKNOWN_FILTER` | A quiz's `filters` uses a key that `catalogFilters` in `quiz.config.json` doesn't declare (check the spelling, or declare it) |
 | `E_UNKNOWN_FILTER_VALUE` | A quiz's filter value isn't in that filter's `values` list |

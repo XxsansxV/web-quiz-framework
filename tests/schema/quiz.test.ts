@@ -273,6 +273,12 @@ describe("short-answer question", () => {
   it("rejects an invalid regular expression", () => {
     const result = parseQuestion(validShortAnswer({ regexPattern: "(" }));
     expect(issueCodes(result)).toContain("E_INVALID_REGEX");
+    expect(issueCodes(result)).not.toContain("E_UNSAFE_REGEX");
+  });
+
+  it("rejects a regular expression that can backtrack catastrophically", () => {
+    const result = parseQuestion(validShortAnswer({ regexPattern: "^(a+)+$" }));
+    expect(issueCodes(result)).toContain("E_UNSAFE_REGEX");
   });
 });
 

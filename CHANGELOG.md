@@ -2,6 +2,24 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
+## Unreleased
+
+### Security
+
+- **`wqf build` only replaces an output folder that it made.** A non-empty `outDir` used to count as an earlier build when it had `index.html` and an `assets/` folder, which most static sites have, so pointing `outDir` at another site deleted it. Now only the `.wqf-build` marker that every build writes counts, and it must be a file. Otherwise the build stops with `E_UNSAFE_OUT_DIR` and names the missing marker.
+- **Short-answer regexes can't freeze the learner's browser.** A `regexPattern` such as `^(a+)+$` takes exponentially long on some answers (catastrophic backtracking). Patterns with the shapes that cause this are now an error, `E_UNSAFE_REGEX`: a repeated group containing a repeat or alternatives, backreferences, repeat counts above 100, more than 3 unbounded repeats, or more than 200 characters (SCHEMA §4.4). The grader also skips the regex for answers longer than 500 characters (an accepted answer still matches).
+- **A damaged saved attempt can't change which questions are asked.** Restoring progress used to keep any known question ids from the stored selection, so a partly corrupted or edited snapshot could drop questions, repeat them, or draw from a pool differently. The selection is a function of the attempt's seed, so it is now kept only when it equals what the seed produces, and rebuilt from the seed otherwise.
+
+### Tests
+
+- `tests/content/adversarial.test.ts` puts about 50 hostile payloads in every rich-text field of every question type: script and event handlers, `javascript:` and `data:` URLs in their encoded forms, SVG and MathML tricks (including mutation XSS), `<base>`/`<meta>`/`<link>`, overlaying styles, DOM clobbering, KaTeX `\href` and HTML extensions, and Shiki language names. It parses the output like a browser and checks the DOM twice, the second time after re-serializing it. It also checks that recursive KaTeX macros, deeply nested Markdown and HTML, and YAML alias bombs don't hang the build.
+- `tests/schema/regex-safety.test.ts` lists safe and unsafe patterns and times every allowed pattern on hostile input.
+
+### Upgrading
+
+- If `wqf build` reports `E_UNSAFE_OUT_DIR` for an output folder an older version built, delete that folder once (or empty it) and build again; builds write the marker from then on.
+- If `wqf validate` reports `E_UNSAFE_REGEX`, simplify the pattern (`^(\w+\s?)+$` becomes `^[\w\s]+$`) or list the answers in `acceptedAnswers`.
+
 ## 0.10.0 - 2026-12-16
 
 ### Changed

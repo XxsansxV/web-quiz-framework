@@ -357,6 +357,10 @@ export function serializeSession(state: SessionState): string {
   return JSON.stringify(state);
 }
 
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, index) => id === b[index]);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -470,13 +474,15 @@ export function restoreSession(
     ? snapshot["checkedQuestionIds"].filter((questionId) => questionTypes.has(questionId))
     : [];
   const seed = typeof snapshot["seed"] === "string" ? snapshot["seed"] : "";
-  const restoredSelection = isStringArray(snapshot["selectedQuestionIds"])
-    ? snapshot["selectedQuestionIds"].filter((questionId) => questionTypes.has(questionId))
-    : [];
+  // The selection is a pure function of the seed (pool draw and shuffle), so a
+  // snapshot is trusted only when it matches that exactly. A partial, reordered,
+  // duplicated, or foreign list is replaced instead of patched.
+  const expectedSelection = attemptQuestionIds(quiz, seed);
   const selectedQuestionIds =
-    restoredSelection.length > 0
-      ? restoredSelection
-      : quiz.questions.map((question) => question.id);
+    isStringArray(snapshot["selectedQuestionIds"]) &&
+    sameIds(snapshot["selectedQuestionIds"], expectedSelection)
+      ? snapshot["selectedQuestionIds"]
+      : expectedSelection;
   const results = parseResults(snapshot["results"], questionTypes);
   const integrity = parseIntegrityLog(snapshot["integrity"]);
   const requestedIndex =

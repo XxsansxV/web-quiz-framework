@@ -345,6 +345,13 @@ Reported in [BUG-HUNT-0.8.0.md](./BUG-HUNT-0.8.0.md) (reproductions and suggeste
 - [x] **B8. Some parser diagnostics have no location** (low) - `E_UNKNOWN_QUESTION_TYPE`, `E_UNEXPECTED_DIRECTIVE`, and similar print without `file:line:column`, though the heading's position is known. Pass node positions through `src/parsers/markdown.ts` (AGENTS.md §3 requires locations).
 - [x] **B9. `themeSeed` does nothing with other themes, silently** (low) - the seed applies only to `default`; with `minimal`, `vibrant`, or `classic` (site or quiz) the build succeeds with no effect. Warn when a seed is set but the theme won't use it.
 
+### Security review (2026-12-17)
+
+- [x] **S5. Output folder detection trusted any static site** (high, data loss) - `unsafeOutDirReason` (`src/generator/paths.ts`) accepted `index.html` + `assets/` as an earlier build, so `outDir` pointed at another site was deleted. **Fixed:** only the `.wqf-build` marker file counts.
+- [x] **S6. Short-answer regexes could backtrack catastrophically** (medium, denial of service in the learner's browser) - the schema only checked syntax. **Fixed:** `src/schema/regex-safety.ts` rejects the risky shapes (`E_UNSAFE_REGEX`), and the grader skips the regex for answers over `MAX_REGEX_INPUT_LENGTH` (500).
+- [x] **S7. Restored question selection was only filtered** (low, integrity) - `restoreSession` kept any known ids, so a damaged snapshot could drop, repeat, or swap questions. **Fixed:** the stored selection must equal what the seed produces, or it is rebuilt.
+- [x] **S8. Adversarial content tests** - `tests/content/adversarial.test.ts` (hostile payloads in every rich-text field, checked as a parsed DOM; build-hanging inputs).
+
 ### Phones and keyboards
 
 - [ ] **R10. Test on phones** - the browser tests run at desktop size, plus a few 375px checks. **First automated pass, 2026-12-14:** the whole suite under Playwright's Pixel 7 profile (touch, mobile viewport, Chromium): 26 pass, 13 fail, and every failure is a test written for the desktop layout, not a framework bug. On phones the question navigator, the catalog filters, and the docs search sit behind a button; matching uses a `<select>` per item; the sidebar progress label isn't shown; the Arabic layout check compares horizontal positions of fields that stack vertically; and the keyboard runs expect the shortcuts hint, which is hidden on touch-only devices. Still to do:

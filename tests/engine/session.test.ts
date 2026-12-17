@@ -242,6 +242,47 @@ describe("question pools", () => {
     );
   });
 
+  describe("restoring a damaged selection", () => {
+    const state = createSession(pooledQuiz, { contentHash: "hash", seed: "seed-1" });
+    const expected = state.selectedQuestionIds;
+    const drawn = expected.find((id) => id !== "always") ?? "";
+    const other = drawn === "p1" ? "p2" : "p1";
+
+    it.each<[string, unknown]>([
+      ["a partial list", [expected[0]]],
+      ["an empty list", []],
+      ["a reordered list", [...expected].reverse()],
+      ["a duplicated id", [...expected, expected[0]]],
+      ["an unknown id", [...expected, "ghost"]],
+      ["the other pool question", ["always", other]],
+      ["both pool questions", ["always", "p1", "p2"]],
+      ["non-strings", [1, 2]],
+      ["not an array", "always,p1"],
+    ])("rebuilds the selection from the seed for %s", (_label, selectedQuestionIds) => {
+      const restored = restoreSession(
+        { ...JSON.parse(serializeSession(state)), selectedQuestionIds },
+        pooledQuiz,
+        "hash",
+      );
+      expect(restored?.selectedQuestionIds).toEqual(expected);
+      expect(restored?.seed).toBe("seed-1");
+    });
+
+    it("keeps the index inside the rebuilt selection", () => {
+      const restored = restoreSession(
+        {
+          ...JSON.parse(serializeSession(state)),
+          selectedQuestionIds: ["always"],
+          currentQuestionIndex: 1,
+        },
+        pooledQuiz,
+        "hash",
+      );
+      expect(restored?.currentQuestionIndex).toBe(1);
+      expect(restored === undefined ? [] : sessionQuestions(restored, pooledQuiz)).toHaveLength(2);
+    });
+  });
+
   it("restores the same selection and re-draws on retry with a new seed", () => {
     const state = createSession(pooledQuiz, { contentHash: "hash", seed: "seed-1" });
     const restored = restoreSessionFromJson(serializeSession(state), pooledQuiz, "hash");

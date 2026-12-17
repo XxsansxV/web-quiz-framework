@@ -92,7 +92,7 @@ All source code lives in a single ESM TypeScript package under `src/` with stric
   - `deferred` mode (answer collection + full grading upon final submit)
   - Non-destructive mid-quiz mode toggling (preserves user draft answers and already-checked results)
   - Attempt-scoped question sets (pools), exam deadlines (`setDeadline` / `remainingSeconds`), score aggregation, percentage calculation, and pass/fail evaluation (`passingScore`).
-- Serializable session snapshot interface so `src/client/` can persist and restore progress cleanly in `localStorage`.
+- Serializable session snapshot interface so `src/client/` can persist and restore progress cleanly in `localStorage`. `restoreSession` treats a snapshot as untrusted: it keeps only well-formed answers for known questions, and keeps the stored question selection only when it equals the one the stored seed produces (the pool draw and shuffle are pure functions of the seed); anything else is rebuilt from the seed.
 - Grades are stored in the session as they arrive (`results`), from this engine or any other grader: `recordResult` (one checked question), `recordSubmission` (the whole attempt), and `sessionScore` (adds up stored grades using public data only). `checkQuestion` and `completeSession` are the local shortcuts built on them.
 
 #### Public data and answer key
@@ -361,7 +361,7 @@ Because quizzes are authored in Markdown/JSON (potentially from external or LLM-
 Quiz files may come from untrusted sources, so the build never reads or publishes files outside the project:
 - Media and per-quiz `customCss` must resolve inside `quizzesDir`; per-quiz and site `customCss` must be `.css` files.
 - **Files from other sites** (`src/generator/external.ts`): the content compiler collects remote media URLs (`src`, `poster`) instead of judging them, so cached compiles stay valid when the setting changes; the build checks them, every `url()`/`@import`/`image-set()` URL in site and per-quiz `customCss` (a small scanner that skips comments and strings), and remote font stylesheets against `externalResources` (`false` by default, `true`, or an origin list; `--allow-external-resources` overrides it). Anything not allowed fails with `E_EXTERNAL_RESOURCE`. `analyticsSnippet` is trusted owner code and is not checked.
-- `wqf build` deletes and recreates `outDir`. It refuses (`E_UNSAFE_OUT_DIR`) when `outDir` is the filesystem root or home directory, contains the working directory, config directory, or `quizzesDir`, or is a non-empty directory not created by an earlier build (marked with a `.wqf-build` file).
+- `wqf build` deletes and recreates `outDir`. It refuses (`E_UNSAFE_OUT_DIR`) when `outDir` is the filesystem root or home directory, contains the working directory, config directory, or `quizzesDir`, or is a non-empty directory not created by an earlier build. Only the `.wqf-build` marker file counts as proof of an earlier build: `index.html` and `assets/` are in every static site, so they are not enough.
 
 ### Client-Side Persistence (`localStorage`)
 Progress is stored locally per quiz under `wqf:progress:v1:<quizSlug>`. Every key below uses the `wqf:` prefix on sites served from `/`; sites under a sub-path use `wqf@<basePath>:` instead (e.g. `wqf@/my-repo/:progress:v1:<quizSlug>`), so two sites on one origin keep separate data and **Clear all local data** only clears its own site. The first visit to a sub-path site copies any older unscoped `wqf:` keys into its namespace (copied, not moved).

@@ -630,6 +630,33 @@ describe("buildSite", () => {
       expect(existsSync(join(dir, "dist", ".wqf-build"))).toBe(true);
       expect((await buildSite({ cwd: dir })).ok).toBe(true);
     });
+
+    it("refuses another static site that has index.html and assets/ but no marker", async () => {
+      writeWorkspace(dir);
+      mkdirSync(join(dir, "dist", "assets"), { recursive: true });
+      writeFileSync(join(dir, "dist", "index.html"), "<h1>My portfolio</h1>");
+      writeFileSync(join(dir, "dist", "assets", "photo.jpg"), "irreplaceable");
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      expect(result.diagnostics[0]?.code).toBe("E_UNSAFE_OUT_DIR");
+      expect(result.diagnostics[0]?.message).toContain(".wqf-build");
+      expect(readFileSync(join(dir, "dist", "assets", "photo.jpg"), "utf8")).toBe("irreplaceable");
+    });
+
+    it("refuses a directory whose marker is not a regular file", async () => {
+      writeWorkspace(dir);
+      mkdirSync(join(dir, "dist", ".wqf-build"), { recursive: true });
+      writeFileSync(join(dir, "dist", "keep.txt"), "important");
+      const result = await buildSite({ cwd: dir });
+      expect(result.diagnostics[0]?.code).toBe("E_UNSAFE_OUT_DIR");
+      expect(existsSync(join(dir, "dist", "keep.txt"))).toBe(true);
+    });
+
+    it("builds into an empty existing directory", async () => {
+      writeWorkspace(dir);
+      mkdirSync(join(dir, "dist"));
+      expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    });
   });
 
   describe("per-quiz customCss safety", () => {

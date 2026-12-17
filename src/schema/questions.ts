@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { QUESTION_ID_PATTERN, QUESTION_TYPES } from "./constants";
+import { unsafeRegexReason } from "./regex-safety";
 
 export { QUESTION_ID_PATTERN, QUESTION_TYPES } from "./constants";
 export type { QuestionType } from "./constants";
@@ -147,14 +148,25 @@ export const ShortAnswerQuestionSchema = BaseQuestionSchema.extend({
     });
   }
   if (question.regexPattern !== undefined) {
+    let valid = true;
     try {
       new RegExp(question.regexPattern);
     } catch (error) {
+      valid = false;
       ctx.addIssue({
         code: "custom",
         path: ["regexPattern"],
         message: `Invalid regular expression: ${error instanceof Error ? error.message : String(error)}`,
         params: { diagnosticCode: "E_INVALID_REGEX" },
+      });
+    }
+    const unsafe = valid ? unsafeRegexReason(question.regexPattern) : undefined;
+    if (unsafe !== undefined) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["regexPattern"],
+        message: `Unsafe regular expression: ${unsafe}. A pattern like this can freeze the learner's browser; simplify it or list the accepted answers instead`,
+        params: { diagnosticCode: "E_UNSAFE_REGEX" },
       });
     }
   }

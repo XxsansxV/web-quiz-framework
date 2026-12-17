@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_REGEX_INPUT_LENGTH } from "../../src/schema/constants";
 import {
   gradeCloze,
   gradeLongAnswer,
@@ -299,6 +300,21 @@ describe("gradeShortAnswer", () => {
     expect(gradeShortAnswer(question, { type: "short-answer", text: "content type" }).points).toBe(
       1,
     );
+  });
+
+  it("does not run the regex on answers longer than MAX_REGEX_INPUT_LENGTH", () => {
+    const question = shortAnswer({ acceptedAnswers: [], regexPattern: "^a+$" });
+    const fits = "a".repeat(MAX_REGEX_INPUT_LENGTH);
+    expect(gradeShortAnswer(question, { type: "short-answer", text: fits }).status).toBe("correct");
+    expect(gradeShortAnswer(question, { type: "short-answer", text: `${fits}a` }).status).toBe(
+      "incorrect",
+    );
+  });
+
+  it("still accepts a listed answer longer than the regex input cap", () => {
+    const long = "x".repeat(MAX_REGEX_INPUT_LENGTH + 10);
+    const question = shortAnswer({ acceptedAnswers: [long], regexPattern: "^y$" });
+    expect(gradeShortAnswer(question, { type: "short-answer", text: long }).status).toBe("correct");
   });
 
   it("matches the regex case-insensitively unless caseSensitive", () => {

@@ -180,7 +180,7 @@ Free-text single-line input validated against accepted strings and/or a regular 
 
 - **Fields**:
   - `acceptedAnswers`: `string[]` — Array of non-empty accepted answers (at least 1 required unless `regexPattern` is provided).
-  - `regexPattern`: `string` (optional) — Valid JS `RegExp` source string compiled at validation time (invalid regex fails schema validation).
+  - `regexPattern`: `string` (optional) — Valid JS `RegExp` source string compiled at validation time (invalid regex fails schema validation with `E_INVALID_REGEX`). Patterns that can backtrack catastrophically and freeze the learner's browser fail with `E_UNSAFE_REGEX`: longer than 200 characters, a repeated group that itself contains a repeat or alternatives (`(a+)+`, `(\w+\s?)*`, `(a|aa)+`), backreferences (`\1`, `\k<name>`), a repeat count above 100 (`a{1000}`), or more than 3 unbounded repeats (`*`, `+`, `{n,}`). Groups repeated a fixed number of times (`(ab){3}`), optional groups (`(-[a-z]+)?`), and alternatives that aren't repeated (`^(yes|no)$`) are fine.
   - `caseSensitive`: `boolean` (default `false`).
   - `trimWhitespace`: `boolean` (default `true`).
   - `normalizeWhitespace`: `boolean` (default `true` — collapses internal runs of whitespace to a single space).
@@ -189,6 +189,7 @@ Free-text single-line input validated against accepted strings and/or a regular 
   - Input $x$ is optionally trimmed and whitespace-collapsed, then lowercased if `caseSensitive === false`.
   - Each `acceptedAnswers` entry undergoes the exact same normalization.
   - Matches if normalized $x$ equals any normalized accepted answer, OR matches `new RegExp(regexPattern, caseSensitive ? "" : "i")` (tested on trimmed/normalized input).
+  - The regex is only tested on normalized answers of at most 500 characters (`MAX_REGEX_INPUT_LENGTH`); a longer answer can still match an accepted answer, but never the regex.
   - The regex matches **anywhere** in the answer (`RegExp.test`), so `443` also accepts `14435`. Anchor patterns with `^...$` to require a full match (e.g. `^(443|https)$`); `wqf validate` warns `W_UNANCHORED_REGEX` otherwise.
   - Score: `matched ? points : 0`.
 
@@ -554,7 +555,7 @@ Key cross-field invariants enforced by Zod `.superRefine()`:
 2. Unique `option.id` / `item.id` / `pair.id` / `rubric[].id` / `blank.id` within a question.
 3. `single-choice`: `correctOptionId` exists in `options`.
 4. `multi-select`: `correctOptionIds` is non-empty, unique, and every ID exists in `options`.
-5. `short-answer`: at least one of non-empty `acceptedAnswers` or valid `regexPattern`.
+5. `short-answer`: at least one of non-empty `acceptedAnswers` or valid `regexPattern`; a `regexPattern` must also pass the backtracking checks in §4.4 (`E_UNSAFE_REGEX`).
 6. `long-answer`: when `rubric` is provided, `sum(rubric[].points) === question.points`; when `gradingMode === "keyword"`, `keywords` is non-empty; `maxWords >= minWords`.
 7. `ordering`: `items.length >= 2`; if `correctOrder` is given, it must be an exact permutation of `items[].id`.
 8. `matching`: `pairs.length >= 2`; `pairs[].right` and `distractors[]` contain no ambiguous duplicate values.

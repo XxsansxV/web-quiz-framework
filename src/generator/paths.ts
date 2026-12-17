@@ -1,6 +1,6 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { parse, resolve } from "node:path";
+import { join, parse, resolve } from "node:path";
 import { isInsideDirectory } from "../content";
 
 /** Normalizes a base path to a leading and trailing slash (`/` or `/repo/`). */
@@ -49,12 +49,13 @@ export function unsafeOutDirReason(
   if (!existsSync(outDir)) {
     return undefined;
   }
-  const entries = readdirSync(outDir);
-  const previousBuild =
-    entries.includes(BUILD_MARKER) ||
-    (entries.includes("index.html") && entries.includes("assets"));
-  if (entries.length > 0 && !previousBuild) {
-    return "it is not empty and was not created by wqf build";
+  // Only the marker counts. `index.html` plus `assets/` is what any static site
+  // has, so it says nothing about who made the directory. The marker must be a
+  // real file: a directory or symlink of that name proves nothing.
+  const marker = lstatSync(join(outDir, BUILD_MARKER), { throwIfNoEntry: false });
+  const previousBuild = marker?.isFile() === true;
+  if (!previousBuild && readdirSync(outDir).length > 0) {
+    return "it is not empty and was not created by wqf build (it has no .wqf-build marker)";
   }
   return undefined;
 }
