@@ -45,7 +45,7 @@
     "./package.json": "./package.json"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "bin": {
     "web-quiz-framework": "./bin/cli/index.js",
