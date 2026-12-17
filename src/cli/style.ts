@@ -25,7 +25,7 @@ export function shouldUseColor(inputs: ColorInputs): boolean {
   return false;
 }
 
-export type StyleRole = "error" | "warning" | "path" | "dim";
+export type StyleRole = "error" | "warning" | "path" | "dim" | "success";
 
 export type Styler = Record<StyleRole, (text: string) => string>;
 
@@ -34,6 +34,7 @@ const FORMATS = {
   warning: "yellow",
   path: "cyan",
   dim: "dim",
+  success: "green",
 } as const;
 
 export const plainStyler: Styler = {
@@ -41,6 +42,7 @@ export const plainStyler: Styler = {
   warning: (text) => text,
   path: (text) => text,
   dim: (text) => text,
+  success: (text) => text,
 };
 
 export function createStyler(useColor: boolean): Styler {
@@ -50,5 +52,6 @@ export function createStyler(useColor: boolean): Styler {
     warning: (text) => styleText(FORMATS.warning, text, { validateStream: false }),
     path: (text) => styleText(FORMATS.path, text, { validateStream: false }),
     dim: (text) => styleText(FORMATS.dim, text, { validateStream: false }),
+    success: (text) => styleText(FORMATS.success, text, { validateStream: false }),
   };
 }
