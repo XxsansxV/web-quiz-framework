@@ -15,7 +15,8 @@ A schema-driven static quiz site generator and client-side assessment framework.
 ![The catalog page of the example site: a search box, category, difficulty, and tag filters, and three quiz cards with cover images, metadata, tags, and Start quiz buttons](./docs/images/catalog.png)
 
 ## AI Usage and Security Disclaimers
-Outside of the idea and the direction, everything in this repo is entirely AI. This includes the code, docs, as well as most of the architecture. All of the functionality do get tested by me (the maintainer at this time, XxsansxV). But, I do not guarantee safety or bug-freeness in this code, and therefore do not recommend the usage of this framework for critical infrastructure.
+Outside of the idea and the direction, almost everything in this repo is made with AI Agents. This includes the code, docs, as well as most of the architecture. All of the functionality do get tested by me (the maintainer at this time, XxsansxV). But, I do not guarantee safety or bug-freeness in this code, and therefore do not recommend the usage of this framework for critical infrastructure.
+Though, there were several commits entirely written by me (like this README edit, duh; cli color wiring; testing).
 
 Use at your own risk; this software gives no guarantee.
 
