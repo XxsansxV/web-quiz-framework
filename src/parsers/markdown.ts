@@ -38,7 +38,7 @@ const parseProcessor = unified()
   .use(remarkGfm)
   .use(remarkDirective);
 
-const stringifyProcessor = unified().use(remarkStringify).use(remarkGfm);
+const stringifyProcessor = unified().use(remarkStringify).use(remarkGfm).use(remarkDirective);
 
 /** Directives that may appear directly inside a question block. */
 const QUESTION_DIRECTIVES = new Set([
