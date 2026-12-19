@@ -143,7 +143,7 @@ describe("parseQuizMarkdown", () => {
     if (result.ok) {
       expect(result.quiz.intro).toContain(":::note");
       expect(result.quiz.intro).toContain("Remember: this counts.");
-    };
+    }
   });
 
   it("reports an unexpected directive for the question type", () => {
