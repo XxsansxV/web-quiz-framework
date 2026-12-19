@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_REGEX_PATTERN_LENGTH,
   MAX_REPEAT_COUNT,
+  MAX_VARIABLE_REPEATS,
   unsafeRegexReason,
 } from "../../src/schema/regex-safety";
 import { MAX_REGEX_INPUT_LENGTH } from "../../src/schema/constants";
@@ -50,6 +51,13 @@ const UNSAFE: readonly [string, RegExp][] = [
   ["^.*.*.*.*$", /unbounded/],
   ["^a+b+c+d+$", /unbounded/],
   ["a".repeat(MAX_REGEX_PATTERN_LENGTH + 1), /longer than/],
+  ["^" + "a?".repeat(30) + "a{30}$", /variable/],
+  ["^" + "a{0,1}".repeat(30) + "$", /variable/],
+  ["^" + "a??".repeat(20) + "$", /variable/],
+  ["^" + "a{0,100}".repeat(4) + "b$", /variable/],
+  ["^" + "(a?)".repeat(30) + "$", /variable/],
+  ["^" + "(a|aa)?".repeat(20) + "b$", /alternatives/],
+  ["^" + "(a|aa)".repeat(25) + "b$", /alternatives/],
 ];
 
 describe("unsafeRegexReason", () => {
@@ -65,6 +73,11 @@ describe("unsafeRegexReason", () => {
   it(`allows repeat counts up to ${MAX_REPEAT_COUNT}`, () => {
     expect(unsafeRegexReason(`^a{${MAX_REPEAT_COUNT}}$`)).toBeUndefined();
     expect(unsafeRegexReason(`^a{${MAX_REPEAT_COUNT + 1}}$`)).toBeDefined();
+  });
+
+  it(`allows up to ${MAX_VARIABLE_REPEATS} variable repeats`, () => {
+    expect(unsafeRegexReason("^[a-z]+(?:-[a-z]+)?$")).toBeUndefined();
+    expect(unsafeRegexReason("^" + "a?".repeat(MAX_VARIABLE_REPEATS + 1) + "$")).toBeDefined();
   });
 
   it("ignores quantifier characters inside classes and escapes", () => {

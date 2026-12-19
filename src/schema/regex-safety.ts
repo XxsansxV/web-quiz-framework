@@ -14,6 +14,12 @@ export const MAX_REGEX_PATTERN_LENGTH = 200;
 /** Most unbounded repeats (`*`, `+`, `{n,}`) in one pattern: `.*a.*b.*c` is already cubic. */
 export const MAX_UNBOUNDED_REPEATS = 3;
 
+/** Most variable repeats (`*`, `+`, `?`, `{n,m}` with n<m) in one pattern: flat sequences like `a?a?a?` backtrack exponentially. */
+export const MAX_VARIABLE_REPEATS = 3;
+
+/** Most groups directly containing alternatives: `(a|aa)(a|aa)...` in sequence backtracks exponentially even unquantified. */
+export const MAX_ALTERNATION_GROUPS = 3;
+
 /** Largest count in `{n}`, `{n,}` or `{n,m}`. */
 export const MAX_REPEAT_COUNT = 100;
 
@@ -21,6 +27,8 @@ interface Group {
   /** A quantifier other than a fixed `{n}` occurs inside it. */
   variable: boolean;
   alternation: boolean;
+  /** A `|` was seen at this group's own level. */
+  ownAlternation: boolean;
 }
 
 interface Quantifier {
@@ -76,6 +84,8 @@ export function unsafeRegexReason(pattern: string): string | undefined {
   }
   const stack: Group[] = [];
   let unbounded = 0;
+  let alternationGroups = 0;
+  let variableRepeats = 0;
   let i = 0;
   while (i < pattern.length) {
     const char = pattern[i] as string;
@@ -93,7 +103,7 @@ export function unsafeRegexReason(pattern: string): string | undefined {
       }
       i += 1;
     } else if (char === "(") {
-      stack.push({ variable: false, alternation: false });
+      stack.push({ variable: false, alternation: false, ownAlternation: false });
       i += 1;
       if (pattern[i] === "?") {
         // Skip the marker, not the body: `(?:`, `(?=`, `(?!`, `(?<=`, `(?<!`, `(?<name>`.
@@ -115,11 +125,18 @@ export function unsafeRegexReason(pattern: string): string | undefined {
         parent.variable ||= closed.variable;
         parent.alternation ||= closed.alternation;
       }
+      if (closed?.ownAlternation === true) {
+        alternationGroups += 1;
+        if (alternationGroups > MAX_ALTERNATION_GROUPS) {
+          return `it has more than ${MAX_ALTERNATION_GROUPS} groups containing alternatives, such as (a|aa)(a|aa)(a|aa)(a|aa)`;
+        }
+      }
       i += 1;
     } else if (char === "|") {
       const group = stack[stack.length - 1];
       if (group !== undefined) {
         group.alternation = true;
+        group.ownAlternation = true;
       }
       i += 1;
       continue;
@@ -146,6 +163,10 @@ export function unsafeRegexReason(pattern: string): string | undefined {
       }
     }
     if (quantifier.variable) {
+      variableRepeats += 1;
+      if (variableRepeats > MAX_VARIABLE_REPEATS) {
+        return `it has more than ${MAX_VARIABLE_REPEATS} variable repeats (*, +, ?, {n,m} with n<m)`;
+      }
       for (const group of stack) {
         group.variable = true;
       }
