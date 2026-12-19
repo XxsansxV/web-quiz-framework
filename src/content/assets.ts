@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, extname, isAbsolute, relative, resolve, sep } from "node:path";
-import type { Root, RootContent } from "hast";
+import { fromHtml } from "hast-util-from-html";
+import type { ElementContent, Root, RootContent } from "hast";
 
 /** A local media file that the generator must copy into the output directory. */
 export interface MediaAsset {
@@ -103,6 +104,70 @@ export function isInsideDirectory(root: string, path: string): boolean {
   return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 }
 
+/** Elements that execute script or embed HTML when an SVG is opened as a document. */
+const ACTIVE_SVG_TAGS = new Set(["script", "handler", "foreignobject"]);
+/** Attributes (parser-normalized, lowercased) whose value is a URL */
+const SVG_URL_ATTRIBUTES = new Set(["href", "xlinkhref", "src"]);
+
+function isUnsafeSvgUrl(value: unknown): boolean {
+  if (typeof value !== "string") {
+    return false;
+  }
+  // Browsers ignore whitespace/control characters inside a scheme (see tests/content/adversarial.test.ts).
+  const compact = [...value]
+    .filter((char) => char.charCodeAt(0) > 0x20)
+    .join("")
+    .toLowerCase();
+  return (
+    compact.startsWith("javascript:") ||
+    compact.startsWith("vbscript:") ||
+    compact.startsWith("data:text/html")
+  );
+}
+
+/** What active content `node` contains, in plain words, or undefined with clean. */
+function findActiveSvgContent(node: Root | RootContent | ElementContent): string | undefined {
+  if (node.type === "element") {
+    const tag = node.tagName.toLowerCase();
+    if (ACTIVE_SVG_TAGS.has(tag)) {
+      return `a <${node.tagName}> element`;
+    }
+    for (const [name, value] of Object.entries(node.properties)) {
+      const attribute = name.toLowerCase().replace(":", "");
+      if (attribute.startsWith("on")) {
+        return `an event handler attribute "${name}" on <${node.tagName}>`;
+      }
+      // <set>/<animate> can rewrite an href (e.g. to a javascript: URL), so check their target values too.
+      const animationTarget =
+        (tag === "set" || tag.startsWith("animate")) &&
+        (attribute === "to" || attribute === "from" || attribute === "values");
+      if ((SVG_URL_ATTRIBUTES.has(attribute) || animationTarget) && isUnsafeSvgUrl(value)) {
+        return `an unsafe URL in attribute "${name}" on <${node.tagName}>`;
+      }
+    }
+  }
+  if ("children" in node) {
+    for (const child of node.children) {
+      const found = findActiveSvgContent(child);
+      if (found !== undefined) {
+        return found;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** why an `.svg` file is unsafe to publish, or undefined when it is clean. */
+function svgActiveContentReason(content: string): string | undefined {
+  let tree: Root;
+  try {
+    tree = fromHtml(content, { fragment: true });
+  } catch {
+    return "it could not be parsed";
+  }
+  return findActiveSvgContent(tree);
+}
+
 type MediaElement = Extract<RootContent, { type: "element" }>;
 
 /**
@@ -186,6 +251,19 @@ function resolveMediaUrl(
   let targetName = basename(
     options.assets.find((asset) => asset.sourcePath === absolute)?.targetPath ?? "",
   );
+
+  if (extname(absolute).toLowerCase() === ".svg") {
+    const reason = svgActiveContentReason(readFileSync(absolute, "utf8"));
+    if (reason !== undefined) {
+      options.issues.push({
+        code: "E_MEDIA_UNSAFE_SVG",
+        message: `SVG image "${src}" contains active content (${reason}). Remove the script, event handler, or unsafe link from the SVG file.`,
+        path: `media:${src}`,
+      });
+      return undefined;
+    }
+  }
+
   if (targetName === "") {
     const hash = createHash("sha256").update(readFileSync(absolute)).digest("hex").slice(0, 8);
     const safeName = basename(absolute).replace(/[^a-zA-Z0-9._-]/g, "-");

@@ -176,6 +176,16 @@ describe("compileQuiz", () => {
   ])("rejects an SVG file containing %s", async (_label, svg) => {
     writeFileSync(join(dir, "evil.svg"), svg);
     const result = await compileQuiz(quizWithPrompt("![evilsvg](./evil.svg)"), { sourceDir: dir });
+    expect(result.issues.map((issue) => issue.code)).toEqual(["E_MEDIA_UNSAFE_SVG"]);
+    expect(result.assets).toEqual([]);
+  });
+
+  it("accepts a clean SVG file with a style block", async () => {
+    writeFileSync(
+      join(dir, "clean.svg"),
+      '<svg xmlns="http://www.w3.org/2000/svg"><style>rect{fill:red}</style><rect width="10" height="10"/></svg>',
+    );
+    const result = await compileQuiz(quizWithPrompt("![clean](./clean.svg)"), { sourceDir: dir });
     expect(result.issues).toEqual([]);
     expect(result.assets).toHaveLength(1);
     expect(result.assets[0]?.targetPath).toMatch(/clean\.svg$/);

@@ -586,6 +586,7 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 | `E_CLOZE_BLANK_NOT_RENDERED` | A cloze `{{id}}` appears only inside code or math, so no input would be shown |
 | `E_MEDIA_OUTSIDE_ROOT` | Media paths must be relative and stay inside `quizzesDir` |
 | `E_MEDIA_TYPE` | Only image, audio, video, and `.vtt` files can be embedded |
+| `E_MEDIA_UNSAFE_SVG` | An embedded `.svg` file contains a script, event handler, or unsafe link; remove the active content from the SVG |
 | `E_POOL_UNKNOWN` | `settings.pools` names a pool that no question's `pool` uses (check the spelling and case) |
 | `E_POOL_TOO_SMALL` | `settings.pools` draws more questions than the pool has |
 | `E_INVALID_BASE_PATH` | `--base` must be a URL path such as `/my-repo/`, not a full URL (the config's `basePath` reports `E_INVALID_FORMAT` with the same message) |
