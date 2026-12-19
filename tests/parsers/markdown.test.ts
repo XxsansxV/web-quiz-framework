@@ -121,6 +121,31 @@ describe("parseQuizMarkdown", () => {
     expect(diagnostic).toMatchObject({ line: 5, column: 1 });
   });
 
+  it("does not crash on a colon directive in the intro or with colons in text", () => {
+    const source = [
+      "---",
+      'schemaVersion: "1.0"',
+      "id: colon-quiz",
+      "title: Colon Quiz",
+      "description: Sometimes the smallest characters make the biggest crashes.",
+      "---",
+      "",
+      ":::note",
+      "Remember: this counts.",
+      ":::",
+      "",
+      "## Q1 {#q1 type=true-false answer=true}",
+      "",
+      "Is the sky: blue?",
+    ].join("\n");
+    const result = parseQuizMarkdown(source);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.quiz.intro).toContain(":::note");
+      expect(result.quiz.intro).toContain("Remember: this counts.");
+    };
+  });
+
   it("reports an unexpected directive for the question type", () => {
     const result = parseQuizMarkdown(
       "## Q {#q1 type=true-false}\n\nBody\n\n:::order\n1. A\n2. B\n:::",
