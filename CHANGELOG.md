@@ -9,6 +9,21 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 - **Search-engine output.** New config fields `siteUrl` (the site's origin), `socialImage`, and `alternates` (other-language versions of the site). With `siteUrl`, every page gets a canonical URL, `og:url`, `og:locale`, JSON-LD (`WebSite` and `Quiz`), and `hreflang` links; the build writes `sitemap.xml` (every quiz in every language version) and, for a site at `/`, `robots.txt`. `socialImage` adds `og:image` and `twitter:image` with a large Twitter card. New diagnostics: `E_SOCIAL_IMAGE_TYPE`, `E_SOCIAL_IMAGE_NOT_FOUND`, `E_SOCIAL_IMAGE_READ`. See GUIDE §8.5.
 - **Docs site SEO.** Every docs page has a meta description, canonical URL, Open Graph and Twitter tags, and JSON-LD, and the docs pages and API reference are added to the demo site's `sitemap.xml`. The docs home page title no longer repeats the project name. `scripts/build-docs.ts` takes `--site-url` and `--sitemap`.
 
+### Fixed
+
+- **Markdown quizzes with colon directives no longer crash the parser.** A directive like `:::note` in the intro once parsed into a directive node, but the Markdown stringifier had no directive plugin and threw `Cannot handle unknown node`. The stringifier now handles directives, so such content parses instead of crashing (or is reported through usual diagnostics).
+- **CSV exports escape `&`, `<` and `>` so Anki shows HTML tags literally.** Prompt and answer cells were written verbatim, so a prompt with `<h1>` or `<h2>` became actual headings in Anki. Cells now export `&lt;h1&gt;` and `&lt;h2&gt;` (GUIDE §10); Spreadsheet users see the entities for those characters.
+
+### Security
+
+- **SVG files containing active content are now rejected (`E_MEDIA_UNSAFE_SVG`).** Local `.svg` files were copied to the site as-is, so a `<script>`, event handler, unsafe links or `<foreignObject>` inside would execute when opened as a document on the site's origin. Builds now fail and copy nothing when an SVG file contains active content like them; clean SVGs, including ones with `<style>` are unaffected.
+- **the short-answer regex checks also rejects flat variable-repeat sequences (`E_UNSAFE_REGEX`),** This already caught nested repeats such as `(a+)+$` in 1.0.0, but a flat sequence like `a?a?a?...` or repeated alternatives like `(a|aa)(a|aa)...` still backtracked exponentially and could freeze a learner's browser. Patterns with more than 3 variable repeats in total, or more than 3 groups containing alternatives, are now rejected too (SCHEMA §4.4).
+
+### Upgrading
+
+- If a build reports `E_MEDIA_UNSAFE_SVG`, get rid of the active content (`<script>`s, event handlers, `<foreignObject>` elements) from the SVG (or use a raster image).
+- If `wqf validate` now reports `E_UNSAFE_REGEX` when it previously didn't, simplify the regex or list the answers in `acceptedAnswers` instead.
+
 ## 1.0.0 - 2026-12-19
 
 ### Added
