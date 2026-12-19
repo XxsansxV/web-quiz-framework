@@ -1037,7 +1037,10 @@ async function main(): Promise<void> {
 
   if (args.siteUrl !== undefined) {
     mkdirSync(join(outputDir, "images"), { recursive: true });
-    copyFileSync(join(root, "assets", "wqf-docs-og.png"), join(outputDir, "images", "wqf-docs-og.png"));
+    copyFileSync(
+      join(root, "assets", "wqf-docs-og.png"),
+      join(outputDir, "images", "wqf-docs-og.png"),
+    );
     writeSitemap(pages.map((page) => page.output));
   }
 
