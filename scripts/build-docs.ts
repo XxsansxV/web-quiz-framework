@@ -310,7 +310,7 @@ function renderSeoHead(page: Page): string {
   }
   if (args.siteUrl !== undefined) {
     const url = new URL(page.output, args.siteUrl).href;
-    const image = new URL("images/catalog.png", args.siteUrl).href;
+    const image = new URL("images/wqf-docs-og.png", args.siteUrl).href;
     const title = pageTitle(page);
     tags.push(
       `<link rel="canonical" href="${escapeHtml(url)}" />`,
@@ -1037,7 +1037,7 @@ async function main(): Promise<void> {
 
   if (args.siteUrl !== undefined) {
     mkdirSync(join(outputDir, "images"), { recursive: true });
-    copyFileSync(join(docsDir, "images", "catalog.png"), join(outputDir, "images", "catalog.png"));
+    copyFileSync(join(root, "assets", "wqf-docs-og.png"), join(outputDir, "images", "wqf-docs-og.png"));
     writeSitemap(pages.map((page) => page.output));
   }
 
