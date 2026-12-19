@@ -155,6 +155,32 @@ describe("compileQuiz", () => {
     expect(result.assets).toEqual([]);
   });
 
+  it.each([
+    ["a script elemetn", '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'],
+    [
+      "an uppercase SCRIPT element",
+      '<svg xmlns="http://www.w3.org/2000/svg"><SCRIPT>alert(1)</SCRIPT></svg>',
+    ],
+    [
+      "an event handler",
+      '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><circle r="1"/></svg>',
+    ],
+    [
+      "a javascript: link",
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><text>x</text></a></svg>',
+    ],
+    [
+      "a foreignObject",
+      '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject><body>hi</body></foreignObject></svg>',
+    ],
+  ])("rejects an SVG file containing %s", async (_label, svg) => {
+    writeFileSync(join(dir, "evil.svg"), svg);
+    const result = await compileQuiz(quizWithPrompt("![evilsvg](./evil.svg)"), { sourceDir: dir });
+    expect(result.issues).toEqual([]);
+    expect(result.assets).toHaveLength(1);
+    expect(result.assets[0]?.targetPath).toMatch(/clean\.svg$/);
+  });
+
   it("leaves absolute and remote URLs untouched", async () => {
     const quiz = quizWithPrompt(
       "![remote](https://example.com/a.png)\n\n![absolute](/assets/b.png)",
