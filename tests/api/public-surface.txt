@@ -1023,6 +1023,7 @@ type SiteConfig {
   basePath: string
   theme: "default" | "minimal" | "vibrant" | "classic"
   colorScheme: "auto" | "light" | "dark"
+  alternates: { locale: string; href: string; }[]
   footerLink: boolean
   footerLinks: { label: string; href: string; icon?: "github" | "npm" | "link" | undefined; }[]
   locale: string
@@ -1038,6 +1039,8 @@ type SiteConfig {
   customCss?: string | string[] | undefined
   favicon?: string | undefined
   logo?: string | undefined
+  siteUrl?: string | undefined
+  socialImage?: string | undefined
   footerText?: string | undefined
   analyticsSnippet?: string | undefined
 }
@@ -1054,6 +1057,9 @@ type SiteConfigInput {
   customCss?: string | string[] | undefined
   favicon?: string | undefined
   logo?: string | undefined
+  siteUrl?: string | undefined
+  socialImage?: string | undefined
+  alternates?: { locale: string; href: string; }[] | undefined
   footerText?: string | undefined
   footerLink?: boolean | undefined
   footerLinks?: { label: string; href: string; icon?: "github" | "npm" | "link" | undefined; }[] | undefined
@@ -1110,7 +1116,7 @@ runImportCommand: --to (-t) string, --output (-o) string, --title string, --id s
 runExportCommand: --format (-f) string, --output (-o) string, --no-color boolean, --help (-h) boolean
 
 ## Site config fields
-$schema, title, description, quizzesDir, outDir, basePath, theme, themeSeed, colorScheme, customCss, favicon, logo, footerText, footerLink, footerLinks, analyticsSnippet, locale, messages, includeSources, catalogProgress, catalogFilters, offline, externalResources, fonts
+$schema, title, description, quizzesDir, outDir, basePath, theme, themeSeed, colorScheme, customCss, favicon, logo, siteUrl, socialImage, alternates, footerText, footerLink, footerLinks, analyticsSnippet, locale, messages, includeSources, catalogProgress, catalogFilters, offline, externalResources, fonts
 
 ## Message keys
 catalog.all

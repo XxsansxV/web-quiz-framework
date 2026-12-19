@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { splitCompiledQuiz } from "../engine";
 import { localeDirection } from "./locales";
 import { generateM3SeedTokens, renderSeedThemeCss } from "./m3-seed";
+import type { PageSeo } from "./seo";
 import type { CompiledQuiz, SiteConfig } from "../schema";
 
 const FRAMEWORK_REPOSITORY = "https://github.com/XxsansxV/web-quiz-framework";
@@ -62,6 +63,7 @@ export interface CatalogPageOptions {
   /** Font files to preload (from the config's `fonts`). */
   fontPreloads?: readonly string[];
   faviconHref: string;
+  seo?: PageSeo;
   liveReload?: boolean;
 }
 
@@ -72,6 +74,7 @@ export interface QuizPageOptions {
   /** Font files to preload (from the config's `fonts`). */
   fontPreloads?: readonly string[];
   faviconHref: string;
+  seo?: PageSeo;
   liveReload?: boolean;
 }
 
@@ -125,6 +128,7 @@ interface DocumentOptions {
   themeColor: { light: string; dark: string };
   faviconHref: string;
   meta: MetaTag[];
+  seo?: PageSeo;
   body: string[];
   noscript?: string;
   /** Text of the "Skip to content" link targeting the app's `#wqf-main`. */
@@ -140,6 +144,30 @@ function renderMetaTags(meta: MetaTag[]): string {
         `    <meta ${tag.attribute}="${escapeHtml(tag.key)}" content="${escapeHtml(tag.content)}" />`,
     )
     .join("\n");
+}
+
+/** Canonical, `hreflang`, preview image, and JSON-LD tags (nothing without `siteUrl`). */
+function renderSeoTags(seo: PageSeo | undefined, locale: string): string {
+  if (seo === undefined) {
+    return "";
+  }
+  const tags = [
+    `<link rel="canonical" href="${escapeHtml(seo.canonical)}" />`,
+    `<meta property="og:url" content="${escapeHtml(seo.canonical)}" />`,
+    `<meta property="og:locale" content="${escapeHtml(locale.replace("-", "_"))}" />`,
+    ...seo.alternates.map(
+      (alternate) =>
+        `<link rel="alternate" hreflang="${escapeHtml(alternate.hreflang)}" href="${escapeHtml(alternate.href)}" />`,
+    ),
+    ...(seo.image === undefined
+      ? []
+      : [
+          `<meta property="og:image" content="${escapeHtml(seo.image)}" />`,
+          `<meta name="twitter:image" content="${escapeHtml(seo.image)}" />`,
+        ]),
+    `<script type="application/ld+json">${embedJson(seo.jsonLd)}</script>`,
+  ];
+  return `\n${tags.map((tag) => `    ${tag}`).join("\n")}`;
 }
 
 function resolveThemeColors(
@@ -211,7 +239,7 @@ function renderDocument(options: DocumentOptions): string {
     <title>${escapeHtml(options.title)}</title>
     <meta name="description" content="${escapeHtml(options.description)}" />
 ${themeColorMeta}
-${renderMetaTags(options.meta)}
+${renderMetaTags(options.meta)}${renderSeoTags(options.seo, options.locale)}
     <link rel="icon" href="${escapeHtml(options.faviconHref)}" />
 ${stylesheets}${seedStyle}
   </head>
@@ -223,13 +251,23 @@ ${skipLink}${noscript}    ${options.body.join("\n    ")}${liveReload}
 `;
 }
 
-function sharingMeta(title: string, description: string, site: string, type: string): MetaTag[] {
+function sharingMeta(
+  title: string,
+  description: string,
+  site: string,
+  type: string,
+  seo?: PageSeo,
+): MetaTag[] {
   return [
     { attribute: "property", key: "og:title", content: title },
     { attribute: "property", key: "og:description", content: description },
     { attribute: "property", key: "og:type", content: type },
     { attribute: "property", key: "og:site_name", content: site },
-    { attribute: "name", key: "twitter:card", content: "summary" },
+    {
+      attribute: "name",
+      key: "twitter:card",
+      content: seo?.image === undefined ? "summary" : "summary_large_image",
+    },
   ];
 }
 
@@ -300,7 +338,8 @@ export function renderCatalogPage(options: CatalogPageOptions): string {
       : {}),
     themeColor: resolveThemeColors(site.theme, site.themeSeed),
     faviconHref: options.faviconHref,
-    meta: sharingMeta(site.title, site.description, site.title, "website"),
+    meta: sharingMeta(site.title, site.description, site.title, "website", options.seo),
+    seo: options.seo,
     noscript: `<h1>${escapeHtml(site.title)}</h1><p>${escapeHtml(site.description)}</p><ul>${noscriptQuizzes}</ul><p>${escapeHtml(
       message(site, "noscript.catalog", "Enable JavaScript to search and filter quizzes."),
     )}</p>`,
@@ -349,7 +388,8 @@ export function renderQuizPage(options: QuizPageOptions): string {
       : {}),
     themeColor: resolveThemeColors(theme, themeSeed),
     faviconHref: options.faviconHref,
-    meta: sharingMeta(quiz.title, description, site.title, "article"),
+    meta: sharingMeta(quiz.title, description, site.title, "article", options.seo),
+    seo: options.seo,
     noscript: `<h1>${escapeHtml(quiz.title)}</h1><p>${escapeHtml(description)}</p>${
       quiz.intro ?? ""
     }<p>${escapeHtml(

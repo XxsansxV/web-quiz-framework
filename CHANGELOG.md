@@ -2,6 +2,13 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
+## Unreleased
+
+### Added
+
+- **Search-engine output.** New config fields `siteUrl` (the site's origin), `socialImage`, and `alternates` (other-language versions of the site). With `siteUrl`, every page gets a canonical URL, `og:url`, `og:locale`, JSON-LD (`WebSite` and `Quiz`), and `hreflang` links; the build writes `sitemap.xml` (every quiz in every language version) and, for a site at `/`, `robots.txt`. `socialImage` adds `og:image` and `twitter:image` with a large Twitter card. New diagnostics: `E_SOCIAL_IMAGE_TYPE`, `E_SOCIAL_IMAGE_NOT_FOUND`, `E_SOCIAL_IMAGE_READ`. See GUIDE §8.5.
+- **Docs site SEO.** Every docs page has a meta description, canonical URL, Open Graph and Twitter tags, and JSON-LD, and the docs pages and API reference are added to the demo site's `sitemap.xml`. The docs home page title no longer repeats the project name. `scripts/build-docs.ts` takes `--site-url` and `--sitemap`.
+
 ## 1.0.0 - 2026-12-19
 
 ### Added

@@ -294,6 +294,9 @@ For autocomplete and checking in your editor, point `$schema` at the JSON Schema
 | `customCss` | — | Stylesheet(s) injected into `@layer wqf-overrides` (string or string[]) |
 | `favicon` | built-in inline icon | Browser tab icon (path relative to the config file) |
 | `logo` | — | Image shown beside the catalog title (path relative to the config file) |
+| `siteUrl` | — | The site's public origin (`https://example.com`, no path). Turns on search-engine output (see §8.5) |
+| `socialImage` | — | PNG, JPG, or WebP shown in link previews (path relative to the config file); needs `siteUrl` |
+| `alternates` | `[]` | The same site in other languages, `{ locale, href }` with `href` relative to this site (`"../fr/"`); needs `siteUrl` (see §8.5) |
 | `footerText` | framework attribution | Custom footer sentence as plain text (HTML is escaped; replaces the default "Built with…") |
 | `footerLink` | `true` | Link the default attribution to the framework repository |
 | `footerLinks` | `[]` | `{ label, href, icon? }` footer links (`icon`: `github`, `npm`, or `link`; relative paths resolve from the site catalog on every page) |
@@ -499,6 +502,25 @@ Embedding notes:
 - Import `web-quiz-framework/styles.css` for the default look, then override `--wqf-*` tokens (or use your own markup) for a custom theme.
 
 A generated TypeDoc reference for all three entry points is available with `npm run build:api`; the deployed docs site serves it at `/docs/api/`.
+
+### 8.5 Search Engines (`siteUrl`)
+
+Set `siteUrl` to the origin you deploy to (`"https://quizzes.example.com"`, or `"https://user.github.io"` for a GitHub Pages project site; the path comes from `basePath`) and the build also writes:
+
+- `<link rel="canonical">`, `og:url`, and `og:locale` on every page.
+- `schema.org` JSON-LD: `WebSite` on the catalog and `Quiz` on each quiz page.
+- `sitemap.xml` listing the catalog and every quiz.
+- `og:image` and `twitter:image` (with `twitter:card` set to `summary_large_image`) when `socialImage` is set. Use about 1200×630.
+- `robots.txt` pointing at the sitemap, only when `basePath` is `/`: crawlers read `robots.txt` at the root of a host only, so a project site at `/my-repo/` can't have one. Submit its `sitemap.xml` in Google Search Console or Bing Webmaster Tools instead.
+
+For one site in several languages, build each language from its own config and list the others in `alternates`, with `href` relative to the current site:
+
+```json
+{ "siteUrl": "https://user.github.io", "basePath": "/quizzes/", "locale": "en",
+  "alternates": [{ "locale": "fr", "href": "./fr/" }] }
+```
+
+Every page then carries `hreflang` links, and `sitemap.xml` lists each language version with its alternates. The sites must use the same quiz slugs, since each page links to the same slug on the other site. Without `siteUrl`, none of this is written, and `wqf dev` never writes it.
 
 ## 9. Building & Deploying
 

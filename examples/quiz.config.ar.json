@@ -7,6 +7,12 @@
   "locale": "ar",
   "theme": "default",
   "colorScheme": "auto",
+  "siteUrl": "https://xxsansxv.github.io",
+  "socialImage": "../docs/images/catalog.png",
+  "alternates": [
+    { "locale": "en", "href": "../" },
+    { "locale": "fr", "href": "../fr/" }
+  ],
   "customCss": "./styles/custom.css",
   "favicon": "./quizzes/assets/wqf-logo.svg",
   "logo": "./quizzes/assets/wqf-logo.svg",

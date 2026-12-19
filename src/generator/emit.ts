@@ -9,6 +9,7 @@ import { containsKatex, type CompiledQuizEntry } from "./compile";
 import type { CssSource } from "./external";
 import { emitFonts, themeFontRoles } from "./fonts";
 import { withBase } from "./paths";
+import { pageSeo, writeSeoFiles, type SeoOptions } from "./seo";
 import type { SiteFiles } from "./site-config";
 import {
   renderCatalogPage,
@@ -155,6 +156,20 @@ export function emitSite({
       ? undefined
       : emitAsset(siteFiles.logo.content, "logo", siteFiles.logo.extension);
 
+  const socialImageHref =
+    siteFiles.socialImage === undefined
+      ? undefined
+      : emitAsset(siteFiles.socialImage.content, "social", siteFiles.socialImage.extension);
+  const seoOptions: SeoOptions | undefined =
+    site.siteUrl === undefined || liveReload === true
+      ? undefined
+      : {
+          siteUrl: site.siteUrl,
+          basePath,
+          site,
+          ...(socialImageHref === undefined ? {} : { imageHref: socialImageHref }),
+        };
+
   // Only ship KaTeX's CSS and fonts when a quiz actually compiled math.
   if (compiled.some((entry) => containsKatex(entry.compiled))) {
     copyKatexAssets(outDir);
@@ -193,6 +208,16 @@ export function emitSite({
       assets: pageAssets(manifest, basePath, "catalog", catalogStylesheets),
       fontPreloads: fonts.preloads,
       faviconHref,
+      ...(seoOptions === undefined
+        ? {}
+        : {
+            seo: pageSeo(seoOptions, {
+              path: "",
+              title: site.title,
+              description: site.description,
+              kind: "catalog",
+            }),
+          }),
       liveReload,
     }),
     "utf8",
@@ -222,9 +247,24 @@ export function emitSite({
         assets: pageAssets(manifest, basePath, "quiz", stylesheets),
         fontPreloads: fonts.preloads,
         faviconHref,
+        ...(seoOptions === undefined
+          ? {}
+          : {
+              seo: pageSeo(seoOptions, {
+                path: `quizzes/${entry.slug}/`,
+                title: entry.compiled.title,
+                description:
+                  entry.compiled.description === "" ? site.description : entry.compiled.description,
+                kind: "quiz",
+              }),
+            }),
         liveReload,
       }),
       "utf8",
     );
+  }
+
+  if (seoOptions !== undefined) {
+    writeSeoFiles(outDir, seoOptions, ["", ...compiled.map((entry) => `quizzes/${entry.slug}/`)]);
   }
 }

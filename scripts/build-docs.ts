@@ -15,7 +15,48 @@ import { compileRichText } from "../src/content";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const docsDir = join(root, "docs");
-const outputDir = resolve(process.argv[2] ?? join(root, "docs-site"));
+
+/**
+ * Usage: build-docs.ts [outDir] [--site-url <url of the docs folder>] [--sitemap <file>]
+ *
+ * With `--site-url` (e.g. https://user.github.io/repo/docs/) every page gets a
+ * canonical URL, Open Graph tags, and JSON-LD. The page URLs are added to the
+ * `--sitemap` file (the demo site's sitemap.xml) or, without it, written to
+ * `<outDir>/sitemap.xml`.
+ */
+function parseArgs(argv: readonly string[]): {
+  outDir: string;
+  siteUrl: string | undefined;
+  sitemap: string | undefined;
+} {
+  let outDir: string | undefined;
+  let siteUrl: string | undefined;
+  let sitemap: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] as string;
+    if (arg === "--site-url") {
+      siteUrl = argv[++i];
+    } else if (arg === "--sitemap") {
+      sitemap = argv[++i];
+    } else if (!arg.startsWith("--") && outDir === undefined) {
+      outDir = arg;
+    } else {
+      throw new Error(`Unknown or incomplete argument: ${arg}`);
+    }
+  }
+  if (siteUrl !== undefined) {
+    new URL(siteUrl);
+    siteUrl = siteUrl.endsWith("/") ? siteUrl : `${siteUrl}/`;
+  }
+  return { outDir: resolve(outDir ?? join(root, "docs-site")), siteUrl, sitemap };
+}
+
+const args = parseArgs(process.argv.slice(2));
+const outputDir = args.outDir;
+const SITE_NAME = "web-quiz-framework";
+const HOME_TITLE = "Schema-driven static quiz site generator";
+const HOME_DESCRIPTION =
+  "Write graded quizzes in JSON or Markdown and compile them into fast, accessible, self-contained static quiz sites with no backend.";
 
 /** Sidebar labels (full page H1s stay as tooltips/titles). */
 const NAV_LABELS: Record<string, string> = {
@@ -65,6 +106,8 @@ interface Page {
   label: string;
   html: string;
   headings: Heading[];
+  /** Meta description: the page's first paragraph of text. */
+  description: string;
 }
 
 function escapeHtml(value: string): string {
@@ -111,6 +154,26 @@ function addHeadingAnchors(html: string): { html: string; headings: Heading[] } 
     },
   );
   return { html: result, headings };
+}
+
+/** The first paragraph of real text (not a logo or image row), cut to a snippet length. */
+function descriptionOf(html: string): string {
+  for (const match of html.matchAll(/<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/g)) {
+    const content = match[1] as string;
+    if (/<(?:img|picture|svg)\b/.test(content)) {
+      continue;
+    }
+    const text = stripHtml(content.replace(/<\/?(?:code|a|strong|em|b|i|span|kbd)\b[^>]*>/g, ""));
+    if (text.length < 40) {
+      continue;
+    }
+    if (text.length <= 160) {
+      return text;
+    }
+    const cut = text.slice(0, 157);
+    return `${cut.slice(0, cut.lastIndexOf(" "))}…`;
+  }
+  return "";
 }
 
 function titleOf(markdown: string, fallback: string): string {
@@ -228,6 +291,55 @@ function renderPager(pages: readonly Page[], index: number): string {
       </nav>`;
 }
 
+function pageTitle(page: Page): string {
+  return page.output === "index.html"
+    ? `${SITE_NAME} · ${HOME_TITLE}`
+    : `${page.title} · ${SITE_NAME}`;
+}
+
+function pageDescription(page: Page): string {
+  return page.output === "index.html" ? HOME_DESCRIPTION : page.description;
+}
+
+/** Description, canonical, Open Graph, Twitter, and JSON-LD tags for a docs page. */
+function renderSeoHead(page: Page): string {
+  const description = pageDescription(page);
+  const tags: string[] = [];
+  if (description !== "") {
+    tags.push(`<meta name="description" content="${escapeHtml(description)}" />`);
+  }
+  if (args.siteUrl !== undefined) {
+    const url = new URL(page.output, args.siteUrl).href;
+    const image = new URL("images/catalog.png", args.siteUrl).href;
+    const title = pageTitle(page);
+    tags.push(
+      `<link rel="canonical" href="${escapeHtml(url)}" />`,
+      `<meta property="og:title" content="${escapeHtml(title)}" />`,
+      ...(description === ""
+        ? []
+        : [`<meta property="og:description" content="${escapeHtml(description)}" />`]),
+      `<meta property="og:type" content="${page.output === "index.html" ? "website" : "article"}" />`,
+      `<meta property="og:site_name" content="${SITE_NAME}" />`,
+      `<meta property="og:url" content="${escapeHtml(url)}" />`,
+      `<meta property="og:image" content="${escapeHtml(image)}" />`,
+      `<meta name="twitter:card" content="summary_large_image" />`,
+      `<meta name="twitter:image" content="${escapeHtml(image)}" />`,
+      `<script type="application/ld+json">${JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": page.output === "index.html" ? "WebSite" : "TechArticle",
+        [page.output === "index.html" ? "name" : "headline"]: page.title,
+        url,
+        inLanguage: "en",
+        ...(description === "" ? {} : { description }),
+        ...(page.output === "index.html"
+          ? {}
+          : { isPartOf: { "@type": "WebSite", name: SITE_NAME, url: args.siteUrl } }),
+      }).replace(/</g, "\\u003c")}</script>`,
+    );
+  }
+  return tags.map((tag) => `    ${tag}`).join("\n");
+}
+
 function renderLayout(
   page: Page,
   content: string,
@@ -243,7 +355,8 @@ function renderLayout(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(page.title)} · web-quiz-framework</title>
+    <title>${escapeHtml(pageTitle(page))}</title>
+${renderSeoHead(page)}
     <link rel="icon" href="logo.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="katex/katex.min.css" />
     <link rel="stylesheet" href="docs.css" />
@@ -825,6 +938,31 @@ const DOCS_JS = `(() => {
 })();
 `;
 
+/** Adds the docs pages (and the API reference) to the sitemap, creating it when there is none. */
+function writeSitemap(outputs: readonly string[]): void {
+  const siteUrl = args.siteUrl as string;
+  const paths = existsSync(join(outputDir, "api", "index.html"))
+    ? [...outputs, "api/"]
+    : [...outputs];
+  const entries = paths
+    .map((path) => `  <url>\n    <loc>${escapeHtml(new URL(path, siteUrl).href)}</loc>\n  </url>`)
+    .join("\n");
+  const target = resolve(args.sitemap ?? join(outputDir, "sitemap.xml"));
+  if (args.sitemap !== undefined && existsSync(target)) {
+    const existing = readFileSync(target, "utf8");
+    if (!existing.includes("</urlset>")) {
+      throw new Error(`${target} is not a sitemap (no </urlset>)`);
+    }
+    writeFileSync(target, existing.replace("</urlset>", `${entries}\n</urlset>`), "utf8");
+    return;
+  }
+  writeFileSync(
+    target,
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`,
+    "utf8",
+  );
+}
+
 async function main(): Promise<void> {
   const groups: NavGroup[] = NAV_GROUPS.map((group) => ({
     title: group.title,
@@ -858,6 +996,7 @@ async function main(): Promise<void> {
       label: NAV_LABELS[key] ?? title,
       html: anchored.html,
       headings: anchored.headings,
+      description: descriptionOf(anchored.html),
     });
   }
 
@@ -895,6 +1034,12 @@ async function main(): Promise<void> {
   mkdirSync(join(outputDir, "katex"), { recursive: true });
   copyFileSync(join(katexDist, "katex.min.css"), join(outputDir, "katex", "katex.min.css"));
   cpSync(join(katexDist, "fonts"), join(outputDir, "katex", "fonts"), { recursive: true });
+
+  if (args.siteUrl !== undefined) {
+    mkdirSync(join(outputDir, "images"), { recursive: true });
+    copyFileSync(join(docsDir, "images", "catalog.png"), join(outputDir, "images", "catalog.png"));
+    writeSitemap(pages.map((page) => page.output));
+  }
 
   console.log(`Wrote ${pages.length} documentation pages to ${outputDir}`);
 }

@@ -110,6 +110,7 @@ export interface SiteFiles {
   customCss: CssSource[];
   favicon?: SiteFile;
   logo?: SiteFile;
+  socialImage?: SiteFile;
   /** The config's `fonts`, with their files read. */
   fonts: Partial<Record<FontRole, SiteFont>>;
 }
@@ -270,6 +271,36 @@ export function readSiteFiles(
           code: "E_LOGO_READ",
           message: `Could not read logo: ${error instanceof Error ? error.message : String(error)}`,
           file: logoPath,
+        });
+      }
+    }
+  }
+
+  if (config.socialImage !== undefined) {
+    const imagePath = resolve(configDir, config.socialImage);
+    if (!/^\.(?:png|jpe?g|webp)$/i.test(extname(imagePath))) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_SOCIAL_IMAGE_TYPE",
+        message: `socialImage must be a .png, .jpg, or .webp file: ${imagePath}`,
+        file: imagePath,
+      });
+    } else if (!existsSync(imagePath)) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_SOCIAL_IMAGE_NOT_FOUND",
+        message: `socialImage file not found: ${imagePath}`,
+        file: imagePath,
+      });
+    } else {
+      try {
+        files.socialImage = { content: readFileSync(imagePath), extension: extname(imagePath) };
+      } catch (error) {
+        diagnostics.push({
+          severity: "error",
+          code: "E_SOCIAL_IMAGE_READ",
+          message: `Could not read socialImage: ${error instanceof Error ? error.message : String(error)}`,
+          file: imagePath,
         });
       }
     }

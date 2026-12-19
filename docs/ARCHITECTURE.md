@@ -122,6 +122,7 @@ A `CompiledQuiz` is split into a `PublicQuiz` (what a learner may see before ans
 - Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`, each starting with a **Skip to content** link to `#wqf-main`), media assets, favicon/logo, self-hosted fonts (`fonts`: hashed copies in `assets/fonts/`, one `wqf-fonts-<hash>.css` with the `@font-face` rules and `--wqf-font-*` tokens in `wqf-overrides`, linked before `customCss`, and `<link rel="preload">` for the first sans and heading file), and manifest data into `outDir` (`dist/`).
 - Supports `basePath` (e.g., `/my-repo/` for GitHub Pages project sites), `includeSources`, `catalogProgress` (written to `data/catalog.json` as `progress`, left out when `false`), `catalogFilters` (written as `filters`, each with the values quizzes use in display order; each quiz entry carries its own `filters`), and analytics/footer configuration.
 - Merges the bundled translation for `locale` (`locales/<tag>.json`, then `locales/<language>.json`) under the site's `messages`, embeds the result in each page, and sets `<html dir="rtl">` for right-to-left languages. A quiz's `lang` goes into its compiled data and its catalog entry; the client sets `lang` and `dir` on that quiz's text only.
+- With `siteUrl`, `seo.ts` adds canonical, `hreflang`, `og:image`, and JSON-LD tags to every page and writes `sitemap.xml` (and `robots.txt` when `basePath` is `/`). `scripts/build-docs.ts` does the same for the docs site (`--site-url`, and `--sitemap` to add its pages to the demo's sitemap).
 - With `offline: true`, writes `sw.js` last, precaching every emitted file under a cache name versioned by the site's content hash.
 - `export.ts` writes CSV question tables and SCORM 1.2 content packages; `qti.ts` writes QTI 2.1 packages from the compiled quiz (prompts as XHTML via `content`'s `toQtiXhtml`, with response processing matching the engine's scoring). See GUIDE.md for what QTI can't represent.
 - Provides `dev` mode backed by a Vite preview server with file watching, rebuilds, and SSE live reload. Dev builds go to a temporary directory (removed on exit, never the production `outDir`) and always use base path `/`. The watcher covers the working, config, and quizzes directories, including media files, and a change made during a rebuild queues one more rebuild. A `BuildCache` kept for the session recompiles only changed quizzes and rebuilds the client bundle only when framework sources change. Dev builds never write a service worker.
@@ -334,6 +335,8 @@ dist/
 │   └── media/
 │       └── <quizSlug>/           # Copied local images, audio, video
 ├── sw.js                         # Service worker (only with offline: true)
+├── sitemap.xml                   # Only with siteUrl
+├── robots.txt                    # Only with siteUrl and basePath "/"
 ├── data/
 │   └── catalog.json              # Quiz metadata list for client filtering
 └── quizzes/

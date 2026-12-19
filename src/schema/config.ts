@@ -136,6 +136,37 @@ export const SiteConfigSchema = z.object({
   customCss: StylesheetPathsSchema.optional(),
   favicon: z.string().min(1).optional(),
   logo: z.string().min(1).optional(),
+  /**
+   * The site's public origin, e.g. `https://example.com`. With it the build
+   * writes absolute canonical and Open Graph URLs, `hreflang` links,
+   * structured data, and `sitemap.xml` (the path comes from `basePath`).
+   */
+  siteUrl: OriginSchema.optional(),
+  /** Image (PNG, JPG, WebP) shown in link previews; needs `siteUrl` to take effect. */
+  socialImage: z.string().min(1).optional(),
+  /**
+   * The same site in other languages, for `hreflang` links and the sitemap.
+   * `href` is a relative URL path resolved from this site's base path
+   * (`"../fr/"`); the other site must use the same quiz slugs.
+   */
+  alternates: z
+    .array(
+      z
+        .object({
+          locale: z
+            .string()
+            .regex(LANGUAGE_TAG_PATTERN, { message: LOCALE_MESSAGE, abort: true })
+            .refine(isLanguageTag, LOCALE_MESSAGE),
+          href: z
+            .string()
+            .min(1)
+            .regex(/^(?![a-zA-Z][a-zA-Z0-9+.-]*:|\/\/|[?#])[^?#\s]*$/, {
+              message: 'alternates href must be a relative URL path such as "../fr/"',
+            }),
+        })
+        .strict(),
+    )
+    .default([]),
   /** Custom footer sentence; defaults to the framework attribution. */
   footerText: z.string().min(1).optional(),
   /** Link the default attribution to the framework repository. */

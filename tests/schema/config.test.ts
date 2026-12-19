@@ -11,6 +11,7 @@ describe("SiteConfigSchema", () => {
       basePath: "/",
       theme: "default",
       colorScheme: "auto",
+      alternates: [],
       footerLink: true,
       footerLinks: [],
       locale: "en",
