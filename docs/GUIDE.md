@@ -565,6 +565,8 @@ wqf export quizzes/intro.json --format scorm -o scorm-package
 
 **Colored output.** On a terminal, diagnostics, error messages, and the `validate` summary are colored. Color is off when output goes to a pipe or file, when the `NO_COLOR` environment variable is set to anything, when `TERM=dumb`, and when you pass `--no-color` (every command except `init` accepts it). `FORCE_COLOR=1` turns it on for a pipe, for example in a CI log that renders color; `--no-color` and `NO_COLOR` still win. Stdout and stderr are checked separately, so `wqf build > log.txt` still colors errors on screen. Quiz content that `convert`, `import`, and `export` write to stdout, and `validate --format json`, are never colored.
 
+**CSV export.** Prompt/answer cells escape `&`, `<` and `>` as HTML entities so HTML-rendering importers like Anki show tags such as `<h1>` literally; spreadsheet users will see the entities for those characters.
+
 **QTI export.** `--format qti` writes `imsmanifest.xml`, `assessment-test.xml`, one `items/Q_<id>.xml` per question, the quiz's media under `media/`, and `wqf-id-map.json`. Content is exported as compiled XHTML (math as MathML, code without highlighting). QTI identifiers must start with a letter, so ids get prefixes (`Q_` questions, `O_` options, `I_` ordering items, `L_`/`R_` matching sides) and other characters become `_`; `wqf-id-map.json` maps them back. `shuffleOptions` and `shuffleQuestions` carry over, and ordering items are always shuffled. Scoring matches the framework for choice, true/false, ordering, matching, and cloze questions (including `scoring: partial`). What QTI can't express:
 
 - Short-answer regexes (`regexPattern`) are not exported; only `acceptedAnswers` are scored, and whitespace isn't normalized.

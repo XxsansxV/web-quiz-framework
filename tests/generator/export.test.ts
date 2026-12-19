@@ -94,6 +94,34 @@ describe("export", () => {
     expect(row).toContain(",1,");
   });
 
+  it("escapes literal HTML tags in CSV prompts and answers for Anki", () => {
+    const htmlQuiz = QuizDocumentSchema.parse({
+      schemaVersion: "1.0",
+      id: "html-tags",
+      title: "HTML Tags",
+      questions: [
+        {
+          id: "q1",
+          type: "short-answer",
+          prompt: "What does <h1> do?",
+          acceptedAnswers: ["Tom & Jerry <b>"],
+        },
+        {
+          id: "q2",
+          type: "short-answer",
+          prompt: "String \\<h2\\> in Markdown",
+          acceptedAnswers: ["<h2>"],
+        },
+      ],
+    });
+    const csv = quizToCsv(htmlQuiz);
+    expect(csv).toContain("What does &lt;h1&gt; do?");
+    expect(csv).toContain("Tom &amp; Jerry &lt;b&gt;");
+    expect(csv).toContain("String &lt;h2&gt;");
+    expect(csv).not.toContain("<h1>");
+    expect(csv).not.toContain("<h2>");
+  });
+
   it("exports QTI with valid identifiers, compiled content, settings, and scoring", async () => {
     writeFileSync(join(dir, "diagram.png"), "png");
     const rich = QuizDocumentSchema.parse({

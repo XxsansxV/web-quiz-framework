@@ -27,6 +27,22 @@ function csvField(value: string | number): string {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+const HTML_TEXT_ESCAPES: Readonly<Record<string, string>> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+
+/**
+ * Escapes text for an HTML-rendering consumer (Anki renders imported fields as HTML, so a literal
+ * `<h1>` must arrive as `&lt;h1&gt;` to be shown as text). Markdown-escaped `\<`/`\>` lose the
+ * backlash. Quotes are left alone: CSV quoting handles them, and text content needs no quote escaping.
+ */
+function escapeHtmlText(value: string): string {
+  // One pass: an optional Markdown backlash, then &, < or >. The lookup uses the matched char.
+  return value.replace(/\\?[<>&]/g, (matched) => HTML_TEXT_ESCAPES[matched.slice(-1)] ?? matched);
+}
+
 /** Human-readable correct answer for exports and handouts. */
 export function answerSummary(question: Question): string {
   switch (question.type) {
@@ -65,7 +81,13 @@ export function answerSummary(question: Question): string {
 export function quizToCsv(quiz: QuizDocument): string {
   const header = "id,type,points,prompt,answer";
   const rows = quiz.questions.map((question) =>
-    [question.id, question.type, question.points, question.prompt, answerSummary(question)]
+    [
+      question.id,
+      question.type,
+      question.points,
+      escapeHtmlText(question.prompt),
+      escapeHtmlText(answerSummary(question)),
+    ]
       .map(csvField)
       .join(","),
   );
