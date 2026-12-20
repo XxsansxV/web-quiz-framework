@@ -12,7 +12,12 @@
     "json",
     "education",
     "learning",
-    "preact"
+    "preact",
+    "static-site-generator",
+    "vite",
+    "zod",
+    "typescript",
+    "json-schema"
   ],
   "homepage": "https://github.com/XxsansxV/web-quiz-framework",
   "repository": {
