@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildSite } from "../../src/generator";
 import { pageSeo, renderSitemap, type SeoOptions } from "../../src/generator/seo";
@@ -63,6 +63,28 @@ describe("pageSeo", () => {
     expect(seo.jsonLd["@type"]).toBe("WebSite");
     expect(seo.jsonLd).not.toHaveProperty("description");
   });
+
+  it("prefers a page image over the site image", () => {
+    const seo = pageSeo(
+      { ...options, imageHref: "/repo/assets/site.png" },
+      {
+        path: "quizzes/a/",
+        title: "A",
+        description: "d",
+        kind: "quiz",
+        imageHref: "/repo/assets/quiz.png",
+      },
+    );
+    expect(seo.image).toBe("https://example.com/repo/assets/quiz.png");
+  });
+
+  it("falls back to site image and omits the image when neither is set", () => {
+    const page = { path: "quizzes/a/", title: "A", description: "d", kind: "quiz" } as const;
+    expect(pageSeo({ ...options, imageHref: "/repo/assets/site.png" }, page).image).toBe(
+      "https://example.com/repo/assets/site.png",
+    );
+    expect(pageSeo(options, page)).not.toHaveProperty("image");
+  });
 });
 
 describe("renderSitemap", () => {
@@ -100,6 +122,61 @@ describe("buildSite with siteUrl", () => {
 
   afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("uses a quiz's own social image only on that quiz's page", async () => {
+    // a-quiz (from beforeEach) gets its own image; b-quiz sets none.
+    writeFileSync(join(dir, "quizzes", "card.png"), "quiz-image-bytes");
+    writeFileSync(join(dir, "site.png"), "site-image-bytes");
+    writeFileSync(
+      join(dir, "quizzes", "a.md"),
+      [
+        "---",
+        'schemaVersion: "1.0"',
+        "id: a-quiz",
+        "title: A",
+        "socialImage: ./card.png",
+        "---",
+        "",
+        "## True or false {#q1 type=true-false answer=true}",
+        "",
+        "yes",
+      ].join("\n"),
+    );
+    writeFileSync(
+      join(dir, "quizzes", "b.md"),
+      [
+        "---",
+        'schemaVersion: "1.0"',
+        "id: b-quiz",
+        "title: B",
+        "---",
+        "",
+        "## True or false {#q1 type=true-false answer=true}",
+        "",
+        "yes",
+      ].join("\n"),
+    );
+    writeFileSync(
+      join(dir, "quiz.config.json"),
+      JSON.stringify({ siteUrl: "https://example.com", socialImage: "./site.png" }),
+    );
+
+    expect((await buildSite({ cwd: dir })).ok).toBe(true);
+    const dist = join(dir, "dist");
+    const ogImage = (html: string): string | undefined =>
+      html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+    const quizOg = ogImage(readFileSync(join(dist, "quizzes", "a-quiz", "index.html"), "utf8"));
+    const fallbackOg = ogImage(readFileSync(join(dist, "quizzes", "b-quiz", "index.html"), "utf8"));
+    const catalogOg = ogImage(readFileSync(join(dist, "index.html"), "utf8"));
+
+    expect(quizOg).toMatch(/^https:\/\/example\.com\/assets\/social-[0-9a-f]{8}\.png$/);
+    expect(quizOg).not.toBe(catalogOg); // override: distinct from the site image
+    expect(fallbackOg).toBe(catalogOg); // no quiz image: site image
+    if (quizOg === undefined) {
+      throw new Error("expected an og:image URL");
+    }
+    expect(readFileSync(join(dist, "assets", basename(quizOg)), "utf8")).toBe("quiz-image-bytes");
   });
 
   it("writes canonical tags, JSON-LD, sitemap.xml, and robots.txt at the root", async () => {

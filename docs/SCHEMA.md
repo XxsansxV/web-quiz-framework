@@ -18,6 +18,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `cover` | `{ src: string, alt: string }` | No | `undefined` | Catalog card image. Provide a path relative to the quiz file or an HTTP(S) URL allowed by the site's external resources policy. Use empty alt text for decorative images. |
 | `intro` | `string` | No | `undefined` | Optional rich Markdown introductory passage shown before starting/above questions. |
 | `customCss` | `string \| string[]` | No | `undefined` | Optional extra stylesheet(s) for this quiz only (paths relative to the quiz file). Loaded on the quiz page, not the catalog card. |
+| `socialImage` | `string` | No | `undefined` | PNG, JPG, or WebP link-preview image for this quiz's page only. Path relative to the quiz file; must resolve inside `quizzesDir`. Overrides the site's `socialImage` on the quiz page; when unset, the site image is used. Needs `siteUrl` (`W_SOCIAL_IMAGE_NO_SITE_URL` warns, once per file, when missing). |
 | `category` | `string` | No | `undefined` | Grouping label for catalog filtering (e.g., `"Programming"`). |
 | `difficulty` | `"beginner" \| "intermediate" \| "advanced"` | No | `undefined` | Optional catalog badge and filter value. |
 | `tags` | `string[]` | No | `[]` | Lowercase/display tags for catalog search and filtering. |

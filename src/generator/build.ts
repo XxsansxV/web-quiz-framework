@@ -5,7 +5,14 @@ import { FONT_ROLES, type SiteConfig } from "../schema";
 import { BASE_PATH_MESSAGE, BASE_PATH_PATTERN } from "../schema/config";
 import { installClientAssets, readManifest } from "./client-assets";
 import { compileQuizzes, type BuildCache, type CompiledQuizEntry } from "./compile";
-import { discoverQuizFiles, loadQuizzes, readQuizCustomCss, uniqueBySlug } from "./discover";
+import {
+  discoverQuizFiles,
+  loadQuizzes,
+  readQuizCustomCss,
+  readQuizSocialImages,
+  uniqueBySlug,
+  type LoadedQuiz,
+} from "./discover";
 import { emitSite } from "./emit";
 import { checkExternalResources } from "./external";
 import { BUILD_MARKER, normalizeBasePath, unsafeOutDirReason } from "./paths";
@@ -52,6 +59,7 @@ interface CheckedSite {
   siteFiles: ReturnType<typeof readSiteFiles>;
   compiled: CompiledQuizEntry[];
   quizCustomCss: ReturnType<typeof readQuizCustomCss>;
+  quizSocialImages: ReturnType<typeof readQuizSocialImages>;
 }
 
 /**
@@ -103,6 +111,7 @@ export async function checkSite(options: BuildOptions = {}): Promise<SiteCheck> 
   const files = discoverQuizFiles(quizzesDir, diagnostics);
   const loaded = uniqueBySlug(loadQuizzes(files, cwd, diagnostics), cwd, diagnostics);
   const quizCustomCss = readQuizCustomCss(loaded, cwd, quizzesDir, diagnostics);
+  const quizSocialImages = readQuizSocialImages(loaded, cwd, quizzesDir, diagnostics);
   const compiled = await compileQuizzes(loaded, cwd, quizzesDir, diagnostics, options.cache);
   const remote = checkExternalResources(
     {
@@ -130,6 +139,13 @@ export async function checkSite(options: BuildOptions = {}): Promise<SiteCheck> 
     relative(cwd, resolve(cwd, options.configPath ?? "quiz.config.json")),
     diagnostics,
   );
+  warnSocialImagesWithoutSiteUrl(
+    config,
+    loaded,
+    cwd,
+    relative(cwd, resolve(cwd, options.configPath ?? "quiz.config.json")),
+    diagnostics,
+  );
 
   if (hasErrors(diagnostics)) {
     return { ok: false, outDir, quizzes: compiled.length, diagnostics };
@@ -140,7 +156,7 @@ export async function checkSite(options: BuildOptions = {}): Promise<SiteCheck> 
     quizzes: compiled.length,
     diagnostics,
     quizzesDir,
-    site: { config, basePath, quizzesDir, siteFiles, compiled, quizCustomCss },
+    site: { config, basePath, quizzesDir, siteFiles, compiled, quizCustomCss, quizSocialImages },
   };
 }
 
@@ -225,6 +241,40 @@ function warnUnusedThemeSeeds(
   }
 }
 
+/** a social image without `siteUrl` emits no og tags, warn once per file that sets one. */
+function warnSocialImagesWithoutSiteUrl(
+  config: SiteConfig,
+  loaded: readonly LoadedQuiz[],
+  cwd: string,
+  configFile: string,
+  diagnostics: Diagnostic[],
+): void {
+  if (config.siteUrl !== undefined) {
+    return;
+  }
+  if (config.socialImage !== undefined) {
+    diagnostics.push({
+      severity: "warning",
+      code: "W_SOCIAL_IMAGE_NO_SITE_URL",
+      message: `socialImage needs siteUrl; no og tags will be written until it is set.`,
+      file: configFile,
+      path: "socialImage",
+    });
+  }
+  for (const entry of loaded) {
+    if (entry.quiz.socialImage === undefined) {
+      continue;
+    }
+    diagnostics.push({
+      severity: "warning",
+      code: "W_SOCIAL_IMAGE_NO_SITE_URL",
+      message: "socialImage needs siteUrl; no og tags will be written until it is set.",
+      file: relative(cwd, entry.file) || entry.file,
+      path: "socialImage",
+    });
+  }
+}
+
 /**
  * Runs the full pipeline: config → discovery → parse/validate → rich content
  * compile → client bundles → static catalog + quiz pages + media + KaTeX.
@@ -241,7 +291,8 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     };
   }
   const { outDir, diagnostics } = check;
-  const { config, basePath, quizzesDir, siteFiles, compiled, quizCustomCss } = check.site;
+  const { config, basePath, quizzesDir, siteFiles, compiled, quizCustomCss, quizSocialImages } =
+    check.site;
 
   rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
@@ -288,6 +339,7 @@ export async function buildSite(options: BuildOptions = {}): Promise<BuildResult
     compiled,
     siteFiles,
     quizCustomCss,
+    quizSocialImages,
     liveReload: options.liveReload,
   });
   // Last, so the precache list covers every emitted file. Dev builds never

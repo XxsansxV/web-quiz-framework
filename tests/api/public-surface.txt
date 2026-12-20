@@ -948,6 +948,7 @@ type QuizDocument {
   cover?: { src: string; alt: string; } | undefined
   intro?: string | undefined
   customCss?: string | string[] | undefined
+  socialImage?: string | undefined
   category?: string | undefined
   difficulty?: "beginner" | "intermediate" | "advanced" | undefined
   filters?: Record<string, string[]> | undefined

@@ -10,7 +10,7 @@ import type { CssSource } from "./external";
 import { emitFonts, themeFontRoles } from "./fonts";
 import { withBase } from "./paths";
 import { pageSeo, writeSeoFiles, type SeoOptions } from "./seo";
-import type { SiteFiles } from "./site-config";
+import type { SiteFile, SiteFiles } from "./site-config";
 import {
   renderCatalogPage,
   renderQuizPage,
@@ -99,6 +99,8 @@ export interface EmitSiteOptions {
   compiled: readonly CompiledQuizEntry[];
   siteFiles: SiteFiles;
   quizCustomCss: ReadonlyMap<string, readonly CssSource[]>;
+  /** Each quiz's own social image, keyed by quiz file. */
+  quizSocialImages?: ReadonlyMap<string, SiteFile>;
   liveReload?: boolean;
 }
 
@@ -115,6 +117,7 @@ export function emitSite({
   compiled,
   siteFiles,
   quizCustomCss,
+  quizSocialImages,
   liveReload,
 }: EmitSiteOptions): void {
   const emitAsset = (content: string | Buffer, name: string, extension: string): string => {
@@ -237,6 +240,11 @@ export function emitSite({
     if (quizCustom !== undefined) {
       stylesheets.push(emitAsset(overridesLayer(quizCustom), "wqf-quiz-custom", ".css"));
     }
+    const quizSocialImage = quizSocialImages?.get(entry.file);
+    const quizImageHref =
+      quizSocialImage === undefined
+        ? undefined
+        : emitAsset(quizSocialImage.content, "social", quizSocialImage.extension);
     const quizDir = join(outDir, "quizzes", entry.slug);
     mkdirSync(quizDir, { recursive: true });
     writeFileSync(
@@ -256,6 +264,7 @@ export function emitSite({
                 description:
                   entry.compiled.description === "" ? site.description : entry.compiled.description,
                 kind: "quiz",
+                imageHref: quizImageHref,
               }),
             }),
         liveReload,

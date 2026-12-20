@@ -6,6 +6,7 @@ import { parseQuizJson } from "../parsers/json";
 import { parseQuizMarkdown } from "../parsers/markdown";
 import { resolveQuizSlug, type QuizDocument } from "../schema";
 import type { CssSource } from "./external";
+import type { SiteFile } from "./site-config";
 import { toPathList } from "./paths";
 
 export interface LoadedQuiz {
@@ -192,4 +193,84 @@ export function readQuizCustomCss(
   }
 
   return quizCustomCss;
+}
+
+/**
+ * Read each quiz's `socialImage` relative to quiz file (PNG, JPG, WebP only and inside quizzesDir), keyed by quiz file.
+ */
+export function readQuizSocialImages(
+  loaded: readonly LoadedQuiz[],
+  cwd: string,
+  quizzesDir: string,
+  diagnostics: Diagnostic[],
+): Map<string, SiteFile> {
+  const quizSocialImages = new Map<string, SiteFile>();
+  for (const entry of loaded) {
+    const socialImage = entry.quiz.socialImage;
+    if (socialImage === undefined) {
+      continue;
+    }
+    const displayPath = relative(cwd, entry.file) || entry.file;
+    const imagePath = resolve(dirname(entry.file), socialImage);
+
+    if (!/^\.(?:png|jpe?g|webp)$/i.test(extname(imagePath))) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_QUIZ_SOCIAL_IMAGE_TYPE",
+        message: `${socialImage} must be a PNG, JPG or WebP image file.`,
+        file: displayPath,
+        path: "socialImage",
+      });
+      continue;
+    }
+
+    if (!isInsideDirectory(quizzesDir, imagePath)) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_QUIZ_SOCIAL_IMAGE_OUTSIDE_ROOT",
+        message: `Per-quiz custom social image "${socialImage}" points outside quiz root (${quizzesDir})`,
+        file: displayPath,
+        path: "socialImage",
+      });
+      continue;
+    }
+
+    if (!existsSync(imagePath)) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_QUIZ_SOCIAL_IMAGE_NOT_FOUND",
+        message: `Per-quiz custom social image not found: "${socialImage}"`,
+        file: displayPath,
+        path: "socialImage",
+      });
+      continue;
+    }
+
+    if (!isInsideDirectory(realpathSync(quizzesDir), realpathSync(imagePath))) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_QUIZ_SOCIAL_IMAGE_OUTSIDE_ROOT",
+        message: `Per-quiz custom social image "${socialImage}" links outside quiz root (${quizzesDir})`,
+        file: displayPath,
+        path: "socialImage",
+      });
+      continue;
+    }
+
+    try {
+      quizSocialImages.set(entry.file, {
+        content: readFileSync(imagePath),
+        extension: extname(imagePath),
+      });
+    } catch (error) {
+      diagnostics.push({
+        severity: "error",
+        code: "E_QUIZ_SOCIAL_IMAGE_READ",
+        message: `Could not read per-quiz custom social image: ${error instanceof Error ? error.message : String(error)}`,
+        file: displayPath,
+        path: "socialImage",
+      });
+    }
+  }
+  return quizSocialImages;
 }

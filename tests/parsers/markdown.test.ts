@@ -284,6 +284,13 @@ describe("Markdown <-> JSON parity", () => {
     expect(markdownQuiz).toEqual(jsonQuiz);
   });
 
+  it("round-trips a per-quiz socialImage path through frontmatter", () => {
+    const jsonQuiz = { ...parseJsonOrThrow(allTypesJson), socialImage: "./assets/card.png" };
+    const written = serializeQuizToMarkdown(jsonQuiz);
+    expect(written).toContain("\nsocialImage: ./assets/card.png\n");
+    expect(parseMarkdownOrThrow(written)).toEqual(jsonQuiz);
+  });
+
   it("reads filters from frontmatter like JSON, and writes one value as a scalar", () => {
     const markdown = sampleMarkdown.replace(
       /^---\n/,

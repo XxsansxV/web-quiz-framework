@@ -699,6 +699,98 @@ describe("buildSite", () => {
       expect(result.diagnostics.map((entry) => entry.code)).toContain("E_QUIZ_CUSTOM_CSS_TYPE");
     });
   });
+
+  describe("per-quiz socialImage", () => {
+    function writeQuizSocialImage(socialImage: string): void {
+      writeFileSync(
+        join(dir, "quizzes", "alpha.json"),
+        JSON.stringify({ ...alphaQuiz, socialImage }),
+      );
+    }
+
+    function writeSocialWorkspace(withSiteUrl: boolean): void {
+      writeWorkspace(dir);
+      writeFileSync(join(dir, "quizzes", "card.png"), "quiz-image-bytes");
+      writeFileSync(join(dir, "site.png"), "site-image-bytes");
+      const config = JSON.parse(readFileSync(join(dir, "quiz.config.json"), "utf8")) as object;
+      writeFileSync(
+        join(dir, "quiz.config.json"),
+        JSON.stringify({
+          ...config,
+          socialImage: "./site.png",
+          ...(withSiteUrl ? { siteUrl: "https://example.com" } : {}),
+        }),
+      );
+      writeQuizSocialImage("./card.png");
+    }
+
+    it("fails when the image file is missing", async () => {
+      writeWorkspace(dir);
+      writeQuizSocialImage("./missing.png");
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      const diagnostic = result.diagnostics.find(
+        (entry) => entry.code === "E_QUIZ_SOCIAL_IMAGE_NOT_FOUND",
+      );
+      expect(diagnostic).toBeDefined();
+      expect(diagnostic?.path).toBe("socialImage");
+    });
+
+    it("rejects images that are not PNG, JPG or WebP", async () => {
+      writeWorkspace(dir);
+      writeFileSync(join(dir, "quizzes", "card.gif"), "not-an-og-image");
+      writeQuizSocialImage("./card.gif");
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      expect(result.diagnostics.map((entry) => entry.code)).toContain("E_QUIZ_SOCIAL_IMAGE_TYPE");
+    });
+
+    it("rejects images outside the quizzes directory", async () => {
+      writeWorkspace(dir);
+      writeFileSync(join(dir, "outside.png"), "outside-bytes-yo");
+      writeQuizSocialImage("../outside.png");
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      expect(result.diagnostics.map((entry) => entry.code)).toContain(
+        "E_QUIZ_SOCIAL_IMAGE_OUTSIDE_ROOT",
+      );
+    });
+
+    it("rejects a symlink inside the quizzes directory that leads outside it", async () => {
+      writeWorkspace(dir);
+      writeFileSync(join(dir, "outside.png"), "outside-bytes-hehehe");
+      symlinkSync(join(dir, "outside.png"), join(dir, "quizzes", "linked.png"));
+      writeQuizSocialImage("./linked.png");
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(false);
+      expect(result.diagnostics.map((entry) => entry.code)).toContain(
+        "E_QUIZ_SOCIAL_IMAGE_OUTSIDE_ROOT",
+      );
+    });
+
+    it("warns once per file when a social image is set without siteUrl", async () => {
+      writeSocialWorkspace(false);
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(true); // warnings shouldn't fail the build
+      const warnings = result.diagnostics.filter(
+        (entry) => entry.code === "W_SOCIAL_IMAGE_NO_SITE_URL",
+      );
+      expect(warnings.map((warning) => [warning.file, warning.path])).toEqual([
+        ["quiz.config.json", "socialImage"],
+        ["quizzes/alpha.json", "socialImage"],
+      ]);
+      expect(warnings.every((warning) => warning.severity === "warning")).toBe(true);
+    });
+
+    it("does not warn when siteUrl is set", async () => {
+      writeSocialWorkspace(true);
+      const result = await buildSite({ cwd: dir });
+      expect(result.ok).toBe(true);
+      expect(result.diagnostics.some((entry) => entry.code === "W_SOCIAL_IMAGE_NO_SITE_URL")).toBe(
+        false,
+      );
+    });
+  });
 });
 
 describe("buildSite with a build cache (wqf dev)", () => {

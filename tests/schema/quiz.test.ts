@@ -106,6 +106,20 @@ describe("QuizDocumentSchema", () => {
     expect(parseQuiz({ title: "" }).success).toBe(false);
   });
 
+  it("accepts a per-quiz socialImage path", () => {
+    const result = parseQuiz({ socialImage: "./assets/card.png" });
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(result.data.socialImage).toBe("./assets/card.png");
+  });
+
+  it("rejects an empty or whitespace-only socialImage", () => {
+    expect(parseQuiz({ socialImage: "" }).success).toBe(false);
+    expect(parseQuiz({ socialImage: "   " }).success).toBe(false);
+  });
+
   it("rejects an empty questions array", () => {
     expect(parseQuiz({ questions: [] }).success).toBe(false);
   });

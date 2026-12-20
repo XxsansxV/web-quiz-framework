@@ -65,6 +65,9 @@ function frontmatterFor(quiz: QuizDocument): Record<string, unknown> {
   if (quiz.customCss !== undefined) {
     frontmatter["customCss"] = quiz.customCss;
   }
+  if (quiz.socialImage !== undefined) {
+    frontmatter["socialImage"] = quiz.socialImage;
+  }
   if (quiz.estimatedMinutes !== undefined) {
     frontmatter["estimatedMinutes"] = quiz.estimatedMinutes;
   }

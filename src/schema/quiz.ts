@@ -109,6 +109,8 @@ export const QuizDocumentSchema = z
     intro: z.string().min(1).optional(),
     /** Extra stylesheet(s) for this quiz only (paths relative to the quiz file). */
     customCss: StylesheetPathsSchema.optional(),
+    /** Local PNG/JPG/WebP path relative to quiz file, must be inside quizzesDir (enforced by generator, not Zod), falls back to the site's socialImage, and needs `siteUrl` to emit og: tags. */
+    socialImage: z.string().trim().min(1).optional(),
     category: z.string().min(1).optional(),
     difficulty: z.enum(DIFFICULTIES).optional(),
     tags: z.array(z.string().min(1)).default([]),

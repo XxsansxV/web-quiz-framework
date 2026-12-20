@@ -22,6 +22,8 @@ export interface SeoPage {
   description: string;
   /** `quiz` pages get `Quiz` structured data, the catalog `WebSite`. */
   kind: "catalog" | "quiz";
+  /** Per-page override of `SeoOptions.imageHref` (a quiz's own social image) */
+  imageHref?: string;
 }
 
 export interface SeoOptions {
@@ -67,12 +69,11 @@ export function pageSeo(options: SeoOptions, page: SeoPage): PageSeo {
     inLanguage: options.site.locale,
     ...(page.description === "" ? {} : { description: page.description }),
   };
+  const imageHref = page.imageHref ?? options.imageHref;
   return {
     canonical,
     alternates,
-    ...(options.imageHref === undefined
-      ? {}
-      : { image: `${origin(options.siteUrl)}${options.imageHref}` }),
+    ...(imageHref === undefined ? {} : { image: `${origin(options.siteUrl)}${imageHref}` }),
     jsonLd:
       page.kind === "catalog"
         ? { ...common, "@type": "WebSite" }
