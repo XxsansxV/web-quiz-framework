@@ -8,10 +8,16 @@
   "theme": "default",
   "colorScheme": "auto",
   "siteUrl": "https://xxsansxv.github.io",
-  "socialImage": "../docs/images/catalog.png",
+  "socialImage": "../assets/wqf-examples-og.png",
   "alternates": [
-    { "locale": "en", "href": "../" },
-    { "locale": "fr", "href": "../fr/" }
+    {
+      "locale": "en",
+      "href": "../"
+    },
+    {
+      "locale": "fr",
+      "href": "../fr/"
+    }
   ],
   "customCss": "./styles/custom.css",
   "favicon": "./quizzes/assets/wqf-logo.svg",
