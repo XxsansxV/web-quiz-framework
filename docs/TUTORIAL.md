@@ -4,7 +4,7 @@ This walkthrough builds a small quiz site, adds rich content, tunes it, and prod
 
 ## 0. Prerequisites
 
-- Node.js `>= 20`
+- Node.js `>= 22`
 - npm (or any package manager that can run `npx`)
 
 You can use the CLI without installing it:

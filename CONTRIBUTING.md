@@ -30,7 +30,7 @@ New to the project? [docs/TUTORIAL.md](./docs/TUTORIAL.md) builds a site from sc
 
 ## First-time Setup
 
-Requires Node.js `>= 20` (CI tests 20, 22, and 24) and npm.
+Requires Node.js `>= 22` (CI tests 22 and 24) and npm.
 
 ```bash
 git clone https://github.com/<you>/web-quiz-framework.git
@@ -64,7 +64,7 @@ To try the CLI from source without building it, use `npm run dev -- <command>`, 
 
 | Script | Purpose |
 | --- | --- |
-| `npm run build` | Bundle the CLI with tsup (`bin/cli/index.js`). |
+| `npm run build` | Build the CLI (`bin/`), library (`lib/`), client bundle, and styles. |
 | `npm run dev -- <args>` | Run the CLI from source with tsx. |
 | `npm run typecheck` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`). |
 | `npm test` | Vitest unit/integration suite. |

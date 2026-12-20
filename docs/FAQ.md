@@ -62,7 +62,7 @@ A spaced-repetition study mode (Again/Hard/Good/Easy) launched from the quiz's i
 ## Customization
 
 **How do I change the look?**
-Pick a `theme` (`default`, `minimal`, `vibrant`), override `--wqf-*` tokens in `customCss`, or set a per-quiz `customCss`. User CSS is placed in the last cascade layer, so it wins without `!important`.
+Pick a `theme` (`default`, `minimal`, `vibrant`, or `classic`), override `--wqf-*` tokens in `customCss`, or set a per-quiz `customCss`. User CSS is placed in the last cascade layer, so it wins without `!important`.
 
 **How do I translate the interface?**
 Set `locale` and override any UI key with `messages` in `quiz.config.json`. Question content is authored in whatever language you like.

@@ -292,11 +292,10 @@ For autocomplete and checking in your editor, point `$schema` at the JSON Schema
 | `themeSeed` | — | Optional 6-digit hex color (`#RRGGBB`) generating a build-time Material Design 3 tonal palette for `default` |
 | `colorScheme` | `"auto"` | `auto` (browser preference), `light`, or `dark` |
 | `customCss` | — | Stylesheet(s) injected into `@layer wqf-overrides` (string or string[]) |
-| `socialImage` | — | Image injected into og tags for social media previews of this site and its quizzes. Quizzes use the site's `socialImage` unless overriden with their own `socialImage`. A quiz-level path is relative to the quiz file and must stay inside `quizzesDir` (PNG, JPG, WebP only; `E_QUIZ_SOCIAL_IMAGE_*` otherwise). If any `socialImage` is set without `siteUrl`, the build warns `W_SOCIAL_IMAGE_NO_SITE_URL` once per file and writes no og tags. |
 | `favicon` | built-in inline icon | Browser tab icon (path relative to the config file) |
 | `logo` | — | Image shown beside the catalog title (path relative to the config file) |
 | `siteUrl` | — | The site's public origin (`https://example.com`, no path). Turns on search-engine output (see §8.5) |
-| `socialImage` | — | PNG, JPG, or WebP shown in link previews (path relative to the config file); needs `siteUrl` |
+| `socialImage` | — | PNG, JPG, or WebP shown in social link previews (path relative to the config file); needs `siteUrl`. Quizzes use the site image unless they set their own `socialImage` (a path relative to the quiz file that must stay inside `quizzesDir`; `E_QUIZ_SOCIAL_IMAGE_*` otherwise). If any `socialImage` is set without `siteUrl`, the build warns `W_SOCIAL_IMAGE_NO_SITE_URL` once per file and writes no OG tags. |
 | `alternates` | `[]` | The same site in other languages, `{ locale, href }` with `href` relative to this site (`"../fr/"`); needs `siteUrl` (see §8.5) |
 | `footerText` | framework attribution | Custom footer sentence as plain text (HTML is escaped; replaces the default "Built with…") |
 | `footerLink` | `true` | Link the default attribution to the framework repository |

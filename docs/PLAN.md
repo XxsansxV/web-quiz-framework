@@ -1,6 +1,6 @@
 # Implementation Plan & Roadmap
 
-This roadmap breaks `web-quiz-framework` v1 into seven sequential phases (Phases 0–6). Each phase has concrete deliverables and an explicit verification gate so contributors can validate progress incrementally without drifting from [ARCHITECTURE.md](./ARCHITECTURE.md), [SCHEMA.md](./SCHEMA.md), or [DESIGN.md](./DESIGN.md).
+This roadmap records `web-quiz-framework` v1 in seven sequential phases (Phases 0–6), followed by post-v1 work, audits, pre-1.0 checklists, and the v2 Roadmap (Phases 7–10). Each phase has concrete deliverables and an explicit verification gate so contributors can validate progress incrementally without drifting from [ARCHITECTURE.md](./ARCHITECTURE.md), [SCHEMA.md](./SCHEMA.md), or [DESIGN.md](./DESIGN.md).
 
 Legend: `- [x]` finished · `- [ ]` unfinished or intentionally not planned.
 
@@ -10,7 +10,7 @@ Legend: `- [x]` finished · `- [ ]` unfinished or intentionally not planned.
 
 ### Phase 0: Project Scaffolding & Tooling
 
-- [x] **Package & tooling** - `package.json` (`"type": "module"`, Node `>= 20`, `wqf` / `web-quiz` bins, `build`/`dev`/`typecheck`/`test`/`lint` scripts), `tsconfig.json` (`strict`, `noUncheckedIndexedAccess`, ESM), `vitest.config.ts`, ESLint + Prettier.
+- [x] **Package & tooling** - `package.json` (`"type": "module"`, Node `>= 22`, `wqf` / `web-quiz` bins, `build`/`dev`/`typecheck`/`test`/`lint` scripts), `tsconfig.json` (`strict`, `noUncheckedIndexedAccess`, ESM), `vitest.config.ts`, ESLint + Prettier.
 - [x] **Site config schema** - `src/schema/config.ts` with the Zod `SiteConfig` for `quiz.config.json`.
 - [x] **Repo hygiene** - `.gitignore` for `node_modules/`, `dist/`, coverage, and local build artifacts.
 - [x] **Verification gate** - `npm run typecheck` passes on the scaffolded modules and `npm test` runs Vitest with zero configuration errors.

@@ -122,7 +122,7 @@ A `CompiledQuiz` is split into a `PublicQuiz` (what a learner may see before ans
 - Emits static HTML entry points (`index.html` + `quizzes/<slug>/index.html`, each starting with a **Skip to content** link to `#wqf-main`), media assets, favicon/logo, self-hosted fonts (`fonts`: hashed copies in `assets/fonts/`, one `wqf-fonts-<hash>.css` with the `@font-face` rules and `--wqf-font-*` tokens in `wqf-overrides`, linked before `customCss`, and `<link rel="preload">` for the first sans and heading file), and manifest data into `outDir` (`dist/`).
 - Supports `basePath` (e.g., `/my-repo/` for GitHub Pages project sites), `includeSources`, `catalogProgress` (written to `data/catalog.json` as `progress`, left out when `false`), `catalogFilters` (written as `filters`, each with the values quizzes use in display order; each quiz entry carries its own `filters`), and analytics/footer configuration.
 - Merges the bundled translation for `locale` (`locales/<tag>.json`, then `locales/<language>.json`) under the site's `messages`, embeds the result in each page, and sets `<html dir="rtl">` for right-to-left languages. A quiz's `lang` goes into its compiled data and its catalog entry; the client sets `lang` and `dir` on that quiz's text only.
-- With `siteUrl`, `seo.ts` adds canonical, `hreflang`, `og:image`, and JSON-LD tags to every page and writes `sitemap.xml` (and `robots.txt` when `basePath` is `/`). `scripts/build-docs.ts` does the same for the docs site (`--site-url`, and `--sitemap` to add its pages to the demo's sitemap).
+- With `siteUrl`, `seo.ts` adds canonical, `og:locale`, `hreflang`, JSON-LD, and (when an image is set) `og:image`/`twitter:image` tags to every page, and writes `sitemap.xml` (listing `alternates` language versions) plus `robots.txt` when `basePath` is `/`. `socialImage` is the site preview image; a quiz can set its own. `scripts/build-docs.ts` does the same for the docs site (`--site-url`, and `--sitemap` to add its pages to the demo's sitemap).
 - With `offline: true`, writes `sw.js` last, precaching every emitted file under a cache name versioned by the site's content hash.
 - `export.ts` writes CSV question tables (prompt/answer text HTML-escaped for HTML-rendering importers such as Anki) and SCORM 1.2 content packages; `qti.ts` writes QTI 2.1 packages from the compiled quiz (prompts as XHTML via `content`'s `toQtiXhtml`, with response processing matching the engine's scoring). See GUIDE.md for what QTI can't represent.
 - Provides `dev` mode backed by a Vite preview server with file watching, rebuilds, and SSE live reload. Dev builds go to a temporary directory (removed on exit, never the production `outDir`) and always use base path `/`. The watcher covers the working, config, and quizzes directories, including media files, and a change made during a rebuild queues one more rebuild. A `BuildCache` kept for the session recompiles only changed quizzes and rebuilds the client bundle only when framework sources change. Dev builds never write a service worker.
@@ -153,6 +153,7 @@ web-quiz-framework/
 ├── CONTRIBUTING.md
 ├── LICENSE
 ├── README.md
+├── TUTOR_MODE.md
 ├── package.json
 ├── tsconfig.json
 ├── vitest.config.ts
@@ -175,16 +176,21 @@ web-quiz-framework/
 │   ├── LLM.md
 │   ├── PLAN.md
 │   ├── SCHEMA.md
-│   └── TUTORIAL.md
+│   ├── TUTORIAL.md
+│   └── UPGRADING.md
 ├── schemas/
-│   └── quiz.schema.json          # Generated from the Zod schema
+│   ├── quiz.schema.json          # Generated from the Zod schema
+│   └── config.schema.json        # Generated from the Zod schema
 ├── examples/
 │   ├── quiz.config.json
+│   ├── quiz.config.fr.json
+│   ├── quiz.config.ar.json
 │   ├── quizzes/                 # Showcase quizzes (.json + .md) and media
 │   └── styles/custom.css
 ├── scripts/
 │   ├── build-docs.ts            # Renders the docs site from Markdown
 │   ├── copy-lib-styles.mjs
+│   ├── docs-screenshots.ts      # Regenerates README/guide screenshots
 │   ├── serve-static.mjs
 │   └── test-package.mjs
 ├── src/
@@ -208,8 +214,10 @@ web-quiz-framework/
 │   │   ├── constants.ts         # Zod-free constants shared with the browser
 │   │   ├── config.ts
 │   │   ├── compiled.ts
+│   │   ├── filters.ts
 │   │   ├── quiz.ts
 │   │   ├── questions.ts
+│   │   ├── regex-safety.ts
 │   │   └── export-json-schema.ts
 │   ├── parsers/
 │   │   ├── index.ts
@@ -217,21 +225,27 @@ web-quiz-framework/
 │   │   ├── schema-diagnostics.ts
 │   │   ├── json.ts
 │   │   ├── markdown.ts
+│   │   ├── lint.ts
 │   │   ├── import.ts
 │   │   └── serializer.ts
 │   ├── content/
 │   │   ├── index.ts
 │   │   ├── compiler.ts
+│   │   ├── math.ts
 │   │   ├── sanitize.ts
 │   │   ├── tables.ts
-│   │   └── assets.ts
+│   │   ├── assets.ts
+│   │   └── qti.ts
 │   ├── engine/
 │   │   ├── index.ts             # Internal barrel
 │   │   ├── public.ts            # Package entry: web-quiz-framework/engine
+│   │   ├── answer-key.ts        # PublicQuiz / AnswerKey split
+│   │   ├── integrity.ts
 │   │   ├── shuffle.ts
 │   │   ├── session.ts
 │   │   └── grading/
 │   │       ├── index.ts
+│   │       ├── answers.ts
 │   │       ├── common.ts
 │   │       ├── single-choice.ts
 │   │       ├── multi-select.ts
@@ -247,6 +261,9 @@ web-quiz-framework/
 │   │   ├── useQuiz.ts
 │   │   ├── QuizProvider.tsx
 │   │   ├── i18n.tsx
+│   │   ├── content-lang.ts
+│   │   ├── events.ts
+│   │   ├── grader.ts
 │   │   ├── srs.ts
 │   │   ├── share.ts
 │   │   ├── storage.ts
@@ -254,7 +271,9 @@ web-quiz-framework/
 │   │   ├── format.ts            # Numbers and dates in the page language
 │   │   ├── offline.ts           # Service worker registration (offline: true)
 │   │   ├── download.ts
+│   │   ├── spring.ts
 │   │   ├── hooks/
+│   │   │   ├── useIntegrityMonitor.ts
 │   │   │   └── useMediaQuery.ts
 │   │   ├── entries/
 │   │   │   ├── bootstrap.ts     # Shared page set-up (UI config, storage scope, service worker)
@@ -271,6 +290,7 @@ web-quiz-framework/
 │   │   │   ├── QuestionFeedback.tsx
 │   │   │   ├── HintToggle.tsx
 │   │   │   ├── RichContent.tsx
+│   │   │   ├── ShortcutsDialog.tsx
 │   │   │   ├── Modal.tsx            # Native <dialog> wrapper (settings, confirm, source)
 │   │   │   ├── Icon.tsx             # Inline SVG icon set
 │   │   │   ├── quiz/                # Quiz runner stages, panel, dialogs, timer and print hooks
@@ -297,16 +317,20 @@ web-quiz-framework/
 │       ├── compile.ts
 │       ├── client-assets.ts
 │       ├── emit.ts
+│       ├── external.ts          # Remote resource policy checks
+│       ├── fonts.ts
 │       ├── locales.ts
-│       ├── service-worker.ts
-│       ├── paths.ts
-│       ├── dev.ts
 │       ├── m3-seed.ts           # Build-time Material Design 3 seed palette generator
+│       ├── paths.ts
+│       ├── seo.ts               # Canonical, OG, JSON-LD, sitemap, robots
+│       ├── service-worker.ts
 │       ├── templates.ts
+│       ├── dev.ts
 │       ├── export.ts
 │       └── qti.ts
 ├── locales/                     # Bundled UI translations (es, fr, de, id, ar)
 └── tests/
+    ├── api/
     ├── cli/
     ├── client/
     ├── content/
