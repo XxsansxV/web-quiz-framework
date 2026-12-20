@@ -4,11 +4,18 @@
   "title": "Showcase Quiz (JSON)",
   "description": "All 9 question types with code, math, tables, and images, authored in JSON.",
   "lang": "en",
-  "cover": { "src": "./assets/cover-json.svg", "alt": "" },
+  "cover": {
+    "src": "./assets/cover-json.svg",
+    "alt": ""
+  },
+  "socialImage": "./assets/cover-json.png",
   "intro": "This showcase is authored in **JSON**.\n\n| Feature | Covered |\n| --- | --- |\n| Question types | 9 |\n| Rich content | Yes |\n\n![wqf logo](./assets/wqf-logo.svg)",
   "category": "Web Engineering",
   "difficulty": "beginner",
-  "tags": ["showcase", "json"],
+  "tags": [
+    "showcase",
+    "json"
+  ],
   "author": "web-quiz-framework",
   "estimatedMinutes": 10,
   "settings": {
@@ -23,11 +30,26 @@
       "prompt": "Which status code means **Created**?\n\n```ts\nconst status = 201;\n```\n\nInline math: $2^3$",
       "points": 1,
       "options": [
-        { "id": "a", "text": "`200 OK`" },
-        { "id": "b", "text": "`201 Created`" },
-        { "id": "c", "text": "`202 Accepted`" },
-        { "id": "d", "text": "`204 No Content`" },
-        { "id": "e", "text": "`301 Moved Permanently`" }
+        {
+          "id": "a",
+          "text": "`200 OK`"
+        },
+        {
+          "id": "b",
+          "text": "`201 Created`"
+        },
+        {
+          "id": "c",
+          "text": "`202 Accepted`"
+        },
+        {
+          "id": "d",
+          "text": "`204 No Content`"
+        },
+        {
+          "id": "e",
+          "text": "`301 Moved Permanently`"
+        }
       ],
       "correctOptionId": "b",
       "explanation": "`201 Created` confirms the request succeeded and created a resource."
@@ -39,12 +61,28 @@
       "points": 2,
       "scoring": "partial",
       "options": [
-        { "id": "a", "text": "`string`" },
-        { "id": "b", "text": "`array`" },
-        { "id": "c", "text": "`symbol`" },
-        { "id": "d", "text": "`bigint`" }
+        {
+          "id": "a",
+          "text": "`string`"
+        },
+        {
+          "id": "b",
+          "text": "`array`"
+        },
+        {
+          "id": "c",
+          "text": "`symbol`"
+        },
+        {
+          "id": "d",
+          "text": "`bigint`"
+        }
       ],
-      "correctOptionIds": ["a", "c", "d"]
+      "correctOptionIds": [
+        "a",
+        "c",
+        "d"
+      ]
     },
     {
       "id": "q3",
@@ -57,7 +95,10 @@
       "id": "q4",
       "type": "short-answer",
       "prompt": "Which HTTP header specifies the media type of the request body?",
-      "acceptedAnswers": ["Content-Type", "content type"],
+      "acceptedAnswers": [
+        "Content-Type",
+        "content type"
+      ],
       "caseSensitive": false
     },
     {
@@ -69,7 +110,11 @@
       "minWords": 5,
       "sampleAnswer": "Build-time compilation avoids shipping heavy Markdown, KaTeX, and Shiki bundles to the browser, speeds up rendering, and sanitizes HTML once before deployment.",
       "rubric": [
-        { "id": "r1", "criterion": "Mentions a smaller client bundle", "points": 2 },
+        {
+          "id": "r1",
+          "criterion": "Mentions a smaller client bundle",
+          "points": 2
+        },
         {
           "id": "r2",
           "criterion": "Mentions faster rendering or build-time sanitization",
@@ -84,10 +129,22 @@
       "points": 3,
       "scoring": "partial",
       "items": [
-        { "id": "parse", "text": "Parse `.json` or `.md` source files" },
-        { "id": "validate", "text": "Validate against the canonical schema" },
-        { "id": "compile", "text": "Compile rich content and sanitize HTML" },
-        { "id": "emit", "text": "Emit static HTML and client bundles" }
+        {
+          "id": "parse",
+          "text": "Parse `.json` or `.md` source files"
+        },
+        {
+          "id": "validate",
+          "text": "Validate against the canonical schema"
+        },
+        {
+          "id": "compile",
+          "text": "Compile rich content and sanitize HTML"
+        },
+        {
+          "id": "emit",
+          "text": "Emit static HTML and client bundles"
+        }
       ],
       "explanation": "Sources are parsed, validated, compiled, then emitted.\n\n![The wqf build pipeline: parse, validate, compile, emit](./assets/pipeline.svg)"
     },
@@ -98,11 +155,25 @@
       "points": 3,
       "scoring": "partial",
       "pairs": [
-        { "id": "p1", "left": "`wqf validate`", "right": "Checks schema compliance" },
-        { "id": "p2", "left": "`wqf convert`", "right": "Translates between `.md` and `.json`" },
-        { "id": "p3", "left": "`wqf build`", "right": "Generates static HTML and assets" }
+        {
+          "id": "p1",
+          "left": "`wqf validate`",
+          "right": "Checks schema compliance"
+        },
+        {
+          "id": "p2",
+          "left": "`wqf convert`",
+          "right": "Translates between `.md` and `.json`"
+        },
+        {
+          "id": "p3",
+          "left": "`wqf build`",
+          "right": "Generates static HTML and assets"
+        }
       ],
-      "distractors": ["Starts a hosted database server"]
+      "distractors": [
+        "Starts a hosted database server"
+      ]
     },
     {
       "id": "q8",
@@ -112,8 +183,14 @@
       "shell": "bash",
       "command": "echo hello",
       "options": [
-        { "id": "a", "text": "`hello`" },
-        { "id": "b", "text": "`world`" }
+        {
+          "id": "a",
+          "text": "`hello`"
+        },
+        {
+          "id": "b",
+          "text": "`world`"
+        }
       ],
       "correctOptionId": "a"
     },
@@ -124,8 +201,18 @@
       "prompt": "The default HTTPS port is {{port}} and the scheme is {{scheme}}.",
       "points": 2,
       "blanks": [
-        { "id": "port", "acceptedAnswers": ["443"] },
-        { "id": "scheme", "acceptedAnswers": ["https"] }
+        {
+          "id": "port",
+          "acceptedAnswers": [
+            "443"
+          ]
+        },
+        {
+          "id": "scheme",
+          "acceptedAnswers": [
+            "https"
+          ]
+        }
       ]
     }
   ]
