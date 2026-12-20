@@ -12,10 +12,7 @@
   "intro": "This showcase is authored in **JSON**.\n\n| Feature | Covered |\n| --- | --- |\n| Question types | 9 |\n| Rich content | Yes |\n\n![wqf logo](./assets/wqf-logo.svg)",
   "category": "Web Engineering",
   "difficulty": "beginner",
-  "tags": [
-    "showcase",
-    "json"
-  ],
+  "tags": ["showcase", "json"],
   "author": "web-quiz-framework",
   "estimatedMinutes": 10,
   "settings": {
@@ -78,11 +75,7 @@
           "text": "`bigint`"
         }
       ],
-      "correctOptionIds": [
-        "a",
-        "c",
-        "d"
-      ]
+      "correctOptionIds": ["a", "c", "d"]
     },
     {
       "id": "q3",
@@ -95,10 +88,7 @@
       "id": "q4",
       "type": "short-answer",
       "prompt": "Which HTTP header specifies the media type of the request body?",
-      "acceptedAnswers": [
-        "Content-Type",
-        "content type"
-      ],
+      "acceptedAnswers": ["Content-Type", "content type"],
       "caseSensitive": false
     },
     {
@@ -171,9 +161,7 @@
           "right": "Generates static HTML and assets"
         }
       ],
-      "distractors": [
-        "Starts a hosted database server"
-      ]
+      "distractors": ["Starts a hosted database server"]
     },
     {
       "id": "q8",
@@ -203,15 +191,11 @@
       "blanks": [
         {
           "id": "port",
-          "acceptedAnswers": [
-            "443"
-          ]
+          "acceptedAnswers": ["443"]
         },
         {
           "id": "scheme",
-          "acceptedAnswers": [
-            "https"
-          ]
+          "acceptedAnswers": ["https"]
         }
       ]
     }
