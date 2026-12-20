@@ -2,7 +2,7 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
-## Unreleased
+## 1.1.0 - 2026-12-20
 
 ### Added
 
@@ -18,7 +18,7 @@ All notable changes to `web-quiz-framework`. The project follows [Semantic Versi
 ### Security
 
 - **SVG files containing active content are now rejected (`E_MEDIA_UNSAFE_SVG`).** Local `.svg` files were copied to the site as-is, so a `<script>`, event handler, unsafe links or `<foreignObject>` inside would execute when opened as a document on the site's origin. Builds now fail and copy nothing when an SVG file contains active content like them; clean SVGs, including ones with `<style>` are unaffected.
-- **the short-answer regex checks also rejects flat variable-repeat sequences (`E_UNSAFE_REGEX`),** This already caught nested repeats such as `(a+)+$` in 1.0.0, but a flat sequence like `a?a?a?...` or repeated alternatives like `(a|aa)(a|aa)...` still backtracked exponentially and could freeze a learner's browser. Patterns with more than 3 variable repeats in total, or more than 3 groups containing alternatives, are now rejected too (SCHEMA §4.4).
+- **The short-answer regex checks also rejects flat variable-repeat sequences (`E_UNSAFE_REGEX`),** This already caught nested repeats such as `(a+)+$` in 1.0.0, but a flat sequence like `a?a?a?...` or repeated alternatives like `(a|aa)(a|aa)...` still backtracked exponentially and could freeze a learner's browser. Patterns with more than 3 variable repeats in total, or more than 3 groups containing alternatives, are now rejected too (SCHEMA §4.4).
 
 ### Upgrading
 
