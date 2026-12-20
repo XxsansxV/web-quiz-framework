@@ -14,13 +14,7 @@ A schema-driven static quiz site generator and client-side assessment framework.
 
 ![The catalog page of the example site: a search box, category, difficulty, and tag filters, and three quiz cards with cover images, metadata, tags, and Start quiz buttons](./docs/images/catalog.png)
 
-## AI Usage and Security Disclaimers
-Outside of the idea and the direction, almost everything in this repo is made with AI Agents. This includes the code, docs, as well as most of the architecture. All of the functionality do get tested by me (the maintainer at this time, XxsansxV). But, I do not guarantee safety or bug-freeness in this code, and therefore do not recommend the usage of this framework for critical infrastructure.
-Though, there were several commits entirely written by me (like this README edit, duh; cli color wiring; testing).
-
-Use at your own risk; this software gives no guarantee.
-
-**Quizzes are for practice and self-study, not secure exams.** Grading runs in the browser, so every quiz page contains its answer key, and anyone can read it in the page source or developer tools. Shared result links are likewise unverified. Use a server-graded system when results must be trustworthy.
+**Live demo:** <https://xxsansxv.github.io/web-quiz-framework/> (also in [French](https://xxsansxv.github.io/web-quiz-framework/fr/) and [Arabic, right to left](https://xxsansxv.github.io/web-quiz-framework/ar/); the "Web Basics Check" quiz shows integrity mode)
 
 ## Quick Start
 
@@ -45,9 +39,13 @@ wqf init my-quiz-site
 
 Then edit the quizzes in `quizzes/` and run `wqf validate quizzes/` before building. New to authoring? Read the [guide](./docs/GUIDE.md). Generating quizzes with an LLM? Start from [docs/LLM.md](./docs/LLM.md).
 
-> **Status:** Feature-complete for the documented v1 scope and published on npm as [`web-quiz-framework`](https://www.npmjs.com/package/web-quiz-framework). See [docs/PLAN.md](./docs/PLAN.md) for the roadmap and non-goals.
+## AI Usage and Security Disclaimers
+There were several commits written by me (like this README edit, cli color wiring, part of testing). But:
+Outside of the idea and the direction, **almost everything in this repo is made with AI Agents**. This includes the code, docs, as well as most of the architecture. All of the functionality do get tested by me (the maintainer at this time, XxsansxV). But, I do not guarantee safety or bug-freeness in this code, and therefore do not recommend the usage of this framework for critical infrastructure.
 
-**Live demo:** <https://xxsansxv.github.io/web-quiz-framework/> (also in [French](https://xxsansxv.github.io/web-quiz-framework/fr/) and [Arabic, right to left](https://xxsansxv.github.io/web-quiz-framework/ar/); the "Web Basics Check" quiz shows integrity mode)
+Use at your own risk; this software gives no guarantee.
+
+**Quizzes are for practice and self-study, not secure exams.** Grading runs in the browser, so every quiz page contains its answer key, and anyone can read it in the page source or developer tools. Shared result links are likewise unverified. Use a server-graded system when results must be trustworthy.
 
 ---
 
