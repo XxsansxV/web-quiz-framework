@@ -23,6 +23,8 @@ export { QuizProvider, useQuizContext } from "./QuizProvider";
 export type { QuizProviderProps } from "./QuizProvider";
 export { useQuiz } from "./useQuiz";
 export type { UseQuizOptions, UseQuizResult } from "./useQuiz";
+export { createLocalPasswordVerifier } from "./password";
+export type { PasswordVerifier } from "./password";
 export { createLocalGrader } from "./grader";
 export type { QuizGrader } from "./grader";
 export { QUIZ_EVENTS_VERSION } from "./events";
