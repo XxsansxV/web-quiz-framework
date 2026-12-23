@@ -11,6 +11,7 @@ import {
   type QuizEvent,
   type QuizGrader,
   type UseQuizResult,
+  type PasswordVerifier,
 } from "../../src/client";
 import { QuizSettingsSchema, type CompiledQuiz } from "../../src/schema";
 import type { AttemptSummary, GradeResult } from "../../src/engine";
@@ -242,5 +243,117 @@ describe("useQuiz with a custom grader", () => {
     });
     document.removeEventListener("wqf:answer-checked", listener);
     expect(seen).toEqual([expect.objectContaining({ version: 1, type: "answer-checked" })]);
+  });
+});
+
+describe("useQuiz password unlock", () => {
+  const PASSWORD_SECRET = "катенка";
+  const passwordQuiz = {
+    ...quiz,
+    settings: QuizSettingsSchema.parse({
+      password: {
+        secret: PASSWORD_SECRET,
+      },
+    }),
+  };
+
+  it("starts unlocked and never calls the verifier when there is no password", async () => {
+    let verifyCalls = 0;
+    const countingVerifier: PasswordVerifier = {
+      local: false,
+      verify: async () => {
+        verifyCalls += 1;
+        return false;
+      },
+    };
+    let unlockApi: UseQuizResult | undefined;
+    function UnlockHarness(): JSX.Element {
+      unlockApi = useQuiz({
+        quiz,
+        persist: false,
+        passwordVerifier: countingVerifier,
+      });
+      return <p>{unlockApi.answeredCount}</p>;
+    }
+
+    await act(async () => {
+      render(<UnlockHarness />, container);
+    });
+    expect(unlockApi?.isUnlocked).toBe(true);
+
+    let verdict: boolean | undefined;
+    await act(async () => {
+      verdict = await unlockApi?.unlock("anything");
+    });
+    expect(verdict).toBe(true);
+    expect(verifyCalls).toBe(0);
+    expect(unlockApi?.isUnlocked).toBe(true);
+  });
+
+  it("stays locked on a wrong password and unlocks on the right one", async () => {
+    let unlockApi: UseQuizResult | undefined;
+    function UnlockHarness(): JSX.Element {
+      unlockApi = useQuiz({
+        quiz: passwordQuiz,
+        persist: false,
+      });
+      return <p>{unlockApi.answeredCount}</p>;
+    }
+
+    await act(async () => {
+      render(<UnlockHarness />, container);
+    });
+    expect(unlockApi?.isUnlocked).toBe(false);
+
+    let wrong: boolean | undefined;
+    await act(async () => {
+      wrong = await unlockApi?.unlock("no");
+    });
+    expect(wrong).toBe(false);
+    expect(unlockApi?.isUnlocked).toBe(false);
+
+    let right: boolean | undefined;
+    await act(async () => {
+      right = await unlockApi?.unlock(PASSWORD_SECRET);
+    });
+    expect(right).toBe(true);
+    expect(unlockApi?.isUnlocked).toBe(true);
+  });
+
+  it("waits for a slow-verifier", async () => {
+    const pending: ((ok: boolean) => void)[] = [];
+    const slowVerifier: PasswordVerifier = {
+      local: false,
+      verify: () =>
+        new Promise<boolean>((resolve) => {
+          pending.push(resolve);
+        }),
+    };
+    let unlockApi: UseQuizResult | undefined;
+    function UnlockHarness(): JSX.Element {
+      unlockApi = useQuiz({
+        quiz: passwordQuiz,
+        persist: false,
+        passwordVerifier: slowVerifier,
+      });
+      return <p>{unlockApi.answeredCount}</p>;
+    }
+
+    await act(async () => {
+      render(<UnlockHarness />, container);
+    });
+    expect(unlockApi?.isUnlocked).toBe(false);
+
+    let unlocking: Promise<boolean> | undefined;
+    await act(async () => {
+      unlocking = unlockApi?.unlock(PASSWORD_SECRET);
+    });
+    expect(unlockApi?.isUnlocked).toBe(false);
+
+    await act(async () => {
+      pending.shift()?.(true);
+      await unlocking;
+    });
+    expect(unlockApi?.isUnlocked).toBe(true);
   });
 });

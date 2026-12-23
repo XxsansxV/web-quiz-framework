@@ -24,6 +24,7 @@ import {
 } from "../engine";
 import type { CompiledQuestion, CompiledQuiz, FeedbackMode } from "../schema";
 import { attemptStartEvent, type QuizEvent } from "./events";
+import { createLocalPasswordVerifier, type PasswordVerifier } from "./password";
 import { createLocalGrader, type QuizGrader } from "./grader";
 import {
   computeContentHash,
@@ -47,6 +48,8 @@ export interface UseQuizOptions {
   seed?: string;
   /** Feedback mode for a fresh attempt (defaults to the saved preference). */
   initialFeedbackMode?: FeedbackMode;
+  /** Where the quiz password is checked, defaults to the in-browser verifier. */
+  passwordVerifier?: PasswordVerifier;
   /** Where answers are graded; defaults to the in-browser engine. */
   grader?: QuizGrader;
   /** Called for each attempt event (also dispatched on `document` by quiz pages). */
@@ -73,6 +76,10 @@ export interface UseQuizResult {
   hasResult: (questionId: string) => boolean;
   /** Whether a question has been checked (and is therefore locked). */
   isLocked: (questionId: string) => boolean;
+  /** Whether the quiz password has been accepted (always true without one) */
+  isUnlocked: boolean;
+  /** Check a candidate password, resolves true when it opens the quiz. */
+  unlock: (candidate: string) => Promise<boolean>;
   setAnswer: (questionId: string, answer: Answer) => void;
   /**
    * Grades and locks a question. Pass `answer` to record it in the same step
@@ -113,10 +120,16 @@ export function useQuiz({
   storageKey,
   seed,
   initialFeedbackMode,
+  passwordVerifier: customPasswordVerifier,
   grader: customGrader,
   onEvent,
 }: UseQuizOptions): UseQuizResult {
   const contentHash = useMemo(() => computeContentHash(quiz), [quiz]);
+  const passwordVerifier = useMemo(
+    () => customPasswordVerifier ?? createLocalPasswordVerifier(quiz),
+    [customPasswordVerifier, quiz],
+  );
+  const [unlocked, setUnlocked] = useState(() => quiz.settings.password === undefined);
   const grader = useMemo(() => customGrader ?? createLocalGrader(quiz), [customGrader, quiz]);
   const [grading, setGrading] = useState(false);
   const eventRef = useRef(onEvent);
@@ -186,6 +199,20 @@ export function useQuiz({
       }
     },
     [session, grader, emit, quiz.slug],
+  );
+
+  const unlock = useCallback(
+    async (candidate: string): Promise<boolean> => {
+      if (quiz.settings.password === undefined || unlocked) {
+        return true;
+      }
+      const ok = await passwordVerifier.verify(candidate);
+      if (ok) {
+        setUnlocked(true);
+      }
+      return ok;
+    },
+    [quiz, unlocked, passwordVerifier],
   );
 
   const changeFeedbackMode = useCallback((mode: FeedbackMode): void => {
@@ -290,6 +317,8 @@ export function useQuiz({
     getResult,
     hasResult,
     isLocked,
+    isUnlocked: unlocked,
+    unlock,
     setAnswer: answer,
     check,
     grading,
