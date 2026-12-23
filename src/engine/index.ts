@@ -98,3 +98,5 @@ export type {
   SessionState,
   SessionStatus,
 } from "./session";
+
+export { verifyQuizPassword } from "./password";
