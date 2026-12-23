@@ -77,6 +77,7 @@ export type {
   FeedbackMode,
   IntegrityFocusAction,
   IntegritySettings,
+  PasswordSettings,
   QuizDocument,
   QuizLayout,
   QuizSettings,

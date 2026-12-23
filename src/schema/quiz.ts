@@ -46,6 +46,15 @@ export const IntegritySettingsSchema = z
 
 export type IntegritySettings = z.infer<typeof IntegritySettingsSchema>;
 
+export const PasswordSettingsSchema = z
+  .object({
+    secret: z.string().trim().min(1),
+    message: z.string().trim().min(1).max(200).optional(),
+  })
+  .strict();
+
+export type PasswordSettings = z.infer<typeof PasswordSettingsSchema>;
+
 /** Behavioral and presentation options (`quiz.settings`). */
 export const QuizSettingsSchema = z
   .object({
@@ -71,6 +80,7 @@ export const QuizSettingsSchema = z
     pools: z.record(z.string(), z.number().int().min(1)).default({}),
     /** Opt-in integrity mode; off when omitted. */
     integrity: IntegritySettingsSchema.optional(),
+    password: PasswordSettingsSchema.optional(),
   })
   .strict();
 

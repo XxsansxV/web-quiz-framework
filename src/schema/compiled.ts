@@ -194,7 +194,18 @@ export type PublicQuestion =
   | PublicMatchingQuestion
   | PublicClozeQuestion;
 
-export type PublicQuiz = Omit<CompiledQuiz, "questions"> & { questions: PublicQuestion[] };
+export interface PublicPasswordSettings {
+  message?: string;
+}
+
+export type PublicQuizSettings = Omit<QuizSettings, "password"> & {
+  password?: PublicPasswordSettings;
+};
+
+export type PublicQuiz = Omit<CompiledQuiz, "questions" | "settings"> & {
+  settings: PublicQuizSettings;
+  questions: PublicQuestion[];
+};
 
 interface KeyBase {
   explanation?: string;
@@ -219,4 +230,5 @@ export type QuestionKey =
 export interface AnswerKey {
   quizSlug: string;
   questions: Record<string, QuestionKey>;
+  passwordSecret?: string;
 }

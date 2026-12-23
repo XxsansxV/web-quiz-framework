@@ -5,6 +5,8 @@ import type {
   PublicQuestion,
   PublicQuiz,
   QuestionKey,
+  PasswordSettings,
+  PublicPasswordSettings,
 } from "../schema";
 import { shuffleMatchingValues, shuffleOrderingItems } from "./shuffle";
 
@@ -98,11 +100,33 @@ function splitQuestion(
   }
 }
 
+function splitPasswordSettings(password: PasswordSettings | undefined): {
+  publicPassword: PublicPasswordSettings | undefined;
+  passwordSecret: string | undefined;
+} {
+  if (password === undefined) {
+    return {
+      publicPassword: undefined,
+      passwordSecret: undefined,
+    };
+  }
+  const { secret, ...publicPassword } = password;
+  return {
+    publicPassword,
+    passwordSecret: secret,
+  };
+}
+
 /**
  * Splits a compiled quiz into what a learner may see before answering and the
  * answer key that grades it.
  */
 export function splitCompiledQuiz(quiz: CompiledQuiz): { quiz: PublicQuiz; key: AnswerKey } {
+  const { publicPassword, passwordSecret } = splitPasswordSettings(quiz.settings.password);
+  const publicSettings = {
+    ...quiz.settings,
+    ...(publicPassword === undefined ? {} : { password: publicPassword }),
+  };
   const questions: PublicQuestion[] = [];
   const keys: Record<string, QuestionKey> = {};
   for (const question of quiz.questions) {
@@ -110,7 +134,10 @@ export function splitCompiledQuiz(quiz: CompiledQuiz): { quiz: PublicQuiz; key: 
     questions.push(split.question);
     keys[question.id] = split.key;
   }
-  return { quiz: { ...quiz, questions }, key: { quizSlug: quiz.slug, questions: keys } };
+  return {
+    quiz: { ...quiz, settings: publicSettings, questions },
+    key: defined({ quizSlug: quiz.slug, questions: keys, passwordSecret }),
+  };
 }
 
 function joinQuestion(question: PublicQuestion, key: QuestionKey | undefined): CompiledQuestion {
@@ -192,13 +219,36 @@ function joinQuestion(question: PublicQuestion, key: QuestionKey | undefined): C
   throw new Error(`The answer key entry for question "${question.id}" has the wrong type`);
 }
 
+function joinPasswordSettings(
+  publicPassword: PublicPasswordSettings | undefined,
+  passwordSecret: string | undefined,
+): PasswordSettings | undefined {
+  if (publicPassword === undefined && passwordSecret === undefined) {
+    return undefined;
+  }
+  if (publicPassword === undefined || passwordSecret === undefined) {
+    throw new Error("The answer key password doesn't match the public quiz");
+  }
+  return {
+    ...publicPassword,
+    secret: passwordSecret,
+  };
+}
+
 /** Rebuilds the full compiled quiz from its public part and answer key. */
 export function joinCompiledQuiz(quiz: PublicQuiz, key: AnswerKey): CompiledQuiz {
   if (key.quizSlug !== quiz.slug) {
     throw new Error(`The answer key belongs to "${key.quizSlug}", not "${quiz.slug}"`);
   }
+  const password = joinPasswordSettings(quiz.settings.password, key.passwordSecret);
+  const { password: _publicPassword, ...settingsWithoutPassword } = quiz.settings;
+  const settings = {
+    ...settingsWithoutPassword,
+    ...(password === undefined ? {} : { password }),
+  };
   return {
     ...quiz,
+    settings,
     questions: quiz.questions.map((question) => joinQuestion(question, key.questions[question.id])),
   };
 }

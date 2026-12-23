@@ -9,7 +9,12 @@ import {
   splitCompiledQuiz,
   type Answer,
 } from "../../src/engine";
-import { QuizDocumentSchema, type CompiledQuestion, type CompiledQuiz } from "../../src/schema";
+import {
+  QuizDocumentSchema,
+  type CompiledQuestion,
+  type CompiledQuiz,
+  type PasswordSettings,
+} from "../../src/schema";
 
 const EXAMPLES = join(import.meta.dirname, "../../examples/quizzes");
 let quiz: CompiledQuiz;
@@ -184,5 +189,116 @@ describe("public data and answer key", () => {
     const first = publicQuiz.questions[0]?.id ?? "";
     const { [first]: _dropped, ...rest } = key.questions;
     expect(() => joinCompiledQuiz(publicQuiz, { ...key, questions: rest })).toThrow(first);
+  });
+
+  const PASSWORD_SECRET = "s3cr37-d0-n07-l34k-42";
+  const PASSWORD_MESSAGE = "Ask your teacher for it.";
+
+  function quizWithPassword(password: PasswordSettings): CompiledQuiz {
+    return {
+      ...quiz,
+      settings: {
+        ...quiz.settings,
+        password,
+      },
+    };
+  }
+
+  describe("password secret", () => {
+    it("doesn't leak the password through public json", () => {
+      const { quiz: publicQuiz, key } = splitCompiledQuiz(
+        quizWithPassword({ secret: PASSWORD_SECRET }),
+      );
+      expect(JSON.stringify(publicQuiz)).not.toContain(PASSWORD_SECRET);
+      expect(new Set(keysDeep(publicQuiz)).has("secret")).toBe(false);
+      expect(new Set(keysDeep(publicQuiz)).has("passwordSecret")).toBe(false);
+      expect(key.passwordSecret).toBe(PASSWORD_SECRET);
+    });
+
+    it("publicizes message but not secret", () => {
+      const original = quizWithPassword({
+        secret: PASSWORD_SECRET,
+        message: PASSWORD_MESSAGE,
+      });
+
+      const { quiz: publicQuiz, key } = splitCompiledQuiz(original);
+
+      expect(publicQuiz.settings.password).toEqual({
+        message: PASSWORD_MESSAGE,
+      });
+      expect(key.passwordSecret).toBe(PASSWORD_SECRET);
+    });
+
+    it("signals a password with no message", () => {
+      const original = quizWithPassword({
+        secret: PASSWORD_SECRET,
+      });
+      const { quiz: publicQuiz, key } = splitCompiledQuiz(original);
+      expect(publicQuiz.settings.password).toEqual({});
+      expect(key.passwordSecret).toBe(PASSWORD_SECRET);
+    });
+
+    it("no password anywhere when unset", () => {
+      const { quiz: publicQuiz, key } = splitCompiledQuiz(quiz);
+      expect(publicQuiz.settings.password).toBeUndefined();
+      expect(key.passwordSecret).toBeUndefined();
+    });
+
+    it("round trips through json for no password, secret only and secret + message", () => {
+      const cases: ReadonlyArray<readonly [string, CompiledQuiz]> = [
+        ["no password", quiz],
+        ["secret only", quizWithPassword({ secret: PASSWORD_SECRET })],
+        [
+          "secret + message",
+          quizWithPassword({ secret: PASSWORD_SECRET, message: PASSWORD_MESSAGE }),
+        ],
+      ];
+
+      for (const [label, original] of cases) {
+        const { quiz: publicQuiz, key } = splitCompiledQuiz(original);
+        const joined = joinCompiledQuiz(JSON.parse(JSON.stringify(publicQuiz)), key);
+        expect(joined.settings, label).toEqual(original.settings);
+      }
+    });
+
+    it("rejects public password without a valid key", () => {
+      const { quiz: publicQuiz, key } = splitCompiledQuiz(
+        quizWithPassword({ secret: PASSWORD_SECRET, message: PASSWORD_MESSAGE }),
+      );
+      const tamperedPublic = {
+        ...publicQuiz,
+        settings: {
+          ...publicQuiz.settings,
+          password: {
+            message: PASSWORD_MESSAGE,
+          },
+        },
+      };
+      const tamperedKey = {
+        ...key,
+        passwordSecret: undefined,
+      };
+
+      expect(() => joinCompiledQuiz(tamperedPublic, tamperedKey)).toThrow(/password/);
+    });
+
+    it("rejects key without a public password", () => {
+      const { quiz: publicQuiz, key } = splitCompiledQuiz(
+        quizWithPassword({ secret: PASSWORD_SECRET, message: PASSWORD_MESSAGE }),
+      );
+      const tamperedPublic = {
+        ...publicQuiz,
+        settings: {
+          ...publicQuiz.settings,
+          password: undefined,
+        },
+      };
+      const tamperedKey = {
+        ...key,
+        passwordSecret: PASSWORD_SECRET,
+      };
+
+      expect(() => joinCompiledQuiz(tamperedPublic, tamperedKey)).toThrow(/password/);
+    });
   });
 });

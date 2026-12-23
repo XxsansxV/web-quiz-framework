@@ -43,6 +43,8 @@ export type {
   PublicMatchingQuestion,
   PublicQuestion,
   PublicQuiz,
+  PublicPasswordSettings,
+  PublicQuizSettings,
   QuestionKey,
 } from "./compiled";
 
@@ -90,6 +92,7 @@ export {
   LAYOUTS,
   INTEGRITY_FOCUS_ACTIONS,
   IntegritySettingsSchema,
+  PasswordSettingsSchema,
   QUIZ_ID_PATTERN,
   QuizDocumentSchema,
   QuizSettingsSchema,
@@ -111,6 +114,7 @@ export type {
   FeedbackMode,
   IntegrityFocusAction,
   IntegritySettings,
+  PasswordSettings,
   QuizDocument,
   QuizLayout,
   QuizSettings,
