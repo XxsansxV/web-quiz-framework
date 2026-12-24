@@ -2,6 +2,12 @@
 
 All notable changes to `web-quiz-framework`. The project follows [Semantic Versioning](https://semver.org/); see "API Stability" in the README for what the version number covers. Before 1.0, a minor release (0.x.0) may contain breaking changes, and each one is listed under **Upgrading** below.
 
+## 1.2.0 2026-12-24
+
+### Added
+
+- **Password gate.** optional `settings.password` in per-quiz config with `settings.password.secret` (required, the actual password) and `settings.password.message?` (optional, the message that shows on the gate). It gates start, resume and flashcard study. The secret lives in the answer key, never in the public quiz the learner sees. Unlock is in-memory only, so a refresh would spawn the gate again. See GUIDE §6.3.
+
 ## 1.1.0 - 2026-12-20
 
 ### Added
