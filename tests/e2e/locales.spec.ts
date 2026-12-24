@@ -18,7 +18,7 @@ test("the Arabic demo is translated and right to left", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.getByPlaceholder("ابحث في الاختبارات…")).toBeVisible();
-  await expect(page.locator(".wqf-quiz-card")).toHaveCount(3);
+  await expect(page.locator(".wqf-quiz-card")).toHaveCount(4);
   // The layout mirrors: what comes first in the source sits further right.
   const search = await page.getByRole("searchbox").boundingBox();
   const filtersToggle = page.locator('[aria-controls="wqf-filter-panel"]');

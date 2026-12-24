@@ -32,6 +32,6 @@ test("the example site keeps working offline after the first visit", async ({ pa
   await expect(page.locator(".wqf-feedback")).toContainText("Correct");
 
   await page.goto("/");
-  await expect(page.locator(".wqf-quiz-card")).toHaveCount(3);
+  await expect(page.locator(".wqf-quiz-card")).toHaveCount(4);
   await context.setOffline(false);
 });

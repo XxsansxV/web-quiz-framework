@@ -23,7 +23,7 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   );
 
   const cards = page.locator(".wqf-quiz-card");
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
 
   await page.getByRole("searchbox").fill("Markdown");
   await expect(cards).toHaveCount(1);
@@ -35,20 +35,20 @@ test("filters the catalog and toggles the color scheme", async ({ page }) => {
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Showcase Quiz (JSON)");
   await page.getByRole("button", { name: "Remove filter: Category: Web Engineering" }).click();
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
 
   await showCatalogFilters(page);
   await page.getByLabel("Difficulty").selectOption("intermediate");
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText("Showcase Quiz (Markdown)");
   await page.getByRole("button", { name: "Clear all" }).click();
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
 
   await showCatalogFilters(page);
   await page.getByLabel("Tag").selectOption("json");
   await expect(cards).toHaveCount(1);
   await page.getByRole("button", { name: "Clear all" }).click();
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
 
   // The source opens in a dialog instead of growing the card.
   await page.locator(".wqf-quiz-card__source").first().click();
@@ -103,6 +103,6 @@ test("the catalog progress bar counts finished quizzes once one is started", asy
 
   await page.goto("/index.html");
   const progress = page.locator(".wqf-catalog-progress");
-  await expect(progress).toContainText("1 of 3 quizzes completed");
-  await expect(progress.locator(".wqf-progress__bar")).toHaveAttribute("style", /width: 33\.3/);
+  await expect(progress).toContainText("1 of 4 quizzes completed");
+  await expect(progress.locator(".wqf-progress__bar")).toHaveAttribute("style", /width: 25/);
 });
