@@ -48,6 +48,7 @@ Both `.json` and `.md` quiz files compile into one canonical, Zod-validated **`Q
 | `timeLimitSeconds` | `number` | `undefined` | Optional whole-quiz countdown (exam mode); the attempt auto-submits at zero. |
 | `pools` | `Record<string, number>` | `{}` | Questions drawn per named pool each attempt (default `1` for each named pool). Each key must be the `pool` of at least one question. |
 | `integrity` | `object` | `undefined` | Opt-in integrity mode (see below). Omit it to turn the mode off. |
+| `password` | `object` | `undefined` | Optional per-quiz password gate (see below). Omit it to leave the quiz open. |
 
 `integrity` fields (each optional; `{}` turns the mode on with these defaults):
 
@@ -68,6 +69,24 @@ settings:
     focusLoss: submit
     maxFocusLoss: 2
     fullscreen: true
+```
+
+`password` fields:
+
+| Field | Type | Required | Notes |
+| --- | --- | --- | --- |
+| `secret` | `string` | **Yes** | The password, minimum length 1. Stored as plain text in the compiled page's answer key — never in the public part the learner sees. |
+| `message` | `string` | `undefined` | Optional plain text shown above the password field, overriding the bundled `password.message` catalogue text. |
+
+The secret is not security: a static quiz page embeds its answer key alongside the public quiz, so the password deters casual access only. See GUIDE.md §6.3.
+
+In Markdown, set it in the frontmatter:
+
+```yaml
+settings:
+  password:
+    secret: kata-sandi-guweh
+    message: "enter the password here! (kata-sandi-guweh)"
 ```
 
 ---

@@ -256,7 +256,24 @@ Set `settings.integrity` on a quiz (see SCHEMA.md §2) to record when a learner 
 
 **It is a deterrent, not security.** A static quiz page contains its answer key, and a determined learner can read it before starting or use a second device. Use it for classroom practice tests where a visible record and a clear rule are enough. A protected mode that keeps answers on a grading server is on the v2 roadmap (PLAN.md, Phase 10).
 
-### 6.3 Attempt events
+### 6.3 Password gate
+
+Set `settings.password` on a quiz (see SCHEMA.md §2) to gate starting, resuming, and flashcard study behind a password prompt:
+
+```json
+"settings": {
+  "password": { "secret": "kata-sandi-guweh", "message": "enter the password here!" }
+}
+```
+
+- `secret` is the password; minimum length 1. It is stored as plain text in the compiled page's answer key, never in the public part the learner sees before unlocking.
+- `message` is optional plain text shown above the password field. When omitted, the bundled `password.message` catalogue text is used. Per-quiz `message` wins over the site/global catalogue text; title, buttons, and error text always come from the catalogue.
+- The intro screen stays public; clicking Start, Resume/Start over, or Study with flashcards opens the password dialog first. Entering the right password starts the quiz; a wrong password shows an error and keeps the dialog open. Cancel returns focus to the Start button and does not start the quiz.
+- Unlock is in-memory only and never saved to localStorage or the session snapshot, so a refresh re-prompts. That's an accepted v1 cost.
+
+**It is a deterrent, not security.** The static page embeds its answer key next to the public quiz, so the password deters casual access — a student idly opening a classmate's quiz — not exam security. Anyone who can read the page source can also read the secret, so do not build hashing or attempt lockouts client-side: they would evaporate on reload. A protected mode that keeps answers on a grading server is on the v2 roadmap (PLAN.md, Phase 10).
+
+### 6.4 Attempt events
 
 Quiz pages dispatch `CustomEvent`s on `document`, so a site can react to attempts (for example, send results to its own endpoint from an `analyticsSnippet`) without changing the framework:
 
@@ -494,7 +511,7 @@ Embedding notes:
 - For a one-line embed use `<QuizPlayer quiz={quiz} />`; it renders a compact one-question-at-a-time player with feedback, navigation, and a result summary. The lower-level pieces remain available for fully custom interfaces.
 - `persist` defaults to `true` (attempt progress is saved to `localStorage`); pass `persist: false` for stateless embeds. When several players for the same quiz share a page, give each a distinct `storageKey`.
 - `getResult(id)` returns `undefined` until that question is checked. Use `isLocked(id)` or `hasResult(id)` for that decision - `score.results` always has an entry per presented question; ones without a grade yet count as `unanswered`.
-- `onEvent` receives the attempt events described in §6.3.
+- `onEvent` receives the attempt events described in §6.4.
 - `QuestionView` renders only the question body. Feedback, progress, navigation, and results are separate exports you compose (`QuestionFeedback`, `ResultsView`, …).
 - `RichContent` renders a compiled prompt, option, or explanation in your own markup. It inserts the HTML as-is, which is safe only for HTML from a `CompiledQuiz` (sanitized at build time). Never pass it user input.
 - For a UI in another language, wrap your components in `<MessagesProvider messages={createMessages(overrides)}>` (overrides keyed like `locales/<language>.json`), and use `useTranslate()` for your own text with the same catalogue.
