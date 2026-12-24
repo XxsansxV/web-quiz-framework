@@ -13,6 +13,7 @@ import { FlashcardApp } from "./FlashcardApp";
 import { FinishDialog } from "./quiz/FinishDialog";
 import { IntegrityWarning } from "./quiz/IntegrityWarning";
 import { IntroStage } from "./quiz/IntroStage";
+import { PasswordDialog } from "./quiz/PasswordDialog";
 import {
   FIRST_CONTROL,
   chooseByDigit,
@@ -84,6 +85,8 @@ export function QuizApp({
     answeredCount,
     getResult,
     isLocked,
+    isUnlocked,
+    unlock,
     setAnswer,
     check,
     setFeedbackMode,
@@ -100,7 +103,10 @@ export function QuizApp({
       return "results";
     }
     // Integrity mode always opens on the intro, which lists what is monitored.
-    const hasIntro = quiz.intro !== undefined || quiz.settings.integrity !== undefined;
+    const hasIntro =
+      quiz.intro !== undefined ||
+      quiz.settings.integrity !== undefined ||
+      quiz.settings.password !== undefined;
     return hasIntro && showIntro ? "intro" : "answering";
   });
   const [reviewQuestionIds, setReviewQuestionIds] = useState<string[]>([]);
@@ -109,6 +115,9 @@ export function QuizApp({
   const [panelOpen, setPanelOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [pendingEntry, setPendingEntry] = useState<"start" | "resume" | "study" | undefined>(
+    undefined,
+  );
   const [integrityWarning, setIntegrityWarning] = useState<
     { leaves: number; leavesLeft?: number } | undefined
   >(undefined);
@@ -345,6 +354,24 @@ export function QuizApp({
     setStage("flashcards");
   };
 
+  const runEntry = (kind: "start" | "resume" | "study"): void => {
+    if (kind === "study") {
+      startFlashcards("intro");
+      return;
+    }
+    if (integrity?.fullscreen === true) requestFullscreen();
+    if (kind === "resume") retry();
+    setStage("answering");
+  };
+
+  const requestEntry = (kind: "start" | "resume" | "study"): void => {
+    if (isUnlocked) {
+      runEntry(kind);
+      return;
+    }
+    setPendingEntry(kind);
+  };
+
   const progressPercent =
     questionCount === 0 ? 0 : Math.round((answeredCount / questionCount) * 100);
   const answeredText = t("quiz.answered", { answered: answeredCount, total: questionCount });
@@ -429,21 +456,10 @@ export function QuizApp({
         quiz={quiz}
         questionCount={questionCount}
         canResume={hasAttemptProgress(session)}
-        onStart={() => {
-          if (integrity?.fullscreen === true) {
-            requestFullscreen();
-          }
-          setStage("answering");
-        }}
-        onStartOver={() => {
-          if (integrity?.fullscreen === true) {
-            requestFullscreen();
-          }
-          retry();
-          setStage("answering");
-        }}
+        onStart={() => requestEntry("start")}
+        onStartOver={() => requestEntry("resume")}
         // Flashcards show the answers, so integrity mode offers them only afterwards.
-        onStudy={integrity === undefined ? () => startFlashcards("intro") : undefined}
+        onStudy={integrity === undefined ? () => requestEntry("study") : undefined}
       />
     );
   } else if (stage === "flashcards") {
@@ -559,6 +575,21 @@ export function QuizApp({
       <div class="wqf-root wqf-root--quiz" ref={rootRef}>
         {topbar}
         {body}
+        {pendingEntry !== undefined && (
+          <PasswordDialog
+            message={quiz.settings.password?.message}
+            onCancel={() => setPendingEntry(undefined)}
+            onSubmit={async (candidate) => {
+              const ok = await unlock(candidate);
+              if (ok) {
+                const entry = pendingEntry;
+                setPendingEntry(undefined);
+                runEntry(entry);
+              }
+              return ok;
+            }}
+          />
+        )}
         {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}
       </div>
     </ContentLangContext.Provider>

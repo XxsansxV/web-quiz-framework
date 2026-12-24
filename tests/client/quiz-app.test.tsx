@@ -599,6 +599,116 @@ describe("ResultsView history", () => {
   });
 });
 
+describe("password dialog", () => {
+  const lockedQuiz: CompiledQuiz = {
+    ...quiz,
+    settings: QuizSettingsSchema.parse({
+      password: {
+        secret: "secret-elementary-school-student",
+        message: "Class only",
+      },
+    }),
+  };
+
+  it("shows the password gate before starting a password-protected quiz", async () => {
+    await mount(<QuizApp quiz={lockedQuiz} />);
+
+    const start = buttonByText("Start quiz");
+    if (start === undefined) throw new Error("couldn't find the Start quiz button");
+    await click(start);
+
+    const dialog = container.querySelector<HTMLDialogElement>("dialog[open]");
+    expect(dialog).not.toBeNull();
+    expect(dialog?.textContent).toContain("This quiz is locked");
+
+    // The gate must be a gate while the quiz should still be on the intro
+    expect(buttonByText("Start quiz")).toBeDefined();
+    expect(container.textContent).not.toContain("Question 1");
+  });
+
+  it("does not show the password gate for an unlocked quiz with an intro", async () => {
+    const unlockedQuiz: CompiledQuiz = {
+      ...quiz,
+      intro: "<p>Welcome</p>",
+    };
+    await mount(<QuizApp quiz={unlockedQuiz} />);
+
+    const start = buttonByText("Start quiz");
+    if (start === undefined) throw new Error("couldn't find the Start quiz button");
+    await click(start);
+
+    expect(container.querySelector("dialog[open]")).toBeNull();
+    expect(container.textContent).toContain("Question 1");
+  });
+
+  it("keeps the gate open and shows an error for a wrong password", async () => {
+    await mount(<QuizApp quiz={lockedQuiz} />);
+
+    const start = buttonByText("Start quiz");
+    if (start === undefined) throw new Error("could not find the Start quiz button");
+    await click(start);
+
+    const input = container.querySelector<HTMLInputElement>("#wqf-password-input");
+    if (input === null) throw new Error("can't find password input");
+    await act(async () => {
+      input.value = "This ain't the password yuh";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    await click(buttonByText("Unlock")!);
+
+    expect(container.querySelector("dialog[open]")).not.toBeNull();
+
+    await vi.waitFor(() => {
+      expect(container.querySelector("dialog[open] [role='alert']")).not.toBeNull();
+    });
+
+    const alert = container.querySelector("dialog[open] [role='alert']");
+    expect(alert).not.toBeNull();
+    expect(alert?.textContent).toContain("wrong");
+
+    expect(buttonByText("Start quiz")).toBeDefined();
+  });
+
+  it("proceeds to the quiz when given the correct password", async () => {
+    await mount(<QuizApp quiz={lockedQuiz} />);
+
+    const start = buttonByText("Start quiz");
+    if (start === undefined) throw new Error("Couldn't find the Start quiz button");
+    await click(start);
+
+    const input = container.querySelector<HTMLInputElement>("#wqf-password-input");
+    if (input === null) throw new Error("Didn't find the password inputter");
+    await act(async () => {
+      input.value = "secret-elementary-school-student";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+
+    await click(buttonByText("Unlock")!);
+
+    expect(container.querySelector("dialog[open]")).toBeNull();
+
+    expect(container.textContent).toContain("Question 1");
+  });
+
+  it("cancels the gate, restores focus to Start, and does not start.", async () => {
+    await mount(<QuizApp quiz={lockedQuiz} />);
+
+    const start = buttonByText("Start quiz");
+    if (start === undefined) throw new Error("Didn't find the start button.");
+    start.focus();
+    await click(start);
+
+    const cancel = buttonByText("Cancel");
+    if (cancel === undefined) throw new Error("Didn't find the cancel button.");
+    await click(cancel);
+
+    expect(container.querySelector("dialog[open]")).toBeNull();
+    expect(document.activeElement).toBe(start);
+    expect(buttonByText("Start quiz")).toBeDefined();
+  });
+});
+
 describe("integrity mode", () => {
   const leave = async (): Promise<void> => {
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
