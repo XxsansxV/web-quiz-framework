@@ -16,7 +16,8 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 // and 40 KB until the Material Expressive redesign (spring motion, drag physics).
 // Both grew by 1 KB with keyboard shortcuts (catalog 22, quiz 42): the shortcuts
 // dialog, and its messages in the one shared catalogue.
-const BUDGET_GZIP_BYTES = { catalog: 23 * 1024, quiz: 43 * 1024 } as const;
+// quiz was 43 KB until the password gate.
+const BUDGET_GZIP_BYTES = { catalog: 23 * 1024, quiz: 44 * 1024 } as const;
 
 /** Schema modules that construct Zod schemas when loaded. */
 const ZOD_SCHEMA_MODULE = /\/src\/schema\/(index|quiz|questions|config)\.ts$/;
