@@ -119,6 +119,12 @@ export const EN_MESSAGES = {
   "feedback.needs-self-review": "Self-review needed",
   "feedback.score": "{points} / {max} pts",
 
+  "password.title": "This quiz is locked",
+  "password.message": "Enter the password to open this quiz.",
+  "password.incorrect": "That password is wrong, try again.",
+  "password.submit": "Unlock",
+  "password.cancel": "Cancel",
+
   "confirm.title": "Finish the quiz?",
   "confirm.unanswered.one": "1 question is unanswered:",
   "confirm.unanswered.other": "{count} questions are unanswered:",
