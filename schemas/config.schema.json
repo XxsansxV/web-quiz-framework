@@ -33,7 +33,12 @@
     "theme": {
       "default": "default",
       "type": "string",
-      "enum": ["default", "minimal", "vibrant", "classic"]
+      "enum": [
+        "default",
+        "minimal",
+        "vibrant",
+        "classic"
+      ]
     },
     "themeSeed": {
       "type": "string",
@@ -42,7 +47,11 @@
     "colorScheme": {
       "default": "auto",
       "type": "string",
-      "enum": ["auto", "light", "dark"]
+      "enum": [
+        "auto",
+        "light",
+        "dark"
+      ]
     },
     "customCss": {
       "anyOf": [
@@ -91,7 +100,10 @@
             "pattern": "^(?![a-zA-Z][a-zA-Z0-9+.-]*:|\\/\\/|[?#])[^?#\\s]*$"
           }
         },
-        "required": ["locale", "href"],
+        "required": [
+          "locale",
+          "href"
+        ],
         "additionalProperties": false
       }
     },
@@ -120,10 +132,17 @@
           },
           "icon": {
             "type": "string",
-            "enum": ["github", "npm", "link"]
+            "enum": [
+              "github",
+              "npm",
+              "link"
+            ]
           }
         },
-        "required": ["label", "href"],
+        "required": [
+          "label",
+          "href"
+        ],
         "additionalProperties": false
       }
     },
@@ -155,7 +174,10 @@
       "anyOf": [
         {
           "type": "string",
-          "enum": ["completed", "passed"]
+          "enum": [
+            "completed",
+            "passed"
+          ]
         },
         {
           "type": "boolean",
@@ -192,7 +214,10 @@
             }
           }
         },
-        "required": ["key", "label"],
+        "required": [
+          "key",
+          "label"
+        ],
         "additionalProperties": false
       }
     },
@@ -253,14 +278,19 @@
                   "style": {
                     "default": "normal",
                     "type": "string",
-                    "enum": ["normal", "italic"]
+                    "enum": [
+                      "normal",
+                      "italic"
+                    ]
                   },
                   "unicodeRange": {
                     "type": "string",
                     "pattern": "^U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?(?:\\s*,\\s*U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?)*$"
                   }
                 },
-                "required": ["path"],
+                "required": [
+                  "path"
+                ],
                 "additionalProperties": false
               }
             },
@@ -269,7 +299,9 @@
               "pattern": "^https:\\/\\/"
             }
           },
-          "required": ["family"],
+          "required": [
+            "family"
+          ],
           "additionalProperties": false
         },
         "heading": {
@@ -306,14 +338,19 @@
                   "style": {
                     "default": "normal",
                     "type": "string",
-                    "enum": ["normal", "italic"]
+                    "enum": [
+                      "normal",
+                      "italic"
+                    ]
                   },
                   "unicodeRange": {
                     "type": "string",
                     "pattern": "^U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?(?:\\s*,\\s*U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?)*$"
                   }
                 },
-                "required": ["path"],
+                "required": [
+                  "path"
+                ],
                 "additionalProperties": false
               }
             },
@@ -322,7 +359,9 @@
               "pattern": "^https:\\/\\/"
             }
           },
-          "required": ["family"],
+          "required": [
+            "family"
+          ],
           "additionalProperties": false
         },
         "mono": {
@@ -359,14 +398,19 @@
                   "style": {
                     "default": "normal",
                     "type": "string",
-                    "enum": ["normal", "italic"]
+                    "enum": [
+                      "normal",
+                      "italic"
+                    ]
                   },
                   "unicodeRange": {
                     "type": "string",
                     "pattern": "^U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?(?:\\s*,\\s*U\\+[0-9A-F?]{1,6}(?:-[0-9A-F]{1,6})?)*$"
                   }
                 },
-                "required": ["path"],
+                "required": [
+                  "path"
+                ],
                 "additionalProperties": false
               }
             },
@@ -375,7 +419,9 @@
               "pattern": "^https:\\/\\/"
             }
           },
-          "required": ["family"],
+          "required": [
+            "family"
+          ],
           "additionalProperties": false
         }
       },

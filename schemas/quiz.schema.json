@@ -249,6 +249,24 @@
             }
           },
           "additionalProperties": false
+        },
+        "password": {
+          "type": "object",
+          "properties": {
+            "secret": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "secret"
+          ],
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
