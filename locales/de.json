@@ -105,6 +105,7 @@
   "feedback.needs-self-review": "Selbstbewertung nötig",
   "feedback.score": "{points} / {max} Pkt.",
   "password.title": "Dieses Quiz ist gesperrt",
+  "password.label": "Passwort",
   "password.message": "Gib das Passwort ein, um dieses Quiz zu öffnen.",
   "password.incorrect": "Das Passwort ist nicht richtig. Versuch es erneut.",
   "password.submit": "Entsperren",

@@ -105,6 +105,7 @@
   "feedback.needs-self-review": "Auto-évaluation requise",
   "feedback.score": "{points} / {max} pts",
   "password.title": "Ce quiz est verrouillé",
+  "password.label": "Mot de passe",
   "password.message": "Saisissez le mot de passe pour ouvrir ce quiz.",
   "password.incorrect": "Ce mot de passe n'est pas correct. Réessayez.",
   "password.submit": "Déverrouiller",

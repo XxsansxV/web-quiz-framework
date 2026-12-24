@@ -105,6 +105,7 @@
   "feedback.needs-self-review": "Falta autoevaluación",
   "feedback.score": "{points} / {max} pts",
   "password.title": "Este cuestionario está bloqueado",
+  "password.label": "Contraseña",
   "password.message": "Introduce la contraseña para abrir este cuestionario.",
   "password.incorrect": "Esa contraseña no es correcta. Inténtalo de nuevo.",
   "password.submit": "Desbloquear",

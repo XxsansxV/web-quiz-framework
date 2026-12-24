@@ -105,6 +105,7 @@
   "feedback.needs-self-review": "Butuh penilaian mandiri",
   "feedback.score": "{points} / {max} Poin",
   "password.title": "Kuis ini terkunci",
+  "password.label": "Kata sandi",
   "password.message": "Masukkan kata sandi untuk membuka kuis ini.",
   "password.incorrect": "Kata sandi salah, coba lagi.",
   "password.submit": "Buka",

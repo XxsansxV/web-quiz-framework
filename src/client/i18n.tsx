@@ -120,6 +120,7 @@ export const EN_MESSAGES = {
   "feedback.score": "{points} / {max} pts",
 
   "password.title": "This quiz is locked",
+  "password.label": "Password",
   "password.message": "Enter the password to open this quiz.",
   "password.incorrect": "That password is wrong, try again.",
   "password.submit": "Unlock",

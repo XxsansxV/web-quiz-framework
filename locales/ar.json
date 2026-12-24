@@ -105,6 +105,7 @@
   "feedback.needs-self-review": "يلزم تقييم ذاتي",
   "feedback.score": "{points} / {max} نقطة",
   "password.title": "هذا الاختبار مقفل",
+  "password.label": "كلمة المرور",
   "password.message": "أدخل كلمة المرور لفتح هذا الاختبار.",
   "password.incorrect": "كلمة المرور غير صحيحة. حاول مرة أخرى.",
   "password.submit": "فتح",
