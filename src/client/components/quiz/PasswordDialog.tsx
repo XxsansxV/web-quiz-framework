@@ -42,6 +42,7 @@ export function PasswordDialog({ message, onSubmit, onCancel }: PasswordDialogPr
           ref={inputRef}
           type="password"
           class="wqf-field"
+          autoComplete="current-password"
           autoFocus
           value={candidate}
           onInput={(e) => setCandidate(e.currentTarget.value)}
