@@ -1,7 +1,7 @@
 ---
 schemaVersion: "1.0"
 id: the-indonesian-quiz
-title: Indonesian Quiz (Password Protected)
+title: The Indonesian Quiz (Password Protected)
 description: An Indonesian short quiz with password protection. Password is shown in the dialog message for this quiz.
 lang: id
 category: Classroom
