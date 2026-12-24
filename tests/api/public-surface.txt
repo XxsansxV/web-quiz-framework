@@ -17,10 +17,11 @@ type CompiledQuiz {
   tags: string[]
   author?: string | undefined
   estimatedMinutes?: number | undefined
-  settings: { defaultFeedbackMode: "immediate" | "deferred"; allowFeedbackModeToggle: boolean; shuffleQuestions: boolean; shuffleOptions: boolean; passingScore: number; showCorrectAnswer: boolean; allowRetry: boolean; layout: "paginated" | "scroll"; theme: "default" | "minimal" | "vibrant" | "classic"; pools: Record<string, number>; themeSeed?: string | undefined; colorScheme?: "auto" | "light" | "dark" | undefined; timeLimitSeconds?: number | undefined; integrity?: { focusLoss: "log" | "warn" | "submit"; maxFocusLoss: number; fullscreen: boolean; blockCopy: boolean; } | undefined; }
+  settings: { defaultFeedbackMode: "immediate" | "deferred"; allowFeedbackModeToggle: boolean; shuffleQuestions: boolean; shuffleOptions: boolean; passingScore: number; showCorrectAnswer: boolean; allowRetry: boolean; layout: "paginated" | "scroll"; theme: "default" | "minimal" | "vibrant" | "classic"; pools: Record<string, number>; themeSeed?: string | undefined; colorScheme?: "auto" | "light" | "dark" | undefined; timeLimitSeconds?: number | undefined; integrity?: { focusLoss: "log" | "warn" | "submit"; maxFocusLoss: number; fullscreen: boolean; blockCopy: boolean; } | undefined; password?: { secret: string; message?: string | undefined; } | undefined; }
   questions: CompiledQuestion[]
 }
 value createLocalGrader: (quiz: CompiledQuiz) => QuizGrader
+value createLocalPasswordVerifier: (quiz: CompiledQuiz) => PasswordVerifier
 value createMessages: (overrides?: Record<string, string>) => Messages
 value EN_MESSAGES: { readonly [key in MessageKey]: string } (see "Message keys")
 type FeedbackMode = "immediate" | "deferred"
@@ -131,6 +132,12 @@ type Messages {
   feedback.unanswered: string
   feedback.needs-self-review: string
   feedback.score: string
+  password.title: string
+  password.label: string
+  password.message: string
+  password.incorrect: string
+  password.submit: string
+  password.cancel: string
   confirm.title: string
   confirm.unanswered.one: string
   confirm.unanswered.other: string
@@ -301,6 +308,10 @@ type MessagesProviderProps {
   messages: Messages
   children: preact.ComponentChildren
 }
+type PasswordVerifier {
+  verify: (candidate: string) => Promise<boolean>
+  local: boolean
+}
 type QuestionComponentProps {
   question: Q
   answer: Answer | undefined
@@ -357,6 +368,7 @@ type QuizProviderProps {
   storageKey?: string | undefined
   seed?: string | undefined
   initialFeedbackMode?: "immediate" | "deferred" | undefined
+  passwordVerifier?: PasswordVerifier | undefined
   grader?: QuizGrader | undefined
   onEvent?: ((event: QuizEvent) => void) | undefined
 }
@@ -375,6 +387,7 @@ type QuizSettings {
   colorScheme?: "auto" | "light" | "dark" | undefined
   timeLimitSeconds?: number | undefined
   integrity?: { focusLoss: "log" | "warn" | "submit"; maxFocusLoss: number; fullscreen: boolean; blockCopy: boolean; } | undefined
+  password?: { secret: string; message?: string | undefined; } | undefined
 }
 value ResultsView: (props: ResultsViewProps) => JSX.Element
 type ResultsViewProps {
@@ -411,6 +424,7 @@ type UseQuizOptions {
   storageKey?: string | undefined
   seed?: string | undefined
   initialFeedbackMode?: "immediate" | "deferred" | undefined
+  passwordVerifier?: PasswordVerifier | undefined
   grader?: QuizGrader | undefined
   onEvent?: ((event: QuizEvent) => void) | undefined
 }
@@ -428,6 +442,8 @@ type UseQuizResult {
   getResult: (questionId: string) => GradeResult | undefined
   hasResult: (questionId: string) => boolean
   isLocked: (questionId: string) => boolean
+  isUnlocked: boolean
+  unlock: (candidate: string) => Promise<boolean>
   setAnswer: (questionId: string, answer: Answer) => void
   check: (questionId: string, answer?: Answer | undefined) => Promise<GradeResult>
   grading: boolean
@@ -607,6 +623,7 @@ value withLocalResults: (state: SessionState, quiz: QuizDocument) => SessionStat
 type AnswerKey {
   quizSlug: string
   questions: Record<string, QuestionKey>
+  passwordSecret?: string | undefined
 }
 type BaseQuestion {
   id: string
@@ -764,7 +781,7 @@ type CompiledQuiz {
   tags: string[]
   author?: string | undefined
   estimatedMinutes?: number | undefined
-  settings: { defaultFeedbackMode: "immediate" | "deferred"; allowFeedbackModeToggle: boolean; shuffleQuestions: boolean; shuffleOptions: boolean; passingScore: number; showCorrectAnswer: boolean; allowRetry: boolean; layout: "paginated" | "scroll"; theme: "default" | "minimal" | "vibrant" | "classic"; pools: Record<string, number>; themeSeed?: string | undefined; colorScheme?: "auto" | "light" | "dark" | undefined; timeLimitSeconds?: number | undefined; integrity?: { focusLoss: "log" | "warn" | "submit"; maxFocusLoss: number; fullscreen: boolean; blockCopy: boolean; } | undefined; }
+  settings: { defaultFeedbackMode: "immediate" | "deferred"; allowFeedbackModeToggle: boolean; shuffleQuestions: boolean; shuffleOptions: boolean; passingScore: number; showCorrectAnswer: boolean; allowRetry: boolean; layout: "paginated" | "scroll"; theme: "default" | "minimal" | "vibrant" | "classic"; pools: Record<string, number>; themeSeed?: string | undefined; colorScheme?: "auto" | "light" | "dark" | undefined; timeLimitSeconds?: number | undefined; integrity?: { focusLoss: "log" | "warn" | "submit"; maxFocusLoss: number; fullscreen: boolean; blockCopy: boolean; } | undefined; password?: { secret: string; message?: string | undefined; } | undefined; }
   questions: CompiledQuestion[]
 }
 type CompiledRubricCriterion {
@@ -922,6 +939,10 @@ type OrderingQuestion {
   correctOrder?: string[] | undefined
 }
 value parseSiteConfig: (input: unknown) => SiteConfig
+type PasswordSettings {
+  secret: string
+  message?: string | undefined
+}
 type PublicClozeQuestion = PublicClozeQuestion
 type PublicMatchingPair {
   id: string
@@ -940,7 +961,7 @@ type QuizDocument {
   title: string
   description: string
   tags: string[]
-  settings: { defaultFeedbackMode: "immediate" | "deferred"; allowFeedbackModeToggle: boolean; shuffleQuestions: boolean; shuffleOptions: boolean; passingScore: number; showCorrectAnswer: boolean; allowRetry: boolean; layout: "paginated" | "scroll"; theme: "default" | "minimal" | "vibrant" | "classic"; pools: Record<string, number>; themeSeed?: string | undefined; colorScheme?: "auto" | "light" | "dark" | undefined; timeLimitSeconds?: number | undefined; integrity?: { focusLoss: "log" | "warn" | "submit"; maxFocusLoss: number; fullscreen: boolean; blockCopy: boolean; } | undefined; }
+  settings: { defaultFeedbackMode: "immediate" | "deferred"; allowFeedbackModeToggle: boolean; shuffleQuestions: boolean; shuffleOptions: boolean; passingScore: number; showCorrectAnswer: boolean; allowRetry: boolean; layout: "paginated" | "scroll"; theme: "default" | "minimal" | "vibrant" | "classic"; pools: Record<string, number>; themeSeed?: string | undefined; colorScheme?: "auto" | "light" | "dark" | undefined; timeLimitSeconds?: number | undefined; integrity?: { focusLoss: "log" | "warn" | "submit"; maxFocusLoss: number; fullscreen: boolean; blockCopy: boolean; } | undefined; password?: { secret: string; message?: string | undefined; } | undefined; }
   questions: ({ id: string; prompt: string; points: number; tags: string[]; type: "cloze"; blanks: { id: string; acceptedAnswers: string[]; caseSensitive: boolean; placeholder?: string | undefined; }[]; scoring: "exact" | "partial"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "long-answer"; gradingMode: "self-assessment" | "keyword"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; sampleAnswer?: string | undefined; rubric?: { id: string; criterion: string; points: number; }[] | undefined; keywords?: { term: string; weight: number; caseSensitive: boolean; }[] | undefined; minWords?: number | undefined; maxWords?: number | undefined; placeholder?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "matching"; pairs: { id: string; left: string; right: string; }[]; distractors: string[]; scoring: "exact" | "partial"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "multi-select"; options: { id: string; text: string; }[]; correctOptionIds: string[]; scoring: "exact" | "partial"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "ordering"; items: { id: string; text: string; }[]; scoring: "exact" | "partial"; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; correctOrder?: string[] | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "single-choice"; options: { id: string; text: string; }[]; correctOptionId: string; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "true-false"; correctAnswer: boolean; labels: { true: string; false: string; }; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "short-answer"; acceptedAnswers: string[]; caseSensitive: boolean; trimWhitespace: boolean; normalizeWhitespace: boolean; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; regexPattern?: string | undefined; placeholder?: string | undefined; } | { id: string; prompt: string; points: number; tags: string[]; type: "terminal-output"; shell: string; command: string; options: { id: string; text: string; }[]; correctOptionId: string; title?: string | undefined; hint?: string | undefined; explanation?: string | undefined; pool?: string | undefined; })[]
   $schema?: string | undefined
   slug?: string | undefined
@@ -977,6 +998,7 @@ type QuizSettings {
   colorScheme?: "auto" | "light" | "dark" | undefined
   timeLimitSeconds?: number | undefined
   integrity?: { focusLoss: "log" | "warn" | "submit"; maxFocusLoss: number; fullscreen: boolean; blockCopy: boolean; } | undefined
+  password?: { secret: string; message?: string | undefined; } | undefined
 }
 type QuizValidationResult = QuizValidationResult
 value resolveQuizSlug: (quiz: { id: string; slug?: string | undefined }) => string
@@ -1244,6 +1266,12 @@ keys.shift
 keys.space
 noscript.catalog
 noscript.quiz
+password.cancel
+password.incorrect
+password.label
+password.message
+password.submit
+password.title
 question.acceptedAnswers
 question.availableMatches
 question.blank
